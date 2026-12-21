@@ -1,5 +1,4 @@
 set shell := ["sh", "-eu", "-c"]
-set windows-shell := ["cmd.exe", "/c"]
 
 default:
     @just --list
@@ -95,3 +94,31 @@ tree app="moox":
 # Display Cargo workspace metadata.
 metadata:
     cargo metadata --locked --format-version 1
+
+# Register local HTTP applications with Herd.
+herd-setup:
+    herd proxy moox http://127.0.0.1:8100
+    herd proxy alf http://127.0.0.1:8106
+    #    herd proxy laraverse http://127.0.0.1:8101
+    #    herd proxy central.datio http://127.0.0.1:8102
+    #    herd proxy api.datio http://127.0.0.1:8103
+    #    herd proxy datio http://127.0.0.1:8104
+    #    herd proxy worker.datio http://127.0.0.1:8105
+
+# Register optional admin and API aliases.
+herd-aliases:
+    herd proxy admin.moox http://127.0.0.1:8100
+    herd proxy api.moox http://127.0.0.1:8100
+
+# Register an additional local domain.
+herd-proxy name port:
+    herd proxy "{{name}}" "http://127.0.0.1:{{port}}"
+
+# Display configured proxies and linked sites.
+herd-status:
+    herd proxies
+    herd links
+
+# Remove a named proxy.
+herd-unproxy name:
+    herd unproxy "{{name}}"
