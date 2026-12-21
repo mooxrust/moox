@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = [
+    "apps/*",
+    "crates/*",
+    "xtask",
+]
+default-members = ["apps/*"]
+
+[workspace.package]
+edition = "2024"
+
+[workspace.dependencies]

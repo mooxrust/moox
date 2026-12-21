@@ -1,0 +1,6 @@
+# Copy this directory to apps/deploy-fixture before using it.
+[package]
+name = "deploy-fixture"
+version = "0.1.0"
+edition.workspace = true
+publish = false
