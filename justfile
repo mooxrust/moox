@@ -1,4 +1,5 @@
 set shell := ["sh", "-eu", "-c"]
+set windows-shell := ["cmd.exe", "/c"]
 
 default:
     @just --list
@@ -66,7 +67,7 @@ verify: check test lint
 
 # Apply database migrations for an individual app.
 migrate app="moox":
-    cargo run --locked -p "{{app}}" -- migrate
+    cd "apps/{{app}}" && cargo run --locked -p "{{app}}" -- migrate
 
 # Update workspace dependencies.
 update:
@@ -95,30 +96,49 @@ tree app="moox":
 metadata:
     cargo metadata --locked --format-version 1
 
-# Register local HTTP applications with Herd.
-herd-setup:
-    herd proxy moox http://127.0.0.1:8100
-    herd proxy alf http://127.0.0.1:8106
-    #    herd proxy laraverse http://127.0.0.1:8101
-    #    herd proxy central.datio http://127.0.0.1:8102
-    #    herd proxy api.datio http://127.0.0.1:8103
-    #    herd proxy datio http://127.0.0.1:8104
-    #    herd proxy worker.datio http://127.0.0.1:8105
+# Register existing apps with Herd and enable HTTPS; no dev process stays open.
+[positional-arguments]
+herd-setup target="all":
+    #!/bin/sh
+    set -eu
+    target="$1"
+    if [ "$(uname -s)" != Darwin ]; then
+        echo "Herd setup is for macOS; use just dev on Linux." >&2
+        exit 1
+    fi
+    command -v herd >/dev/null || { echo "Install and start Laravel Herd first." >&2; exit 1; }
+    case "$target" in
+        ''|*[!a-z0-9-]*) echo "Invalid app or suite name: $target" >&2; exit 1 ;;
+    esac
+    exact=false
+    if [ "$target" != all ] && [ -f "apps/$target/Cargo.toml" ]; then
+        exact=true
+    fi
+    found=false
+    for manifest in apps/*/Cargo.toml; do
+        [ -f "$manifest" ] || continue
+        app="${manifest%/Cargo.toml}"
+        name="${app##*/}"
+        if [ "$target" != all ] && [ "$name" != "$target" ]; then
+            [ "$exact" = false ] || continue
+            case "$name" in "$target"-*) ;; *) continue ;; esac
+        fi
+        if [ ! -e "$app/herd.yml" ]; then
+            case "$name" in
+                ''|*[!a-z0-9-]*|-*|*-) echo "Add a herd.yml with a valid domain for $app first." >&2; exit 1 ;;
+            esac
+            [ "${#name}" -le 63 ] || { echo "Domain name too long: $name" >&2; exit 1; }
+            sed "s/__APP__/$name/g" herd.yml.example > "$app/herd.yml"
+        fi
+        echo "Setting up Herd: $app"
+        (cd "$app" && herd link "$name" && herd secure "$name")
+        found=true
+    done
+    [ "$found" = true ] || { echo "No existing apps match: $target" >&2; exit 1; }
+    echo "Herd setup complete. Open a registered .test domain in your browser."
 
-# Register optional admin and API aliases.
-herd-aliases:
-    herd proxy admin.moox http://127.0.0.1:8100
-    herd proxy api.moox http://127.0.0.1:8100
-
-# Register an additional local domain.
-herd-proxy name port:
-    herd proxy "{{name}}" "http://127.0.0.1:{{port}}"
-
-# Display configured proxies and linked sites.
+# Show local sites, certificates, and Herd-managed development processes.
 herd-status:
-    herd proxies
-    herd links
-
-# Remove a named proxy.
-herd-unproxy name:
-    herd unproxy "{{name}}"
+    herd sites
+    herd secured
+    herd processes --all

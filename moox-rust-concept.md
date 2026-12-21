@@ -169,7 +169,7 @@ These tools need to be installed globally:
 | just    | Developer command interface                 |
 | Git     | Version control                             |
 
-Laravel Herd is optional on macOS for local domain routing. Linux and the core build/deployment workflow do not depend on Herd.
+Laravel Herd is optional on macOS for native Laravel Rust web development. Linux and the core build/deployment workflow do not depend on Herd.
 
 ## Installation
 
@@ -326,19 +326,39 @@ profile = "minimal"
 **`.gitignore`**
 
 ```gitignore
+# macOS
+.DS_Store
+
+# Rust
 /target/
+
+# Node
 **/node_modules/
 crates/*/admin/dist/
 crates/*/website/dist/
+
+# moox
+/.xtask/
 apps/*/build/
 apps/*/rollback/
 apps/*/cache/html/
-/.xtask/
 apps/*/live/
 apps/*/runtime.env
 apps/*/data/
 apps/*/.runtime/
 apps/*/.env
+```
+
+**`herd.yml.example`**
+
+```yaml
+name: __APP__
+secured: true
+app_server:
+  env:
+    SERVER_HOST: "127.0.0.1"
+    SERVER_PORT: "{{port}}"
+    APP_URL: "https://__APP__.test"
 ```
 
 **`justfile`**
@@ -413,7 +433,7 @@ verify: check test lint
 
 # Apply database migrations for an individual app.
 migrate app="moox":
-    cargo run --locked -p "{{app}}" -- migrate
+    cd "apps/{{app}}" && cargo run --locked -p "{{app}}" -- migrate
 
 # Update workspace dependencies.
 update:
@@ -442,32 +462,52 @@ tree app="moox":
 metadata:
     cargo metadata --locked --format-version 1
 
-# Register the planned HTTP apps with Herd (optional, local macOS).
-# Check existing Herd sites and proxies before running this recipe.
-herd-setup:
-    herd proxy moox http://127.0.0.1:8100
-    herd proxy laraverse http://127.0.0.1:8101
-    herd proxy central.datio http://127.0.0.1:8102
-    herd proxy api.datio http://127.0.0.1:8103
-    herd proxy datio http://127.0.0.1:8104
+# Register existing apps with Herd and enable HTTPS; no dev process stays open.
+[positional-arguments]
+herd-setup target="all":
+    #!/bin/sh
+    set -eu
+    target="$1"
+    if [ "$(uname -s)" != Darwin ]; then
+        echo "Herd setup is for macOS; use just dev on Linux." >&2
+        exit 1
+    fi
+    command -v herd >/dev/null || { echo "Install and start Laravel Herd first." >&2; exit 1; }
+    case "$target" in
+        ''|*[!a-z0-9-]*) echo "Invalid app or suite name: $target" >&2; exit 1 ;;
+    esac
+    exact=false
+    if [ "$target" != all ] && [ -f "apps/$target/Cargo.toml" ]; then
+        exact=true
+    fi
+    found=false
+    for manifest in apps/*/Cargo.toml; do
+        [ -f "$manifest" ] || continue
+        app="${manifest%/Cargo.toml}"
+        name="${app##*/}"
+        if [ "$target" != all ] && [ "$name" != "$target" ]; then
+            [ "$exact" = false ] || continue
+            case "$name" in "$target"-*) ;; *) continue ;; esac
+        fi
+        if [ ! -e "$app/herd.yml" ]; then
+            case "$name" in
+                ''|*[!a-z0-9-]*|-*|*-) echo "Add a herd.yml with a valid domain for $app first." >&2; exit 1 ;;
+            esac
+            [ "${#name}" -le 63 ] || { echo "Domain name too long: $name" >&2; exit 1; }
+            sed "s/__APP__/$name/g" herd.yml.example > "$app/herd.yml"
+        fi
+        echo "Setting up Herd: $app"
+        (cd "$app" && herd init)
+        found=true
+    done
+    [ "$found" = true ] || { echo "No existing apps match: $target" >&2; exit 1; }
+    echo "Herd setup complete. Open a registered .test domain in your browser."
 
-# Optional aliases for the same moox HTTP server.
-herd-aliases:
-    herd proxy admin.moox http://127.0.0.1:8100
-    herd proxy api.moox http://127.0.0.1:8100
-
-# Register an additional local domain (name without .test).
-herd-proxy name port:
-    herd proxy "{{name}}" "http://127.0.0.1:{{port}}"
-
-# Show existing reverse proxies and linked sites.
+# Show local sites, certificates, and Herd-managed development processes.
 herd-status:
-    herd proxies
-    herd links
-
-# Remove one explicitly named reverse proxy (name without .test).
-herd-unproxy name:
-    herd unproxy "{{name}}"
+    herd sites
+    herd secured
+    herd processes --all
 ```
 
 ## Available Commands
@@ -501,11 +541,9 @@ herd-unproxy name:
 | `just tree`           | Display the moox dependency tree                    |
 | `just tree <app>`     | Display an app-specific dependency tree             |
 | `just metadata`       | Display Cargo workspace metadata                    |
-| `just herd-setup`     | Register the planned local HTTP routes in Herd (macOS) |
-| `just herd-aliases`   | Register optional moox admin/API domain aliases |
-| `just herd-proxy <name> <port>` | Register one local reverse proxy |
-| `just herd-status`    | List Herd reverse proxies and linked sites |
-| `just herd-unproxy <name>` | Remove one named reverse proxy |
+| `just herd-setup` | Apply Herd site configuration and HTTPS for all existing apps (macOS) |
+| `just herd-setup <target>` | Configure one app or suite in Herd (macOS) |
+| `just herd-status` | Display Herd sites, certificates and dev processes |
 
 `build`, `validate`, `deploy`, `dev` and `run` use the same target convention:
 
@@ -520,9 +558,17 @@ herd-unproxy name:
 | `datio-api`     | Datio API              |
 | `datio-web`     | Datio Web              |
 
-## Local Development Routing
+## Local Development with Herd
 
-Use Herd as an optional local reverse proxy on macOS, with one listener per HTTP app. The stable harness retains its domain during deployment; xtask remains the sole development/build orchestrator. See the Local routing with Laravel Herd implementation notes for the domain/port table, environment settings and optional dev alias.
+All apps, including datio-worker, are full Laravel Rust platforms with web frontends. Their native background workers are independent of Herd's HTTP dev-server lifecycle.
+
+```sh
+just herd-setup
+just herd-setup moox
+just herd-setup datio
+```
+
+The optional macOS setup runs `herd init` for each selected existing app and creates a missing `herd.yml` from the root example. These are alternative setup commands, not a series. Herd itself provides trusted HTTPS, dynamic ports and on-demand web development processes; no terminal process or xtask Herd integration is needed. Linux retains `just dev [target]`. See the implementation notes for the domain convention and development/runtime separation.
 
 ## xtask
 
@@ -2900,58 +2946,58 @@ This explicit handoff is not an implemented Vite composition host, REST registra
 - `run` builds in release mode and launches the selected binaries in their app directories. Configure independent ports, databases, secrets and environment per app before running a suite/all apps. Ctrl-C terminates supervised process groups. These are local development commands, not a production service manager.
 - Copies assume self-contained Rust executables plus normal OS dependencies. Additional native DLLs or external frontend assets need app-specific distribution support.
 
-### Local routing with Laravel Herd (optional, macOS)
+### Local development with Laravel Herd (optional, macOS)
 
-Herd is the local reverse proxy and DNS/TLS layer only. xtask continues to own the development processes, Vite supervision, build/validation and deployment. The live application is owned by launchd on macOS (systemd on Linux). Do not use `herd link`, a Herd Rust process configuration or `herd processes:start` for these same apps: that would introduce a second process owner. There are no separate backend, admin or website applications to link.
+Every application under `apps/*` is a full Laravel Rust platform, with its own HTTP application and frontend and, where needed, native Rust background workers. **datio-worker is a normal web application too.** Its name reflects its workload; it does not determine routing, frontend capabilities or the way its web server is started.
 
-```text
-Browser → Herd (.test / optional TLS) → localhost:port → Rust app
-                                                         ├─ Website
-                                                         ├─ Admin
-                                                         └─ REST / SSE
-```
-
-The proposed local port convention is explicit and independent of generated builds:
-
-| App | Local domain | HTTP bind |
-| --- | --- | --- |
-| moox | moox.test | 127.0.0.1:8100 |
-| laraverse | laraverse.test | 127.0.0.1:8101 |
-| datio-central | central.datio.test | 127.0.0.1:8102 |
-| datio-api | api.datio.test | 127.0.0.1:8103 |
-| datio-web | datio.test | 127.0.0.1:8104 |
-| datio-worker | None | No HTTP listener required |
-
-Herd does not assign these ports to the Rust processes. Configure each HTTP app with Laravel Rust's native server settings in its own local `apps/<app>/.env`; for example, `apps/moox/.env`:
-
-```dotenv
-SERVER_HOST=127.0.0.1
-SERVER_PORT=8100
-```
-
-Laravel Rust loads the application's working-directory `.env` for local dev/run, and process environment overrides it. xtask starts those processes with the corresponding app directory as their working directory. For deployment, use the same settings in the app's `runtime.env`, loaded by the application before server configuration (see the production contract below). Validation must instead use isolated configuration, not the live port. The sample tooling does not create the missing apps or write their configuration. Use the same port when editing the app's settings and creating its Herd proxy. Keep actual environment files out of Git; commit examples without secrets.
-
-Install [Laravel Herd](https://herd.laravel.com/) on macOS if desired and verify `herd` is available. Inspect existing sites in Herd and check for port/domain conflicts before registering routes, especially when moox PHP already uses the same domains. Do not automatically unlink or overwrite another project.
+Herd manages local web development. It registers sites, allocates internal ports, serves HTTPS and builds/starts Laravel Rust's app server on demand. The setup only applies Herd configuration; it never runs `xtask dev` or keeps a terminal open. Native Rust background workers and their lifecycle remain independent application concerns. Laravel's own `laravel dev` may start a native queue worker as part of its development stack; that is not the management mechanism for independent, long-running workers.
 
 ```sh
+just herd-setup                # apply Herd config for every existing app
+just herd-setup moox           # one app
+just herd-setup datio          # Datio suite
+just herd-setup datio-worker   # one full platform, including its website
 just herd-status
-# After confirming the listed names are free or belong to this workspace:
-just herd-setup
-just dev moox
-# Open http://moox.test/
 ```
 
-`herd-setup` registers the five planned HTTP routes; the application must be started separately. For a single app or another free domain, use `just herd-proxy moox 8100` (omit the `.test` suffix). `just herd-unproxy moox` removes only that named proxy. `herd-status` lists Herd's configured proxies and links, not the health of processes managed by xtask or launchd.
+Choose one setup invocation from the repository root. The `justfile` recipe enumerates existing direct `apps/*/Cargo.toml` files, selects the requested app/suite by folder name (exact names take precedence) and runs Herd's documented `herd init` from each matching app directory. It does not create missing application folders. If a site has no `herd.yml`, the recipe substitutes the app folder name into the supplied `herd.yml.example`. Existing configurations are preserved and reapplied; commit the generated app-level files. There is no Herd code or dependency in xtask.
 
-By default, keep website, admin and REST on the same origin (for example `moox.test/`, `moox.test/admin`, `moox.test/api/...`), so browser sessions and API calls need not cross origins. `just herd-aliases` optionally registers the original `admin.moox.test` and `api.moox.test` names against the same Rust listener. These proxy aliases alone do not turn `/` into the admin or REST endpoint: explicit application-level host routing or redirects are required if the aliases should have different meanings. Cross-origin authentication, CORS and cookies must then be configured intentionally.
+For example, the generated `apps/moox/herd.yml` is:
 
-A live release and a dev/run process cannot both bind the same port. Once moox is self-hosting, keep the live harness on 8100 and optionally configure the development app's `.env` to use 8110, with `just herd-proxy moox-dev 8110`. Use the live domain for the stable harness and the dev domain for the mutable version. Promotion preserves the live port and its Herd proxy; it never re-registers domains.
+```yaml
+name: moox
+secured: true
+app_server:
+  env:
+    SERVER_HOST: "127.0.0.1"
+    SERVER_PORT: "{{port}}"
+    APP_URL: "https://moox.test"
+```
 
-Herd can provide local TLS via its site configuration. For HTTPS, the application must use the correct external origin and trust only the intended local reverse proxy. Configure Vite's distinct per-app HMR port/client URL and WebSocket path as required; a Rust HTTP proxy alone does not configure HMR. Verify chat token streaming end to end (SSE, no unwanted proxy buffering) and HMR through Herd on the Mac; the sample does not overwrite Herd's Nginx templates or claim these checks have passed.
+Herd replaces `{{port}}` with its dynamically assigned port. Laravel Rust receives `SERVER_HOST`, `SERVER_PORT` and `APP_URL` for the process; there is no hardcoded development port table or additional supervisor. The app's other environment settings (including PostgreSQL credentials) are unchanged by this recipe. Herd init may offer to copy a missing .env from .env.example or request macOS certificate permissions. The recipe does not automatically migrate databases or manage independent background workers.
 
-Linux does not require Herd. Use the same HTTP bind configuration, direct loopback URLs or your chosen Linux reverse proxy. None of the regular `just` commands depends on Herd. The optional Herd recipes are intended for macOS and have not been tested against a real Herd installation here.
+By default, the domain convention is the app folder name and Herd's default `.test` TLD:
 
-References: [Herd proxy CLI](https://herd.laravel.com/docs/macos/advanced-usage/herd-cli#herd-proxy), [Laravel Rust deployment / server settings](https://laravel.com/rust/docs/deployment), [Laravel Rust configuration](https://laravel.com/rust/docs/main/configuration).
+| App | HTTPS development site |
+| --- | --- |
+| moox | https://moox.test |
+| laraverse | https://laraverse.test |
+| datio-worker | https://datio-worker.test |
+| datio-central | https://datio-central.test |
+| datio-api | https://datio-api.test |
+| datio-web | https://datio-web.test |
+
+Choose another `name`, corresponding `APP_URL` and optional aliases in the app's own `herd.yml` if needed. Website, admin and REST normally share the same origin. After setup, simply open a site in the browser; Herd starts it when needed and manages its lifecycle. The recipe never launches one process per app itself. Check for any obsolete explicit `herd proxy` routes from earlier tooling with `herd proxies`. If a route is known to belong to the old configuration, remove that named proxy with `herd unproxy <name>` before registering the new site. Never remove unrelated sites or overwrite their settings. The recipe does not automatically alter old proxy definitions.
+
+Herd chooses its native Laravel Rust dev command: if an app has the expected `package.json` dev script and installed node_modules, Herd uses `laravel dev` (Rust rebuilds, queue worker and Vite); otherwise it uses `cargo run`, which requires restarting the app to pick up source changes. The crate-based frontend composition host and its HMR entry point still need to be implemented/verified in the actual apps. Do not invent a separate terminal workflow to compensate: if necessary, configure a custom `app_server.command` in the same `herd.yml`, so Herd remains the lifecycle owner. Herd's native HTTPS handling can also update a site's Vite configuration. App-specific HMR, SSE streaming and Cargo workspace detection must be exercised on the Mac; the starter tooling does not claim these have passed.
+
+The stable self-evolving harness and persistent workers must not rely on a request-driven Herd dev process, which can stop after inactivity. Continue using the agreed independent `launchd` / `systemd` live deployment mechanism. If the stable harness needs a local web domain as well, choose a separate name (for example `moox-live.test`) and route it to the live service; that runtime port belongs to the live configuration, not the Herd dev setup. The development domain `moox.test` remains a normal Herd-managed site.
+
+Linux remains independent of Herd and continues to use `just dev [target]`. On macOS use native Herd sites for local web development; do not run `just dev` concurrently for the same app.
+
+The setup recipe was exercised in a temporary shell fixture using a simulated Herd CLI: all, suite and exact app selection, datio-worker inclusion, generation/preservation of app configuration, and missing-app handling passed. No real macOS/Herd installation or Rust toolchain is present in the authoring environment. Verify `herd init`, HTTPS and the actual native Dev Server command on your Mac.
+
+References: [Laravel Rust in Herd](https://herd.laravel.com/docs/macos/guides/laravel-rust), [Herd.yml / app servers](https://herd.laravel.com/docs/macos/sites/herd-yaml#configuring-app-servers), [Laravel Rust server settings](https://laravel.com/rust/docs/main/configuration).
 
 ### Self-Evolving Architecture
 

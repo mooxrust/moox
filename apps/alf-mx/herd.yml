@@ -1,0 +1,7 @@
+name: __APP__
+secured: true
+app_server:
+  env:
+    SERVER_HOST: "127.0.0.1"
+    SERVER_PORT: "{{port}}"
+    APP_URL: "https://__APP__.test"
