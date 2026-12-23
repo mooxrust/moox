@@ -1,8 +1,8 @@
 # Moox Crates
 
-Shared Rust crates live here and stay in Git. Generated apps depend on them through their blueprints.
+Shared Rust crates live here and stay in Git. Generated apps depend on them through their [blueprints](../blueprints/README.md).
 
-A crate names the frontend packages it uses. `xtask` builds those packages and writes the finished assets into the crate:
+A crate names the frontend packages it uses. `xtask` builds those [packages](../packages/README.md) and writes the finished assets into the crate:
 
 ```toml
 [package.metadata.moox]
@@ -12,10 +12,8 @@ website = "moox-core-website"
 shell = "moox-webshell"
 ```
 
-`moox-test` currently uses `admin = "moox-test"`.
+Unknown or missing keys are disabled. `rest` is a boolean. `admin`, `website` and `shell` name packages in `/packages`. The generated directories `admin/dist`, `website/dist` and `shell/dist` are gitignored.
 
-The generated directories `admin/dist`, `website/dist` and `shell/dist` are gitignored.
+[`moox-test`](moox-test/README.md) currently uses `admin = "moox-test"`.
 
-`moox-runtime` is the shared process entry for generated Laravel apps. It implements `--moox-validate`, writes `MOOX_READY_FILE` after boot, loads production `runtime.env`, and sets `APP_BASE_PATH` from `MOOX_RELEASE_DIR` when needed.
-
-`moox-test` is the first crate for the fullstack test run.
+[`moox-runtime`](moox-runtime/README.md) is the shared process entry for generated Laravel apps. It is not a UI module.

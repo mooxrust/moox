@@ -1,6 +1,12 @@
-# moox Rust
+# Moox Rust
 
-Read [`README.md`](README.md) first. Nested contracts live in [`apps/README.md`](apps/README.md), [`blueprints/README.md`](blueprints/README.md), [`crates/README.md`](crates/README.md) and [`packages/README.md`](packages/README.md).
+Read [`README.md`](README.md) first. Nested contracts:
+
+- [`apps/README.md`](apps/README.md)
+- [`blueprints/README.md`](blueprints/README.md)
+- [`crates/README.md`](crates/README.md)
+- [`packages/README.md`](packages/README.md)
+- [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md)
 
 ## Source of truth
 
@@ -11,7 +17,7 @@ Edit tracked sources only:
 - `packages/` for frontend sources
 - `xtask/`, `justfile` and root workspace files for tooling
 
-`apps/` is generated and gitignored except `apps/README.md`. Do not treat generated app trees as source. After a blueprint or crate change, run `just generate <app>`.
+`apps/` is generated. Follow [`apps/README.md`](apps/README.md). After a blueprint or crate change, run `just generate <app>`.
 
 `herd.yml` is generated from the blueprint `APP_URL`. Do not commit it.
 
@@ -19,37 +25,24 @@ Edit tracked sources only:
 
 ## Commands
 
-```sh
-just setup
-just generate <app>
-just rebuild <app>
-just build <app>
-just validate <app>
-just deploy <app>
-just herd-setup <app>
-just verify
-```
-
-Use `just` from the repository root. Exact app names beat suite prefixes such as `datio`.
+Use `just` from the repository root. The command index and target rules are in the [root README](README.md#commands).
 
 ## App and crate rules
 
 - Generated apps start through `moox_runtime::run(app::configure)`.
 - Put composition in blueprint `app.rs`. Laravel Rust does not auto-register crate providers.
-- Name UI packages in `[package.metadata.moox]` with package names, not booleans.
+- Name UI packages in `[package.metadata.moox]` as described in [`crates/README.md`](crates/README.md).
 - Keep frontend sources in `packages/<name>`, not inside crates.
-- `moox-runtime` owns validate, readiness, `runtime.env` and `APP_BASE_PATH`. Keep app routes and providers out of it.
-- `moox-test` is the current fullstack reference.
+- Keep app routes and providers out of [`moox-runtime`](crates/moox-runtime/README.md).
+- [`moox-test`](crates/moox-test/README.md) is the current fullstack reference.
 
 When working inside a generated Laravel app, follow that app's `AGENTS.md` and the version-matched Laravel Rust docs. Change the blueprint if the generated file would be overwritten.
 
 ## Current gaps
 
-These are not implemented yet: `moox-core`, `moox-ai`, `moox-hub`, admin shell, Vite composition host, automatic REST registration, website cache and prewarming, SSE, moox AI harness.
+See [Status](README.md#status) in the root README.
 
 `just build` creates a missing app. It does not refresh an existing app after a blueprint edit. Run `just generate` for that.
-
-Validation currently boots the candidate and checks `public/` and `resources/views`. Add crate-level smoke tests as product crates appear.
 
 ## Do not
 

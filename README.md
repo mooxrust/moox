@@ -1,18 +1,25 @@
-# moox Rust
+# Moox Rust
 
-[moox PHP](https://github.com/mooxphp/moox/) is a Laravel PHP and Filament framework with nearly 100 packages. moox Rust is a greenfield reimplementation on Laravel Rust. It starts as an AI-driven software factory: humans and moox AI use the same `just` and `xtask` commands.
+[Moox PHP](https://github.com/mooxphp/moox/) is a Laravel PHP and Filament framework with nearly 100 packages. Moox Rust is a greenfield reimplementation on Laravel Rust. It starts as an AI-driven software factory: humans and Moox AI use the same `just` and `xtask` commands.
 
-This README is the operating contract for the current repository. Nested READMEs describe `apps/`, `blueprints/`, `crates/` and `packages/`. Agents start with [`AGENTS.md`](AGENTS.md).
+This README is the operating entry for the repository. Nested contracts:
+
+- [`apps/README.md`](apps/README.md) — generated apps
+- [`blueprints/README.md`](blueprints/README.md) — app plans, domains, ports, databases
+- [`crates/README.md`](crates/README.md) — shared Rust and module metadata
+- [`packages/README.md`](packages/README.md) — frontend packages
+- [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md) — process, validation and readiness
+- [`AGENTS.md`](AGENTS.md) — agent entry
 
 ## Nomenclature
 
 | Term | Description |
 | --- | --- |
-| moox | Brand for the ecosystem |
+| Moox | Brand for the ecosystem |
 | Datio | Brand for static data and API services |
 | Laraverse | Brand for Laravel package search |
-| moox PHP | Laravel PHP based framework |
-| moox Rust | Laravel Rust based framework |
+| Moox PHP | Laravel PHP based framework |
+| Moox Rust | Laravel Rust based framework |
 | App | Generated, executable Rust application under `apps/` |
 | Blueprint | Tracked plan for one generated app under `blueprints/` |
 | Package | JavaScript / TypeScript package under `packages/` |
@@ -26,19 +33,15 @@ This README is the operating contract for the current repository. Nested READMEs
 | Block | Editor block with a website representation |
 | Theme | Website templates, styles and assets |
 
-## Current state
+## Status
 
-The repository already contains the monorepo tooling, generated-app workflow, runtime contract and a first fullstack slice:
+The repository already contains the monorepo tooling, generated-app workflow, runtime contract and a first fullstack slice. `xtask` generates apps, builds candidates, validates and deploys. [`moox-test`](crates/moox-test/README.md) is the throwaway fullstack run.
 
-- `xtask` generates apps, builds candidates, validates and deploys
-- `moox-runtime` implements `--moox-validate`, readiness and `APP_BASE_PATH`
-- `moox-test` is the throwaway fullstack run: crate REST API, MiniJinja page, React package
-
-The product crates and hosts from the original concept are still ahead: `moox-core`, `moox-ai`, `moox-hub`, a Vite composition host, MiniJinja website cache and prewarming, SSE, and the moox AI harness. Generated apps other than `moox-test` are Laravel Rust skeletons until those crates exist.
+Still ahead: product crates `moox-core`, `moox-ai` and `moox-hub`, a Vite composition host, MiniJinja website cache and prewarming, SSE, and the Moox AI harness. Generated apps other than `moox-test` remain Laravel Rust skeletons until those crates exist.
 
 ## Conventions
 
-moox crates follow:
+Moox crates follow:
 
 > API First. Headless by Design. Fullstack by Default.
 
@@ -63,39 +66,14 @@ mooxrust/
 ├── rust-toolchain.toml
 ├── xtask/
 ├── blueprints/
-│   └── <app>/
-│       ├── Cargo.toml
-│       ├── app.rs
-│       ├── env.example
-│       └── README.md
 ├── crates/
-│   ├── moox-runtime/
-│   └── moox-test/
 ├── packages/
-│   └── moox-test/
 └── apps/                 # generated, gitignored except README.md
 ```
 
-Tracked sources of truth are blueprints, crates, packages, `xtask` and the root tooling files. `apps/` is generated. `Cargo.lock` is local and gitignored. `pnpm-lock.yaml` is committed.
+Tracked sources of truth are blueprints, crates, packages, `xtask` and the root tooling files. `Cargo.lock` is local and gitignored. `pnpm-lock.yaml` is committed.
 
-`herd.yml` is generated into each app from the blueprint `APP_URL`. It is not stored in Git.
-
-## Applications
-
-| App | Domain | Port | Database |
-| --- | --- | ---: | --- |
-| moox | `moox.test` | 8100 | `moox` |
-| laraverse | `laraverse.test` | 8101 | `laraverse` |
-| datio-central | `central.datio.test` | 8102 | `datio_central` |
-| datio-api | `api.datio.test` | 8103 | `datio_api` |
-| datio-web | `datio.test` | 8104 | `datio_web` |
-| datio-worker | `worker.datio.test` | 8105 | `datio_worker` |
-| alf-mx | `alf-mx.test` | 8106 | `alf_mx` |
-| moox-test | `moox-test.test` | 8107 | `moox_test` |
-
-Each generated app is a Cargo binary package. Its package name is its CLI target. A multi-binary app must declare `default-run`. Selected apps must have distinct executable names.
-
-An exact app name takes precedence over a suite. Otherwise a suite selects names with the matching hyphen prefix, for example `datio` selects `datio-*`. Unknown targets fail.
+App names, domains and ports live in [`blueprints/README.md`](blueprints/README.md). Generate and rebuild live in [`apps/README.md`](apps/README.md).
 
 ## Tooling
 
@@ -176,21 +154,7 @@ just tools
 just setup
 ```
 
-On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes a local `Cargo.lock`, generates every missing app from its blueprint with the current Laravel Rust skeleton, and runs `pnpm install`. Generate needs the Laravel CLI, a running PostgreSQL server and `psql`.
-
-Useful follow-ups:
-
-```bash
-just generate
-just generate moox
-just rebuild moox
-just build moox-test
-just validate moox-test
-```
-
-`generate` creates missing apps and refreshes blueprint overlays. `rebuild` recreates the Laravel skeleton and keeps durable runtime files such as `.env`, `data/`, `live/`, `storage/` and `.runtime/`. `build`, `validate`, `dev` and `run` generate a missing app first. After a blueprint change, run `just generate <app>` before relying on the generated tree.
-
-Do not edit generated app trees as the source of truth. Change the blueprint or a crate, then generate again.
+On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes a local `Cargo.lock`, generates every missing app and runs `pnpm install`. Generate needs the Laravel CLI, a running PostgreSQL server and `psql`. Details: [`apps/README.md`](apps/README.md).
 
 ## Commands
 
@@ -221,42 +185,13 @@ Do not edit generated app trees as the source of truth. Change the blueprint or 
 | `just herd-setup [target]` | Register generated apps with Herd on macOS |
 | `just herd-status` | Show Herd sites, certificates and processes |
 
+An exact app name takes precedence over a suite. Otherwise a suite selects names with the matching hyphen prefix, for example `datio` selects `datio-*`. Unknown targets fail. Without a target, commands use `all`.
+
 `just check`, `just test` and `just lint` cover the Cargo workspace and the pnpm packages under `packages/*`. Generated Laravel apps keep their own npm frontend until a composition host replaces that skeleton.
-
-## Blueprints
-
-A blueprint is the tracked plan for one app. `laravel new --rust` supplies the skeleton. The blueprint then sets identity, environment, domain and crate composition.
-
-| File | Purpose |
-| --- | --- |
-| `Cargo.toml` | Package name and app-specific dependencies. The generator keeps the skeleton `laravel-rust` version and injects `moox-runtime`. |
-| `env.example` | App name, `APP_URL`, port, database and other defaults |
-| `app.rs` | Composition root copied to `src/app.rs` |
-| `README.md` | What the app is for |
-
-`xtask` writes `src/main.rs` so every app starts through `moox-runtime`. Domain, Vite host and `herd.yml` come from `APP_URL` in `env.example`. See [`blueprints/README.md`](blueprints/README.md).
-
-## Crates and packages
-
-Shared Rust crates live in `crates/` and stay in Git. Frontend sources live in flat packages: `packages/<name>`.
-
-```toml
-[package.metadata.moox]
-rest = true
-admin = "moox-core-admin"
-website = "moox-core-website"
-shell = "moox-webshell"
-```
-
-Unknown or missing keys are disabled. `rest` is a boolean. `admin`, `website` and `shell` name packages in `/packages`. Each named package needs `package.json` and a `build` script. `xtask` builds those packages and copies `dist/` to `crates/<crate>/admin/dist`, `website/dist` or `shell/dist`.
-
-`moox-test` currently uses `admin = "moox-test"`. `moox-runtime` is the shared process entry and is not a UI module.
-
-A Vite composition host, automatic REST registration and a shared website template engine are not implemented yet. `moox-test` registers its provider in the blueprint `app.rs` and serves its own package. See [`crates/README.md`](crates/README.md) and [`packages/README.md`](packages/README.md).
 
 ## Build
 
-`build` resolves the selected apps with Cargo metadata, follows local crate dependencies, builds the enabled frontend packages, then compiles each binary. A successful release build stages the executable and runtime files in `apps/<app>/build/candidate/`. The live release is never built in place.
+`build` resolves the selected apps with Cargo metadata, follows local crate dependencies, builds the enabled frontend packages described in [`crates/README.md`](crates/README.md), then compiles each binary. A successful release build stages the executable and runtime files in `apps/<app>/build/candidate/`. The live release is never built in place.
 
 xtask writes `modules.json` into the build output and sets:
 
@@ -268,13 +203,15 @@ xtask writes `modules.json` into the build output and sets:
 | `MOOX_RELEASE_DIR` | Candidate or live release directory at runtime |
 | `MOOX_DATA_DIR` | Persistent app data, or disposable validation data |
 | `MOOX_MODE` | `production` or `validation` where applicable |
-| `MOOX_WORKSPACE_DIR` | Repository root for later moox AI build commands |
+| `MOOX_WORKSPACE_DIR` | Repository root for later Moox AI build commands |
 | `MOOX_READY_FILE` | Production readiness marker |
 | `MOOX_RUNTIME_ENV_FILE` | Optional production `runtime.env` outside the release |
 
-xtask stages `public/`, `resources/`, `lang/`, `database/` and `storage/` into the candidate. Generated apps read runtime files from `APP_BASE_PATH`, which deploy sets to the live release directory.
+xtask stages `public/`, `resources/`, `lang/`, `database/` and `storage/` into the candidate. Generated apps read runtime files from `APP_BASE_PATH`; see [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md).
 
-Cargo metadata is the workspace feature graph, not the exact per-invocation compile graph. Optional features unified through another workspace member can select extra modules. The current contract is the local-path monorepo.
+Cargo metadata is the workspace feature graph, not the exact per-invocation compile graph. Optional features unified through another workspace member can select extra modules. Per-app feature or platform-specific composition is not implemented. The current contract is the local-path monorepo.
+
+A Vite composition host, automatic REST registration and a shared website template engine are not implemented yet. `moox-test` registers its provider in the blueprint `app.rs` and serves its own package.
 
 ## Dev and run
 
@@ -287,7 +224,7 @@ Cargo metadata is the workspace feature graph, not the exact per-invocation comp
 
 ## Herd
 
-Herd is optional and macOS-only. After apps exist:
+Herd is optional and macOS-only. Domains come from the blueprints.
 
 ```sh
 just herd-setup
@@ -313,7 +250,7 @@ Herd replaces `{{port}}` and serves the `.test` domain. Linux keeps `just dev`.
 ## Self-evolving architecture
 
 ```text
-Developer / moox AI
+Developer / Moox AI
          │
          ▼
        xtask
@@ -355,27 +292,11 @@ apps/moox/
 └── runtime.env
 ```
 
-### Validation
+### Validation and readiness
 
-Each executable must implement `--moox-validate`:
+xtask starts the candidate with `--moox-validate`, a 60-second timeout, a cleared environment, `MOOX_MODE=validation`, `MOOX_RELEASE_DIR` and a disposable `MOOX_DATA_DIR`. The app-side contract lives in [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md).
 
-1. Boot in validation mode with disposable data and no production credentials.
-2. Check startup and the resources the app needs.
-3. Print exactly `MOOX_VALIDATION_OK` on its own line after success, then exit 0.
-
-xtask starts the candidate with a 60-second timeout, a cleared environment, `MOOX_MODE=validation`, `MOOX_RELEASE_DIR` and a disposable `MOOX_DATA_DIR`. Generated Laravel apps implement this in `moox-runtime`: they boot against the candidate, check `public/` and `resources/views`, then print `MOOX_VALIDATION_OK`. Broader smoke tests belong in the crates as they appear.
-
-### Readiness
-
-The candidate smoke test and live readiness are separate gates. The live app:
-
-- runs in the foreground
-- uses `MOOX_RELEASE_DIR` and `MOOX_DATA_DIR`
-- loads `runtime.env` only in production
-- writes its PID to `MOOX_READY_FILE` after boot
-- handles normal shutdown signals
-
-Generated apps call the readiness helper from `moox-runtime` after boot. xtask waits up to 45 seconds for a marker that matches the current managed PID and stays stable for two seconds.
+Live readiness is a separate gate. xtask waits up to 45 seconds for a marker that matches the current managed PID and stays stable for two seconds.
 
 ### Deploy
 
@@ -400,16 +321,3 @@ The previous release stays in `live/` through build and validation. The worker t
 ## Cleanup
 
 Stop development processes first. `just clean` removes app build directories, package `dist/` directories and crate dist directories, then runs `cargo clean`. Persistent data, live releases, rollback directories and the deployment journal stay in place.
-
-## Not yet implemented
-
-- Product crates `moox-core`, `moox-ai` and `moox-hub`
-- Shared admin shell and Vite composition host
-- Automatic module and REST registration
-- MiniJinja website cache, prewarming and islands
-- SSE
-- moox AI harness
-- Per-app feature or platform-specific composition
-- Windows self-deployment
-
-Until those exist, `moox-test` is the reference for crate metadata, package build, REST and runtime contracts.
