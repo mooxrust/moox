@@ -5,9 +5,15 @@ members = [
     "crates/*",
     "xtask",
 ]
-default-members = ["apps/*"]
+default-members = ["apps/*", "xtask"]
 
 [workspace.package]
 edition = "2024"
 
 [workspace.dependencies]
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

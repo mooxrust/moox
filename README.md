@@ -4,20 +4,16 @@ Drop-in tooling for the agreed monorepo. Merge the root files with your existing
 
 ## Bootstrap
 
-The project must already contain valid Rust members under `apps/*` and `crates/*`. Each app is a Cargo binary package. Its package name is its CLI target. A multi-binary app must declare `default-run`. Selected apps must have distinct executable names.
+Apps are generated from `/blueprints` into the gitignored `/apps` directory. Each generated app is a Cargo binary package. Its package name is its CLI target. A multi-binary app must declare `default-run`. Selected apps must have distinct executable names.
 
-On the first greenfield checkout, create and commit the lockfiles:
+On a fresh checkout:
 
 ```sh
-cargo generate-lockfile
-pnpm install
-cargo fmt --all
-cargo test --locked -p xtask
 just tools
 just setup
 ```
 
-On subsequent checkouts run `just setup` only. Keep both lockfiles in Git. The supplied toolchain channel and root package version ranges retain the draft's choices; pin exact toolchain/pnpm versions for reproducible factory builds.
+`just setup` generates `Cargo.lock`, creates missing apps with the current Laravel Rust skeleton, and applies each blueprint. `Cargo.lock` stays local and gitignored. Recreate generated apps with `just rebuild` or `just rebuild moox`.
 
 ## Build and development
 

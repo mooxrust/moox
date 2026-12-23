@@ -1,0 +1,437 @@
+use crate::targets::{self, matches_target};
+use anyhow::{Context, Result, ensure};
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+use toml::Value;
+
+const PRESERVED: &[&str] = &[
+    ".env",
+    "data",
+    "live",
+    "rollback",
+    "runtime.env",
+    ".runtime",
+    "storage",
+];
+
+#[derive(Debug, Clone)]
+struct Blueprint {
+    name: String,
+    root: PathBuf,
+    domain: String,
+}
+
+pub fn execute(target: &str, rebuild: bool) -> Result<()> {
+    let root = targets::root()?;
+    let _lock = crate::release::lock(&root, false)?;
+    let blueprints = select(&root, target)?;
+    for blueprint in &blueprints {
+        generate_one(&root, blueprint, rebuild)?;
+    }
+    refresh_lockfile(&root)
+}
+
+pub fn ensure(target: &str) -> Result<()> {
+    let root = targets::root()?;
+    let blueprints = select(&root, target)?;
+    let missing = blueprints.iter().any(|blueprint| {
+        !root
+            .join("apps")
+            .join(&blueprint.name)
+            .join("Cargo.toml")
+            .is_file()
+    });
+    if missing || !root.join("Cargo.lock").is_file() {
+        execute(target, false)?;
+    }
+    Ok(())
+}
+
+fn select(root: &Path, target: &str) -> Result<Vec<Blueprint>> {
+    let mut blueprints = discover(root)?;
+    ensure!(!blueprints.is_empty(), "No blueprints found in blueprints/");
+    let exact = blueprints.iter().any(|blueprint| blueprint.name == target);
+    blueprints.retain(|blueprint| matches_target(&blueprint.name, target, exact));
+    ensure!(
+        !blueprints.is_empty(),
+        "Unknown or empty blueprint target: {target}"
+    );
+    Ok(blueprints)
+}
+
+fn discover(root: &Path) -> Result<Vec<Blueprint>> {
+    let dir = root.join("blueprints");
+    let mut blueprints = Vec::new();
+    if !dir.is_dir() {
+        return Ok(blueprints);
+    }
+    for entry in fs::read_dir(&dir).with_context(|| format!("Read {}", dir.display()))? {
+        let entry = entry?;
+        if !entry.file_type()?.is_dir() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let blueprint_root = entry.path();
+        if !blueprint_root.join("Cargo.toml").is_file() {
+            continue;
+        }
+        for required in ["env.example", "README.md", "app.rs"] {
+            ensure!(
+                blueprint_root.join(required).is_file(),
+                "{}: missing {required}",
+                blueprint_root.display()
+            );
+        }
+        blueprints.push(Blueprint {
+            domain: domain_from_env(&blueprint_root.join("env.example"), &name)?,
+            name,
+            root: blueprint_root,
+        });
+    }
+    blueprints.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(blueprints)
+}
+
+fn generate_one(root: &Path, blueprint: &Blueprint, rebuild: bool) -> Result<()> {
+    let app_dir = root.join("apps").join(&blueprint.name);
+    let exists = app_dir.join("Cargo.toml").is_file();
+    if rebuild && app_dir.exists() {
+        println!("Rebuilding {}", blueprint.name);
+        recreate(root, blueprint, &app_dir)?;
+    } else if !exists {
+        println!("Generating {}", blueprint.name);
+        if app_dir.exists() {
+            fs::remove_dir_all(&app_dir)
+                .with_context(|| format!("Remove incomplete {}", app_dir.display()))?;
+        }
+        laravel_new(root, &blueprint.name)?;
+    } else {
+        println!("Updating {}", blueprint.name);
+    }
+    apply_blueprint(blueprint, &app_dir, !exists)
+}
+
+fn recreate(root: &Path, blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
+    let stash = tempfile::tempdir()?;
+    preserve(app_dir, stash.path())?;
+    fs::remove_dir_all(app_dir).with_context(|| format!("Remove {}", app_dir.display()))?;
+    laravel_new(root, &blueprint.name)?;
+    restore(stash.path(), app_dir)
+}
+
+fn preserve(app_dir: &Path, stash: &Path) -> Result<()> {
+    for name in PRESERVED {
+        let source = app_dir.join(name);
+        if source.exists() {
+            copy_entry(&source, &stash.join(name))?;
+        }
+    }
+    Ok(())
+}
+
+fn restore(stash: &Path, app_dir: &Path) -> Result<()> {
+    for name in PRESERVED {
+        let source = stash.join(name);
+        if source.exists() {
+            let destination = app_dir.join(name);
+            if destination.exists() {
+                if destination.is_dir() {
+                    fs::remove_dir_all(&destination)?;
+                } else {
+                    fs::remove_file(&destination)?;
+                }
+            }
+            copy_entry(&source, &destination)?;
+        }
+    }
+    Ok(())
+}
+
+fn copy_entry(source: &Path, destination: &Path) -> Result<()> {
+    if source.is_dir() {
+        fs::create_dir_all(destination)?;
+        for entry in fs::read_dir(source)? {
+            let entry = entry?;
+            copy_entry(&entry.path(), &destination.join(entry.file_name()))?;
+        }
+        Ok(())
+    } else {
+        if let Some(parent) = destination.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::copy(source, destination)
+            .with_context(|| format!("Copy {} to {}", source.display(), destination.display()))?;
+        Ok(())
+    }
+}
+
+fn laravel_new(root: &Path, name: &str) -> Result<()> {
+    let apps = root.join("apps");
+    fs::create_dir_all(&apps)?;
+    let status = Command::new("laravel")
+        .current_dir(&apps)
+        .args(["new", name, "--rust"])
+        .status()
+        .context("Failed to start laravel new")?;
+    ensure!(status.success(), "laravel new failed for {name}");
+    Ok(())
+}
+
+fn apply_blueprint(blueprint: &Blueprint, app_dir: &Path, overlay_env: bool) -> Result<()> {
+    merge_cargo_toml(
+        &blueprint.root.join("Cargo.toml"),
+        &app_dir.join("Cargo.toml"),
+    )?;
+    fs::copy(blueprint.root.join("app.rs"), app_dir.join("src/app.rs"))?;
+    fs::copy(blueprint.root.join("README.md"), app_dir.join("README.md"))?;
+    fs::copy(
+        blueprint.root.join("env.example"),
+        app_dir.join(".env.example"),
+    )?;
+    write_env(blueprint, app_dir, overlay_env)?;
+    write_herd(blueprint, app_dir)?;
+    patch_vite(blueprint, app_dir)?;
+    remove_if_exists(&app_dir.join("Cargo.lock"))?;
+    Ok(())
+}
+
+fn merge_cargo_toml(blueprint_manifest: &Path, app_manifest: &Path) -> Result<()> {
+    let generated: Value = toml::from_str(&fs::read_to_string(app_manifest)?)
+        .with_context(|| format!("Parse {}", app_manifest.display()))?;
+    let blueprint: Value = toml::from_str(&fs::read_to_string(blueprint_manifest)?)
+        .with_context(|| format!("Parse {}", blueprint_manifest.display()))?;
+
+    let mut package = generated
+        .get("package")
+        .and_then(Value::as_table)
+        .cloned()
+        .context("Generated Cargo.toml is missing [package]")?;
+    if let Some(name) = blueprint
+        .get("package")
+        .and_then(|package| package.get("name"))
+        .and_then(Value::as_str)
+    {
+        package.insert("name".into(), Value::String(name.to_owned()));
+    }
+
+    let mut dependencies = generated
+        .get("dependencies")
+        .and_then(Value::as_table)
+        .cloned()
+        .context("Generated Cargo.toml is missing [dependencies]")?;
+    if let Some(blueprint_deps) = blueprint.get("dependencies").and_then(Value::as_table) {
+        for (name, value) in blueprint_deps {
+            if name == "laravel-rust" {
+                continue;
+            }
+            dependencies.insert(name.clone(), value.clone());
+        }
+    }
+
+    let lib = generated
+        .get("lib")
+        .cloned()
+        .unwrap_or(Value::Table(toml::map::Map::from_iter([(
+            "name".into(),
+            Value::String("app".into()),
+        )])));
+
+    let mut output = toml::map::Map::new();
+    output.insert("package".into(), Value::Table(package));
+    output.insert("lib".into(), lib);
+    output.insert("dependencies".into(), Value::Table(dependencies));
+    fs::write(app_manifest, toml::to_string_pretty(&Value::Table(output))?)?;
+    Ok(())
+}
+
+fn write_env(blueprint: &Blueprint, app_dir: &Path, overlay: bool) -> Result<()> {
+    let env_path = app_dir.join(".env");
+    let example = fs::read_to_string(blueprint.root.join("env.example"))?;
+    if !env_path.is_file() {
+        fs::write(&env_path, &example)?;
+    }
+    if !overlay {
+        return Ok(());
+    }
+    let current = fs::read_to_string(&env_path)?;
+    let key = env_value(&current, "APP_KEY").filter(|value| !value.is_empty());
+    let mut merged = overlay_env(&current, &example);
+    if let Some(key) = key {
+        merged = set_env_value(&merged, "APP_KEY", &key);
+    }
+    fs::write(env_path, merged)?;
+    Ok(())
+}
+
+fn overlay_env(current: &str, example: &str) -> String {
+    let mut values = parse_env(current);
+    for (key, value) in parse_env(example) {
+        if key == "APP_KEY"
+            && values
+                .get("APP_KEY")
+                .is_some_and(|existing| !existing.is_empty())
+        {
+            continue;
+        }
+        values.insert(key, value);
+    }
+    render_env(current, &values)
+}
+
+fn parse_env(contents: &str) -> std::collections::BTreeMap<String, String> {
+    let mut values = std::collections::BTreeMap::new();
+    for line in contents.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if let Some((key, value)) = trimmed.split_once('=') {
+            values.insert(key.to_owned(), value.to_owned());
+        }
+    }
+    values
+}
+
+fn env_value(contents: &str, key: &str) -> Option<String> {
+    parse_env(contents).get(key).cloned()
+}
+
+fn set_env_value(contents: &str, key: &str, value: &str) -> String {
+    let mut found = false;
+    let mut lines: Vec<String> = contents
+        .lines()
+        .map(|line| {
+            if line.starts_with(&format!("{key}=")) {
+                found = true;
+                format!("{key}={value}")
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect();
+    if !found {
+        lines.push(format!("{key}={value}"));
+    }
+    let mut rendered = lines.join("\n");
+    rendered.push('\n');
+    rendered
+}
+
+fn render_env(original: &str, values: &std::collections::BTreeMap<String, String>) -> String {
+    let mut seen = BTreeSet::new();
+    let mut lines = Vec::new();
+    for line in original.lines() {
+        let trimmed = line.trim();
+        if let Some((key, _)) = trimmed.split_once('=')
+            && !trimmed.starts_with('#')
+            && let Some(value) = values.get(key)
+        {
+            lines.push(format!("{key}={value}"));
+            seen.insert(key.to_owned());
+            continue;
+        }
+        lines.push(line.to_owned());
+    }
+    for (key, value) in values {
+        if seen.insert(key.clone()) {
+            lines.push(format!("{key}={value}"));
+        }
+    }
+    let mut rendered = lines.join("\n");
+    rendered.push('\n');
+    rendered
+}
+
+fn write_herd(blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
+    let site = blueprint
+        .domain
+        .strip_suffix(".test")
+        .unwrap_or(&blueprint.domain);
+    let contents = format!(
+        "name: {site}\nsecured: true\napp_server:\n  env:\n    SERVER_HOST: \"127.0.0.1\"\n    SERVER_PORT: \"{{{{port}}}}\"\n    APP_URL: \"https://{}\"\n",
+        blueprint.domain
+    );
+    fs::write(app_dir.join("herd.yml"), contents)?;
+    Ok(())
+}
+
+fn patch_vite(blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
+    let path = app_dir.join("vite.config.ts");
+    let contents = fs::read_to_string(&path).with_context(|| format!("Read {}", path.display()))?;
+    let updated = contents
+        .replace(
+            "detectTls: false",
+            &format!("detectTls: '{}'", blueprint.domain),
+        )
+        .replace(
+            "host: 'localhost'",
+            &format!("host: '{}'", blueprint.domain),
+        );
+    ensure!(
+        updated.contains(&format!("detectTls: '{}'", blueprint.domain))
+            && updated.contains(&format!("host: '{}'", blueprint.domain)),
+        "Unable to apply Vite domain for {}",
+        blueprint.name
+    );
+    fs::write(path, updated)?;
+    Ok(())
+}
+
+fn domain_from_env(path: &Path, name: &str) -> Result<String> {
+    let contents = fs::read_to_string(path)?;
+    if let Some(url) = env_value(&contents, "APP_URL") {
+        let host = url
+            .trim()
+            .trim_start_matches("https://")
+            .trim_start_matches("http://")
+            .trim_end_matches('/');
+        if !host.is_empty() {
+            return Ok(host.to_owned());
+        }
+    }
+    Ok(format!("{name}.test"))
+}
+
+fn refresh_lockfile(root: &Path) -> Result<()> {
+    let status = Command::new("cargo")
+        .current_dir(root)
+        .arg("generate-lockfile")
+        .status()
+        .context("Failed to start cargo generate-lockfile")?;
+    ensure!(status.success(), "cargo generate-lockfile failed");
+    Ok(())
+}
+
+fn remove_if_exists(path: &Path) -> Result<()> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error.into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{overlay_env, parse_env};
+
+    #[test]
+    fn overlay_keeps_existing_app_key() {
+        let current = "APP_KEY=base64:abc\nAPP_NAME=Laravel\n";
+        let example = "APP_KEY=\nAPP_NAME=moox\nAPP_URL=https://moox.test\n";
+        let merged = overlay_env(current, example);
+        let values = parse_env(&merged);
+        assert_eq!(
+            values.get("APP_KEY").map(String::as_str),
+            Some("base64:abc")
+        );
+        assert_eq!(values.get("APP_NAME").map(String::as_str), Some("moox"));
+        assert_eq!(
+            values.get("APP_URL").map(String::as_str),
+            Some("https://moox.test")
+        );
+    }
+}

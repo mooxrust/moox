@@ -1,4 +1,7 @@
-use crate::{release, targets::{App, Workspace}};
+use crate::{
+    release,
+    targets::{App, Workspace},
+};
 use anyhow::{Context, Result, ensure};
 use cargo_metadata::Message;
 use serde_json::json;
@@ -65,15 +68,19 @@ pub fn module_manifest(app: &App) -> Result<PathBuf> {
 fn module_manifest_in(app: &App, build_dir: &Path) -> Result<PathBuf> {
     fs::create_dir_all(build_dir)?;
     let path = build_dir.join("modules.json");
-    let modules: Vec<_> = app.modules.iter().map(|module| {
-        json!({
-            "name": module.name,
-            "root": module.root,
-            "rest": module.rest,
-            "admin": if module.admin { Some(module.root.join("admin")) } else { None },
-            "website": if module.website { Some(module.root.join("website")) } else { None },
+    let modules: Vec<_> = app
+        .modules
+        .iter()
+        .map(|module| {
+            json!({
+                "name": module.name,
+                "root": module.root,
+                "rest": module.rest,
+                "admin": if module.admin { Some(module.root.join("admin")) } else { None },
+                "website": if module.website { Some(module.root.join("website")) } else { None },
+            })
         })
-    }).collect();
+        .collect();
     let contents = serde_json::to_vec_pretty(&json!({
         "app": app.name,
         "modules": modules,
@@ -87,9 +94,11 @@ fn module_manifest_in(app: &App, build_dir: &Path) -> Result<PathBuf> {
 
 pub fn build_apps(workspace: &Workspace, profile: Profile) -> Result<Vec<BuiltApp>> {
     let _lock = release::lock(&workspace.root, false)?;
-    workspace.apps.iter().map(|app| {
-        build_app(&workspace.root, app, profile, &app.root.join("build"))
-    }).collect()
+    workspace
+        .apps
+        .iter()
+        .map(|app| build_app(&workspace.root, app, profile, &app.root.join("build")))
+        .collect()
 }
 
 pub fn build_app(root: &Path, app: &App, profile: Profile, output: &Path) -> Result<BuiltApp> {
@@ -104,15 +113,28 @@ pub fn build_app(root: &Path, app: &App, profile: Profile, output: &Path) -> Res
         ensure!(status.success(), "Frontend build failed for {}", app.name);
     }
     let executable = cargo_build(root, app, &manifest, profile, output)?;
-    Ok(BuiltApp { app: app.clone(), executable })
+    Ok(BuiltApp {
+        app: app.clone(),
+        executable,
+    })
 }
 
-fn cargo_build(root: &Path, app: &App, manifest: &Path, profile: Profile, output: &Path) -> Result<PathBuf> {
+fn cargo_build(
+    root: &Path,
+    app: &App,
+    manifest: &Path,
+    profile: Profile,
+    output: &Path,
+) -> Result<PathBuf> {
     let mut command = Command::new("cargo");
     command
         .current_dir(root)
-        .args(["build", "--locked", "--message-format=json-render-diagnostics"])
-        .args(["-p", &app.name, "--bin", &app.binary])
+        .args(["build", "--message-format=json-render-diagnostics"])
+        .args(["-p", &app.name, "--bin", &app.binary]);
+    if root.join("Cargo.lock").is_file() {
+        command.arg("--locked");
+    }
+    command
         .env("MOOX_APP", &app.name)
         .env("MOOX_MODULES_FILE", manifest)
         .env("MOOX_BUILD_DIR", output)

@@ -1,24 +1,30 @@
 # Moox Blueprints
 
-Here are blueprints, they contain
+A blueprint is the tracked plan for one generated application. `laravel new --rust` supplies the current Laravel Rust skeleton. The blueprint then sets the app identity, environment, domain and package composition.
 
-- Cargo.toml
-- env.example
-- README.md
-- app.rs - wird benötigt weil SPs m. W. nicht automatisch registriert werden in Laravel Rust, wird dann in /src kopiert
-- main.rs?
-- lib.rs?
+Each blueprint contains:
 
-Alternativ zur den rs-Files wäre natürlich auch eine TOML möglich und die rs-files werden von XTASK gebaut ...?
+| File | Purpose |
+| --- | --- |
+| `Cargo.toml` | Package name and app-specific crate dependencies. The generator keeps the `laravel-rust` version from the fresh skeleton and merges these dependencies into the generated manifest. |
+| `env.example` | App name, URL, database and any other defaults that differ from the Laravel skeleton. |
+| `README.md` | What this app is for. |
+| `app.rs` | Application bootstrap copied to `src/app.rs`. Laravel Rust does not auto-register package service providers, so this file is the explicit composition root. |
 
-Available Blueprints:
+`main.rs` and `lib.rs` stay with the Laravel skeleton. They do not differ between apps.
+
+A TOML-only composition file could generate `app.rs` later. Until crates exist, an explicit `app.rs` is the smaller and clearer contract.
+
+Herd domain, Vite host and `herd.yml` are derived from the blueprint folder name: `moox` becomes `moox.test`.
+
+## Available blueprints
 
 | App | Domain | Port |
-|---|---|---:|
+| --- | --- | ---: |
 | moox | `moox.test` | 8100 |
 | laraverse | `laraverse.test` | 8101 |
 | datio-central | `central.datio.test` | 8102 |
 | datio-api | `api.datio.test` | 8103 |
 | datio-web | `datio.test` | 8104 |
-| datio-worker | `worker.datio.test | 8105 |
-| alf-mx | `alf.test` | 8106 |
+| datio-worker | `worker.datio.test` | 8105 |
+| alf-mx | `alf-mx.test` | 8106 |

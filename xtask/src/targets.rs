@@ -58,12 +58,20 @@ pub fn root() -> Result<PathBuf> {
         .context("Cannot locate the workspace")
 }
 
+fn lock_options(root: &Path) -> Vec<String> {
+    if root.join("Cargo.lock").is_file() {
+        vec!["--locked".into()]
+    } else {
+        Vec::new()
+    }
+}
+
 pub fn metadata() -> Result<Metadata> {
     let root = root()?;
     MetadataCommand::new()
         .manifest_path(root.join("Cargo.toml"))
         .current_dir(&root)
-        .other_options(vec!["--locked".into()])
+        .other_options(lock_options(&root))
         .exec()
         .context("cargo metadata failed")
 }
@@ -108,7 +116,11 @@ fn module(package: &Package, root: PathBuf) -> Result<Option<Module>> {
     let Some(config) = package.metadata.get("moox") else {
         return Ok(None);
     };
-    ensure!(config.is_object(), "{}: invalid moox metadata", package.name);
+    ensure!(
+        config.is_object(),
+        "{}: invalid moox metadata",
+        package.name
+    );
     let flag = |name: &str| -> Result<bool> {
         match config.get(name) {
             None => Ok(false),
@@ -146,7 +158,10 @@ fn dependencies(
     id: &PackageId,
     normal_only: bool,
 ) -> Result<HashSet<PackageId>> {
-    let resolve = metadata.resolve.as_ref().context("Missing dependency graph")?;
+    let resolve = metadata
+        .resolve
+        .as_ref()
+        .context("Missing dependency graph")?;
     let mut pending = vec![id.clone()];
     let mut visited = HashSet::new();
     while let Some(id) = pending.pop() {
@@ -171,10 +186,13 @@ fn dependencies(
     Ok(visited)
 }
 
-fn matches_target(name: &str, target: &str, exact: bool) -> bool {
+pub fn matches_target(name: &str, target: &str, exact: bool) -> bool {
     target == "all"
         || name == target
-        || (!exact && name.strip_prefix(target).is_some_and(|suffix| suffix.starts_with('-')))
+        || (!exact
+            && name
+                .strip_prefix(target)
+                .is_some_and(|suffix| suffix.starts_with('-')))
 }
 
 pub fn resolve(target: &str) -> Result<Workspace> {
@@ -189,7 +207,7 @@ pub fn resolve(target: &str) -> Result<Workspace> {
         }
     }
 
-    let exact = candidates.iter().any(|package| package.name.to_string() == target);
+    let exact = candidates.iter().any(|package| package.name == target);
     let mut apps = Vec::new();
     for package in candidates {
         let name = package.name.to_string();
@@ -231,7 +249,10 @@ pub fn resolve(target: &str) -> Result<Workspace> {
     }
 
     apps.sort_by(|a, b| a.name.cmp(&b.name));
-    ensure!(!apps.is_empty(), "Unknown or empty app/suite target: {target}");
+    ensure!(
+        !apps.is_empty(),
+        "Unknown or empty app/suite target: {target}"
+    );
     let mut binaries = HashSet::new();
     for app in &apps {
         ensure!(

@@ -13,48 +13,58 @@ tools:
     cargo fmt --version
     cargo clippy --version
     node --version
-    pnpm --version
+    laravel --version
     just --version
+    @command -v pnpm >/dev/null && pnpm --version || echo "pnpm: not installed"
 
-# Install dependencies from committed lockfiles.
+# Generate apps from blueprints and install workspace dependencies.
 setup: tools
-    pnpm install --frozen-lockfile
-    cargo fetch --locked
+    cargo generate-lockfile
+    cargo run -p xtask -- generate all
+    @command -v pnpm >/dev/null && pnpm install || true
+
+# Generate missing apps from blueprints.
+generate target="all":
+    cargo run -p xtask -- generate "{{target}}"
+
+# Recreate generated apps from the current Laravel Rust skeleton.
+rebuild target="all":
+    cargo run -p xtask -- rebuild "{{target}}"
 
 # Build all apps, a suite or an individual app.
 build target="all":
-    cargo run --locked -p xtask -- build "{{target}}"
+    cargo run -p xtask -- build "{{target}}"
 
 # Validate existing release candidates.
 validate target="all":
-    cargo run --locked -p xtask -- validate "{{target}}"
+    cargo run -p xtask -- validate "{{target}}"
 
 # Schedule deployment of validated candidates (macOS/launchd or Linux/systemd).
 deploy target="all":
-    cargo run --locked -p xtask -- deploy "{{target}}"
+    cargo run -p xtask -- deploy "{{target}}"
 
 # Develop all apps, a suite or an individual app.
 dev target="all":
-    cargo run --locked -p xtask -- dev "{{target}}"
+    cargo run -p xtask -- dev "{{target}}"
 
 # Build and run all apps, a suite or an individual app.
 run target="all":
-    cargo run --locked -p xtask -- run "{{target}}"
+    cargo run -p xtask -- run "{{target}}"
 
 # Check Rust and TypeScript.
 check:
-    cargo check --workspace --locked
+    cargo check --workspace
     pnpm -r --if-present run typecheck
 
 # Run Rust and JavaScript tests.
 test:
-    cargo test --workspace --locked
+    cargo test --workspace
     pnpm -r --if-present run test
 
 # Check formatting and linting.
 lint:
     cargo fmt --all -- --check
-    cargo clippy --workspace --all-targets --locked -- -D warnings
+    cargo clippy --workspace --all-targets -- -D warnings
     pnpm -r --if-present run lint
 
 # Format Rust and frontend source files.
@@ -67,7 +77,7 @@ verify: check test lint
 
 # Apply database migrations for an individual app.
 migrate app="moox":
-    cd "apps/{{app}}" && cargo run --locked -p "{{app}}" -- migrate
+    cd "apps/{{app}}" && cargo run -p "{{app}}" -- migrate
 
 # Update workspace dependencies.
 update:
@@ -76,25 +86,25 @@ update:
 
 # Remove generated build artifacts. Stop dev/run processes first.
 clean:
-    cargo run --locked -p xtask -- clean
+    cargo run -p xtask -- clean
     cargo clean
 
 # Remove generated website HTML caches.
 clean-cache:
-    cargo run --locked -p xtask -- clean-cache
+    cargo run -p xtask -- clean-cache
 
 # Remove build artifacts, HTML caches and local npm dependencies.
 clean-all:
-    cargo run --locked -p xtask -- clean-all
+    cargo run -p xtask -- clean-all
     cargo clean
 
 # Display the Rust dependency tree.
 tree app="moox":
-    cargo tree --locked -p "{{app}}"
+    cargo tree -p "{{app}}"
 
 # Display Cargo workspace metadata.
 metadata:
-    cargo metadata --locked --format-version 1
+    cargo metadata --format-version 1
 
 # Register existing apps with Herd and enable HTTPS; no dev process stays open.
 [positional-arguments]
@@ -110,6 +120,7 @@ herd-setup target="all":
     case "$target" in
         ''|*[!a-z0-9-]*) echo "Invalid app or suite name: $target" >&2; exit 1 ;;
     esac
+    cargo run -p xtask -- generate "$target"
     exact=false
     if [ "$target" != all ] && [ -f "apps/$target/Cargo.toml" ]; then
         exact=true
@@ -124,14 +135,12 @@ herd-setup target="all":
             case "$name" in "$target"-*) ;; *) continue ;; esac
         fi
         if [ ! -e "$app/herd.yml" ]; then
-            case "$name" in
-                ''|*[!a-z0-9-]*|-*|*-) echo "Add a herd.yml with a valid domain for $app first." >&2; exit 1 ;;
-            esac
-            [ "${#name}" -le 63 ] || { echo "Domain name too long: $name" >&2; exit 1; }
-            sed "s/__APP__/$name/g" herd.yml.example > "$app/herd.yml"
+            echo "Generate $app before Herd setup." >&2
+            exit 1
         fi
-        echo "Setting up Herd: $app"
-        (cd "$app" && herd link "$name" && herd secure "$name")
+        site=$(awk '/^name:/ { print $2; exit }' "$app/herd.yml")
+        echo "Setting up Herd: $app ($site)"
+        (cd "$app" && herd link "$site" && herd secure "$site")
         found=true
     done
     [ "$found" = true ] || { echo "No existing apps match: $target" >&2; exit 1; }

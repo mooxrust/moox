@@ -3,6 +3,7 @@
 
 # Rust
 /target/
+/Cargo.lock
 
 # Node
 **/node_modules/
@@ -11,11 +12,6 @@ crates/*/website/dist/
 
 # moox
 /.xtask/
-apps/*/build/
-apps/*/rollback/
-apps/*/cache/html/
-apps/*/live/
-apps/*/runtime.env
-apps/*/data/
-apps/*/.runtime/
-apps/*/.env
+/apps/**
+!/apps/
+!/apps/README.md

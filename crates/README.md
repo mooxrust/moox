@@ -1,3 +1,5 @@
-# moox Crates
+# Moox Crates
 
-The following Crates (packages for Rust) live here ....
+Shared Rust crates live here and stay in Git. Generated apps depend on them through their blueprints.
+
+No crates are installed yet.
