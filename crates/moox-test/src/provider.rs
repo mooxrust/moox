@@ -10,9 +10,10 @@ impl ServiceProvider for MooxTestServiceProvider {
         app.views()
             .namespace("moox-test", laravel::embed!("resources/views"));
         app.routing()
-            .assets("moox-test", laravel::embed!("admin/dist"));
+            .assets("moox-webshell", laravel::embed!("shell/dist"));
         app.routing().web(|route| {
             route.get("/", status::show);
+            route.fallback(status::show);
         });
         app.routing().api(|route| {
             route.get("/status", status::status);

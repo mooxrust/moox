@@ -30,3 +30,12 @@ async fn the_frontend_page_renders(app: Application) {
         .assert_see("Moox Test")
         .assert_see("id=\"root\"");
 }
+
+#[laravel::test(app = create)]
+async fn a_client_route_returns_the_shell(app: Application) {
+    app.get("/about")
+        .await
+        .assert_ok()
+        .assert_see("Moox Test")
+        .assert_see("id=\"root\"");
+}

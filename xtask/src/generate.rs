@@ -196,6 +196,7 @@ fn apply_blueprint(blueprint: &Blueprint, app_dir: &Path, overlay_env: bool) -> 
     write_env(blueprint, app_dir, overlay_env)?;
     write_herd(blueprint, app_dir)?;
     patch_vite(blueprint, app_dir)?;
+    strip_inertia(app_dir)?;
     ensure_database(blueprint)?;
     remove_if_exists(&app_dir.join("Cargo.lock"))?;
     Ok(())
@@ -294,6 +295,7 @@ fn merge_cargo_toml(blueprint_manifest: &Path, app_manifest: &Path) -> Result<()
             dependencies.insert(name.clone(), value.clone());
         }
     }
+    disable_inertia(&mut dependencies)?;
     dependencies.insert(
         "moox-runtime".into(),
         toml::from_str("path = \"../../crates/moox-runtime\"")?,
@@ -473,6 +475,197 @@ fn refresh_lockfile(root: &Path) -> Result<()> {
     Ok(())
 }
 
+fn disable_inertia(dependencies: &mut toml::map::Map<String, Value>) -> Result<()> {
+    let Some(dependency) = dependencies.get_mut("laravel-rust") else {
+        return Ok(());
+    };
+    let table = dependency
+        .as_table_mut()
+        .context("laravel-rust dependency must be a table")?;
+    table.insert("default-features".into(), Value::Boolean(false));
+    let mut features = table
+        .get("features")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    features.retain(|feature| feature.as_str() != Some("inertia"));
+    if !features
+        .iter()
+        .any(|feature| feature.as_str() == Some("minijinja"))
+    {
+        features.push(Value::String("minijinja".into()));
+    }
+    table.insert("features".into(), Value::Array(features));
+    Ok(())
+}
+
+fn strip_inertia(app_dir: &Path) -> Result<()> {
+    fs::write(
+        app_dir.join("src/http/handlers/welcome.rs"),
+        "use laravel::prelude::*;\nuse laravel::view::View;\n\npub async fn show() -> View {\n    view(\"app\", data! {})\n}\n",
+    )?;
+    fs::write(
+        app_dir.join("resources/views/app.html"),
+        "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n        <title>Moox</title>\n    </head>\n    <body>\n        <p>Moox</p>\n    </body>\n</html>\n",
+    )?;
+    fs::write(
+        app_dir.join("src/http/middleware/mod.rs"),
+        "use laravel::http::{Next, middleware};\nuse laravel::prelude::*;\n\n#[middleware]\npub async fn example_middleware(request: Request, next: Next) -> Response {\n    next.run(request).await\n}\n",
+    )?;
+    remove_if_exists(&app_dir.join("src/http/middleware/handle_inertia_requests.rs"))?;
+    remove_tree(&app_dir.join("resources/js/pages"))?;
+    remove_tree(&app_dir.join("resources/js/welcome"))?;
+    fs::write(
+        app_dir.join("resources/js/app.tsx"),
+        "import \"../css/app.css\";\n",
+    )?;
+    strip_vite_inertia(&app_dir.join("vite.config.ts"))?;
+    strip_package_inertia(&app_dir.join("package.json"))?;
+    remove_if_exists(&app_dir.join("package-lock.json"))?;
+    remove_tree(&app_dir.join("node_modules/@inertiajs"))?;
+    strip_env_inertia(&app_dir.join(".env"))?;
+    strip_env_inertia(&app_dir.join(".env.example"))?;
+    strip_env_inertia(&app_dir.join(".env.testing"))?;
+    strip_testing_inertia(&app_dir.join("src/testing.rs"))?;
+    strip_agents_inertia(app_dir)?;
+    Ok(())
+}
+
+fn strip_vite_inertia(path: &Path) -> Result<()> {
+    if !path.is_file() {
+        return Ok(());
+    }
+    let contents = fs::read_to_string(path)?;
+    let updated = contents
+        .replace("import inertia from '@inertiajs/vite';\n", "")
+        .replace("        inertia(),\n", "");
+    fs::write(path, updated)?;
+    Ok(())
+}
+
+fn strip_package_inertia(path: &Path) -> Result<()> {
+    if !path.is_file() {
+        return Ok(());
+    }
+    let mut manifest: serde_json::Value = serde_json::from_str(&fs::read_to_string(path)?)
+        .with_context(|| format!("Parse {}", path.display()))?;
+    if let Some(dependencies) = manifest
+        .get_mut("dependencies")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        dependencies.remove("@inertiajs/react");
+        dependencies.remove("@inertiajs/vite");
+    }
+    fs::write(path, serde_json::to_vec_pretty(&manifest)?)?;
+    Ok(())
+}
+
+fn strip_testing_inertia(path: &Path) -> Result<()> {
+    replace_if_exists(path, &[("            (\"INERTIA_SSR\", \"false\"),\n", "")])
+}
+
+fn strip_agents_inertia(app_dir: &Path) -> Result<()> {
+    remove_tree(&app_dir.join(".agents/skills/inertia-frontend"))?;
+    replace_if_exists(
+        &app_dir.join("AGENTS.md"),
+        &[
+            (
+                "with an Inertia + React + TypeScript + Tailwind frontend.",
+                "with a React + TypeScript + Tailwind frontend.",
+            ),
+            (" (including `HandleInertiaRequests`)", ""),
+            (
+                "- `resources/js/pages/` — Inertia React page components.\n",
+                "",
+            ),
+            (
+                "- `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.\n",
+                "",
+            ),
+        ],
+    )?;
+    replace_if_exists(
+        &app_dir.join(".agents/skills/writing-laravel-rust-apps/SKILL.md"),
+        &[
+            (
+                "| Inertia, views, head metadata | `inertia.md`, `views.md`, `head.md` |",
+                "| Views, head metadata | `views.md`, `head.md` |",
+            ),
+            (
+                "4. Return the response—`inertia::render(...)`, `redirect!(...)`, or JSON.",
+                "4. Return the response—`view(...)`, `redirect!(...)`, or JSON.",
+            ),
+            (
+                "use laravel::inertia::{self, Page, props};\nuse laravel::model::create;\nuse laravel::prelude::*;",
+                "use laravel::model::create;\nuse laravel::prelude::*;\nuse laravel::view::View;",
+            ),
+            (
+                "pub async fn index() -> laravel::Result<Page> {\n    let posts = Post::query().latest(Post::created_at).get().await?;\n\n    Ok(inertia::render(\"Posts/Index\", props! { posts }))\n}",
+                "pub async fn index() -> laravel::Result<View> {\n    let posts = Post::query().latest(Post::created_at).get().await?;\n\n    Ok(view(\"posts/index\", data! { posts }))\n}",
+            ),
+            (
+                "pub async fn show(post: Post) -> Page {\n    inertia::render(\"Posts/Show\", props! { post })\n}",
+                "pub async fn show(post: Post) -> View {\n    view(\"posts/show\", data! { post })\n}",
+            ),
+        ],
+    )?;
+    replace_if_exists(
+        &app_dir.join(".agents/skills/testing-laravel-rust-apps/SKILL.md"),
+        &[
+            ("- Web / Inertia forms:", "- Web forms:"),
+            (
+                "- Inertia assertions: `.assert_inertia().component(\"Posts/Index\").has(\"posts\")` (see `<docs>/inertia.md#testing-pages`).\n",
+                "",
+            ),
+        ],
+    )?;
+    replace_if_exists(
+        &app_dir.join(".agents/skills/auth-and-authorization/SKILL.md"),
+        &[(
+            "this prevents secrets from leaking into Inertia props or JSON responses.",
+            "this prevents secrets from leaking into JSON responses.",
+        )],
+    )
+}
+
+fn replace_if_exists(path: &Path, replacements: &[(&str, &str)]) -> Result<()> {
+    if !path.is_file() {
+        return Ok(());
+    }
+    let mut contents = fs::read_to_string(path)?;
+    for (from, to) in replacements {
+        contents = contents.replace(from, to);
+    }
+    fs::write(path, contents)?;
+    Ok(())
+}
+
+fn strip_env_inertia(path: &Path) -> Result<()> {
+    if !path.is_file() {
+        return Ok(());
+    }
+    let contents = fs::read_to_string(path)?;
+    let mut lines: Vec<&str> = contents
+        .lines()
+        .filter(|line| !line.starts_with("INERTIA_"))
+        .collect();
+    while lines.last().is_some_and(|line| line.is_empty()) {
+        lines.pop();
+    }
+    let mut rendered = lines.join("\n");
+    rendered.push('\n');
+    fs::write(path, rendered)?;
+    Ok(())
+}
+
+fn remove_tree(path: &Path) -> Result<()> {
+    match fs::remove_dir_all(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error.into()),
+    }
+}
+
 fn remove_if_exists(path: &Path) -> Result<()> {
     match fs::remove_file(path) {
         Ok(()) => Ok(()),
@@ -483,7 +676,8 @@ fn remove_if_exists(path: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{overlay_env, parse_env};
+    use super::{disable_inertia, overlay_env, parse_env};
+    use toml::Value;
 
     #[test]
     fn overlay_keeps_existing_app_key() {
@@ -500,5 +694,32 @@ mod tests {
             values.get("APP_URL").map(String::as_str),
             Some("https://moox.test")
         );
+    }
+
+    #[test]
+    fn laravel_rust_drops_inertia_and_keeps_minijinja() {
+        let mut dependencies = toml::map::Map::new();
+        dependencies.insert(
+            "laravel-rust".into(),
+            toml::from_str("version = \"0.5\"\nfeatures = [\"database-postgres\", \"inertia\"]\n")
+                .unwrap(),
+        );
+        disable_inertia(&mut dependencies).unwrap();
+        let laravel = dependencies
+            .get("laravel-rust")
+            .and_then(Value::as_table)
+            .unwrap();
+        assert_eq!(
+            laravel.get("default-features").and_then(Value::as_bool),
+            Some(false)
+        );
+        let features: Vec<_> = laravel
+            .get("features")
+            .and_then(Value::as_array)
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(features, ["database-postgres", "minijinja"]);
     }
 }

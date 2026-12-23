@@ -20,4 +20,4 @@ Vite runs in the package, not in the crate. A crate names the packages it uses; 
 
 Each named package needs `package.json` and a `build` script that writes `dist/`. A package may also declare a `dev` script for Vite.
 
-[`moox-test`](moox-test/package.json) is the first package for the fullstack test run.
+[`moox-webshell`](moox-webshell/package.json) is the admin host. It owns TanStack Router, the layout and the Base UI components. [`moox-test`](moox-test/package.json) is the admin package for the fullstack test crate. The shell imports that package and Laravel serves the shell build.

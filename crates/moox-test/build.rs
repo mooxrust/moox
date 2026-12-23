@@ -1,12 +1,12 @@
 use std::{fs, path::Path};
 
 fn main() {
-    println!("cargo::rerun-if-changed=admin/dist");
-    let dist = Path::new("admin/dist");
+    println!("cargo::rerun-if-changed=shell/dist");
+    let dist = Path::new("shell/dist");
     if dist.is_dir() {
         return;
     }
-    fs::create_dir_all(dist).expect("create admin/dist");
+    fs::create_dir_all(dist).expect("create shell/dist");
     fs::write(
         dist.join("index.html"),
         "<!DOCTYPE html><title>moox-test</title><div id=\"root\"></div>",

@@ -13,8 +13,8 @@ pub async fn show() -> View {
     view(
         "moox-test::app",
         data! {
-            asset_css => url::vendor_asset("moox-test", "style.css"),
-            asset_js => url::vendor_asset("moox-test", "app.js"),
+            asset_css => url::vendor_asset("moox-webshell", "style.css"),
+            asset_js => url::vendor_asset("moox-webshell", "app.js"),
         },
     )
 }

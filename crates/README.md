@@ -14,6 +14,6 @@ shell = "moox-webshell"
 
 Unknown or missing keys are disabled. `rest` is a boolean. `admin`, `website` and `shell` name packages in `/packages`. The generated directories `admin/dist`, `website/dist` and `shell/dist` are gitignored.
 
-[`moox-test`](moox-test/README.md) currently uses `admin = "moox-test"`.
+[`moox-test`](moox-test/README.md) currently uses `admin = "moox-test"` and `shell = "moox-webshell"`.
 
 [`moox-runtime`](moox-runtime/README.md) is the shared process entry for generated Laravel apps. It is not a UI module.

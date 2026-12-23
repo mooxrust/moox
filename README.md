@@ -50,7 +50,7 @@ Public websites follow:
 
 > HTML First. Progressive Enhancement. Islands where needed.
 
-Admin and AI use React, TanStack, Vite, REST and SSE. Websites use MiniJinja, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The progressive-enhancement library and website asset toolchain remain open.
+Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the admin shell as a static SPA. Websites use MiniJinja, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The progressive-enhancement library and website asset toolchain remain open.
 
 ## Tech Stack
 
@@ -59,6 +59,8 @@ Admin and AI use React, TanStack, Vite, REST and SSE. Websites use MiniJinja, se
 | Technology | Purpose |
 | --- | --- |
 | [Rust](https://www.rust-lang.org/) | Memory-safe, high-performance systems programming. |
+| [Tokio](https://tokio.rs/) | Async runtime. |
+| [Axum](https://github.com/tokio-rs/axum) | HTTP router and server used by Laravel Rust. |
 | [Laravel Rust](https://laravel.com/rust/docs) | Core application framework. |
 | [utoipa](https://github.com/juhaku/utoipa) | Code-first OpenAPI 3 generation. |
 | [PostgreSQL](https://www.postgresql.org/) | Primary database with JSONB and row-level security (RLS). |
@@ -83,13 +85,19 @@ Admin and AI use React, TanStack, Vite, REST and SSE. Websites use MiniJinja, se
 | [Spatie Laravel Media Library (Rust)](https://spatie.be/blog/weve-brought-our-packages-to-rust) | Media and asset management with local and S3-compatible storage. |
 | [Spatie Image (Rust)](https://spatie.be/blog/weve-brought-our-packages-to-rust) | Native image processing and transformations in Rust. |
 
+### Core Auditing
+
+| Technology | Purpose |
+| --- | --- |
+| [Spatie Laravel Activitylog (Rust)](https://spatie.be/blog/weve-brought-our-packages-to-rust) | Activity logging, model change tracking, and audit trails. |
+
 ### Frontend Admin
 
 | Technology | Purpose |
 | --- | --- |
 | [React](https://react.dev/) | Component-based UI foundation. |
-| [TanStack Start](https://tanstack.com/start) | Full-stack React framework with selective SSR. |
-| [TanStack Router](https://tanstack.com/router) | Type-safe application routing. |
+| [TanStack Router](https://tanstack.com/router) | Type-safe client routing for the admin SPA. |
+| [Vite+](https://viteplus.dev/) | Admin and shell toolchain. Dev server, bundling and HMR run on Vite. |
 | [TanStack Query](https://tanstack.com/query) | Server-state management, caching, and mutations. |
 | [TanStack Table](https://tanstack.com/table) | Headless data tables and grids. |
 | [TanStack Virtual](https://tanstack.com/virtual) | High-performance list and table virtualization. |
@@ -144,7 +152,7 @@ App names, domains and ports live in [`blueprints/README.md`](blueprints/README.
 | Tool | Managed by | Purpose |
 | --- | --- | --- |
 | xtask | Cargo workspace | Generate, build, develop, validate, deploy |
-| Vite | pnpm | Frontend bundling and HMR |
+| Vite+ | pnpm | Frontend bundling and HMR |
 | TypeScript | pnpm | Type checking |
 | MiniJinja | Cargo | Website template rendering |
 | notify | Cargo | Native file watching in xtask |
@@ -251,7 +259,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 
 An exact app name takes precedence over a suite. Otherwise a suite selects names with the matching hyphen prefix, for example `datio` selects `datio-*`. Unknown targets fail. Without a target, commands use `all`.
 
-`just check`, `just test` and `just lint` cover the Cargo workspace and the pnpm packages under `packages/*`. Generated Laravel apps keep their own npm frontend until a composition host replaces that skeleton.
+`just check`, `just test` and `just lint` cover the Cargo workspace and the pnpm packages under `packages/*`. `moox-test` serves the Moox shell. Other generated Laravel apps keep a Vite+ frontend until that host is composed into their blueprints.
 
 ## Build
 
@@ -275,13 +283,13 @@ xtask stages `public/`, `resources/`, `lang/`, `database/` and `storage/` into t
 
 Cargo metadata is the workspace feature graph, not the exact per-invocation compile graph. Optional features unified through another workspace member can select extra modules. The current contract is the local-path monorepo. Remaining composition gaps are listed in [`STATUS.md`](STATUS.md).
 
-`moox-test` registers its provider in the blueprint `app.rs` and serves its own package.
+`moox-test` registers its provider in the blueprint `app.rs` and serves the [`moox-webshell`](packages/moox-webshell/package.json) host with the [`moox-test`](packages/moox-test/package.json) admin package.
 
 ## Dev and run
 
 - `just dev` compiles the chosen apps and starts temporary copies of their binaries so Cargo can replace the originals.
 - `notify` watches app and crate sources plus website templates. Blueprint changes are applied by `just generate`, not by the watcher.
-- Package `dev` scripts run through pnpm. Generated Laravel apps still carry their own Vite process for the skeleton frontend.
+- Package `dev` scripts run through pnpm. Generated Laravel apps still carry their own Vite+ process for the skeleton frontend.
 - A failed compile leaves the running backends in place. Concurrent xtask sessions for the same app are unsupported.
 - `just run` builds in release mode and starts the selected binaries in their app directories.
 - On macOS, prefer Herd for local web development. Do not run `just dev` for the same app at the same time.
