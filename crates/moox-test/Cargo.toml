@@ -11,6 +11,7 @@ shell = "moox-webshell"
 
 [dependencies]
 laravel-rust = { version = "0.5", default-features = false, features = ["database"] }
+moox-jobs = { path = "../moox-jobs" }
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]

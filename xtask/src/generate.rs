@@ -198,6 +198,7 @@ fn apply_blueprint(blueprint: &Blueprint, app_dir: &Path, overlay_env: bool) -> 
     write_herd(blueprint, app_dir)?;
     patch_vite(blueprint, app_dir)?;
     strip_inertia(app_dir)?;
+    use_jobs_worker(&app_dir.join("package.json"))?;
     ensure_database(blueprint)?;
     remove_if_exists(&app_dir.join("Cargo.lock"))?;
     Ok(())
@@ -549,6 +550,21 @@ fn strip_vite_inertia(path: &Path) -> Result<()> {
         .replace("import inertia from '@inertiajs/vite';\n", "")
         .replace("        inertia(),\n", "");
     fs::write(path, updated)?;
+    Ok(())
+}
+
+fn use_jobs_worker(path: &Path) -> Result<()> {
+    if !path.is_file() {
+        return Ok(());
+    }
+    let contents = fs::read_to_string(path)?;
+    let updated = contents.replace(
+        "cargo run --quiet -- queue:work",
+        "cargo run --quiet -- moox-jobs:work",
+    );
+    if updated != contents {
+        fs::write(path, updated)?;
+    }
     Ok(())
 }
 

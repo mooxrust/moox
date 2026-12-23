@@ -1,3 +1,4 @@
+mod jobs;
 pub mod models;
 mod posts;
 mod provider;

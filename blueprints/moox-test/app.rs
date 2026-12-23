@@ -8,7 +8,9 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_providers(|providers| {
-            providers.add(moox_jobs::JobsProvider);
+            if std::env::var("MOOX_TEST_BASELINE").as_deref() != Ok("1") {
+                providers.add(moox_jobs::JobsProvider);
+            }
             providers.add(moox_test_crate::MooxTestServiceProvider);
         })
         .with_migrations(migrations())

@@ -1,10 +1,41 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use laravel::db::col;
+use laravel::config::queue::FailedJobs;
+use laravel::db::{self, col};
 use laravel::process;
+use laravel::queue::JobId;
+use serde::Serialize;
 
 const ALL_PAUSED: &str = "laravel:queues-paused";
 const KEPT_FOR: Duration = Duration::from_secs(10 * 365 * 24 * 60 * 60);
+const RETRY_BATCH: usize = 50;
+static EDITING_FAILURES: AtomicBool = AtomicBool::new(false);
+
+struct FailureAction;
+
+impl FailureAction {
+    fn begin() -> laravel::Result<Self> {
+        if EDITING_FAILURES.swap(true, Ordering::Acquire) {
+            laravel::abort!(409);
+        }
+        Ok(Self)
+    }
+}
+
+impl Drop for FailureAction {
+    fn drop(&mut self) {
+        crate::failures::invalidate();
+        EDITING_FAILURES.store(false, Ordering::Release);
+    }
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct RetryResult {
+    pub requested: u64,
+    pub retried: u64,
+    pub failed: u64,
+}
 
 pub fn paused_key(connection: &str, queue: &str) -> String {
     format!("laravel:queue-paused:{connection}:{queue}")
@@ -40,14 +71,48 @@ pub async fn restart() -> laravel::Result<()> {
     run_command(&["queue:restart"]).await.map(drop)
 }
 
-pub async fn retry(ids: &[&str]) -> laravel::Result<()> {
+pub async fn retry(query: db::Builder, ids: &[i64]) -> laravel::Result<RetryResult> {
+    let _action = FailureAction::begin()?;
+    let requested = u64::try_from(ids.len())?;
+    let mut retried = 0;
+    for batch in ids.chunks(RETRY_BATCH) {
+        retried += retry_batch(query.clone(), batch).await.unwrap_or(0);
+    }
+    Ok(RetryResult {
+        requested,
+        retried,
+        failed: requested - retried,
+    })
+}
+
+async fn retry_batch(query: db::Builder, ids: &[i64]) -> laravel::Result<u64> {
+    let rows: Vec<(i64, String)> = query
+        .clone()
+        .filter(col("id").is_in(ids))
+        .select(["id", "job_id"])
+        .order_by("id")
+        .get()
+        .await?;
+    let (rows, jobs): (Vec<_>, Vec<_>) = rows
+        .into_iter()
+        .filter(|(_, id)| id.parse::<JobId>().is_ok_and(|job| job.to_string() == *id))
+        .unzip();
+    if rows.is_empty() {
+        return Ok(0);
+    }
     let mut args = vec!["queue:retry"];
-    args.extend(ids.iter().copied());
-    run_command(&args).await.map(drop)
+    args.extend(jobs.iter().map(String::as_str));
+    let attempted = u64::try_from(rows.len())?;
+    if run_raw(&args).await?.successful() {
+        return Ok(attempted);
+    }
+    let remaining = query.filter(col("id").is_in(&rows)).count().await?;
+    Ok(attempted.saturating_sub(remaining))
 }
 
 pub async fn forget(id: &str) -> laravel::Result<bool> {
-    let Some(query) = failed_query() else {
+    let _action = FailureAction::begin()?;
+    let Some(query) = failed_query().await? else {
         return Ok(false);
     };
     Ok(query.filter(col("job_id").eq(id)).delete().await? > 0)
@@ -87,15 +152,21 @@ async fn run_raw(args: &[&str]) -> laravel::Result<process::ProcessResult> {
     process::run(command).await
 }
 
-fn failed_query() -> Option<laravel::db::Builder> {
-    match &laravel::config().queue.failed {
-        laravel::config::queue::FailedJobs::Database(table) => {
-            let query = laravel::db::table(table.table.clone());
-            Some(match &table.connection {
-                Some(connection) => query.connection(connection.clone()),
-                None => query,
-            })
-        }
-        _ => None,
+pub async fn failed_query() -> laravel::Result<Option<db::Builder>> {
+    let config = laravel::config();
+    let FailedJobs::Database(table) = &config.queue.failed else {
+        return Ok(None);
+    };
+    let connection = match &table.connection {
+        Some(name) => db::connection(name)?,
+        None => db::default_connection()?,
+    };
+    if !connection.schema().has_table(&table.table).await? {
+        return Ok(None);
     }
+    Ok(Some(
+        connection
+            .table(table.table.as_str())
+            .use_write_connection(),
+    ))
 }

@@ -9,6 +9,7 @@ pub struct MooxTestServiceProvider;
 
 impl ServiceProvider for MooxTestServiceProvider {
     fn register(&self, app: &mut Registrar) {
+        app.discover(env!("CARGO_CRATE_NAME"));
         app.migrations().add(migrations());
         app.views()
             .namespace("moox-test", laravel::embed!("resources/views"));

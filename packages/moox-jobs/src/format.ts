@@ -1,5 +1,30 @@
-export function formatCount(value: number): string {
-  return new Intl.NumberFormat("en-US").format(value);
+const counts = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const dates = new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
+
+export function dateTime(value: string | number) {
+  return dates.format(new Date(typeof value === "string" ? value : value * 1000));
+}
+
+export function formatCount(value: number | null): string {
+  if (value === null) return "—";
+  if (value > 0 && value < 0.01) return "<0.01";
+  if (value < 0 && value > -0.01) return ">−0.01";
+  return counts.format(value);
+}
+
+export function short(value: number | null) {
+  return value !== null && Math.abs(value) >= 100_000 ? compact.format(value) : formatCount(value);
+}
+
+export function duration(value: number | null) {
+  return value === null ? "—" : value >= 1000 ? `${formatCount(value / 1000)} s` : `${formatCount(value)} ms`;
+}
+
+export function quantity(count: number, noun: string) {
+  return `${formatCount(count)} ${noun}${count === 1 ? "" : "s"}`;
 }
 
 export function formatAge(seconds: number | null): string {
@@ -34,28 +59,7 @@ export function formatMode(mode: string): string {
   }
 }
 
-export function queueStatus(queue: {
-  paused: boolean;
-  pending: number | null;
-  reserved: number | null;
-  oldest_seconds: number | null;
-}): string {
-  if (queue.paused) {
-    return "Paused";
-  }
-  if ((queue.oldest_seconds ?? 0) > 600) {
-    return "Oldest > 10 min";
-  }
-  if ((queue.pending ?? 0) > 0 && (queue.reserved ?? 0) === 0) {
-    return "Waiting";
-  }
-  if ((queue.pending ?? 0) > 0 || (queue.reserved ?? 0) > 0) {
-    return "Active";
-  }
-  return "Idle";
-}
-
-export function firstLine(value: string): string {
-  const line = value.split("\n")[0] ?? value;
-  return line.length > 140 ? `${line.slice(0, 137)}...` : line;
+export function signed(value: number | null) {
+  if (value === null || !value) return formatCount(value);
+  return `${value > 0 ? "+" : "−"}${short(Math.abs(value))}`;
 }

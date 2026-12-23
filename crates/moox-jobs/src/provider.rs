@@ -4,7 +4,7 @@ use laravel::foundation::{Host, ServiceProvider};
 use laravel::time::ToSpan;
 
 use crate::config::Settings;
-use crate::{api, page, recorder, tick};
+use crate::{api, failures, page, recorder, status, tick};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -19,15 +19,25 @@ impl ServiceProvider for JobsProvider {
         app.discover(env!("CARGO_CRATE_NAME"));
         app.migrations().add(migrations());
         app.singleton(async |_| Ok(recorder::Recorder::new()));
+        app.singleton(async |_| Ok(crate::metrics::Sampler::default()));
+        app.singleton(async |_| Ok(status::Feed::default()));
+        app.singleton(async |_| Ok(api::HistoryCache::default()));
         app.ticks()
             .every(2.seconds(), recorder::flush)
             .name("moox-jobs:flush")
+            .immediately()
+            .when(|host| host.is_server() || host.is_worker())
             .run_on_shutdown();
         app.ticks()
             .every(15.seconds(), recorder::heartbeat)
             .name("moox-jobs:heartbeat")
             .immediately()
             .when(Host::is_worker);
+        app.ticks()
+            .every(2.seconds(), status::sample)
+            .name("moox-jobs:sample")
+            .immediately()
+            .when(Host::is_server);
         app.schedule().command("moox-jobs:prune").hourly();
         app.routing()
             .assets("moox-jobs", laravel::embed!("admin/dist"));
@@ -38,13 +48,19 @@ impl ServiceProvider for JobsProvider {
             route.get("/jobs", api::overview);
             route.get("/jobs/snapshot", api::snapshot);
             route.get("/jobs/stream", api::stream);
-            route.get("/jobs/failed", api::failed);
-            route.post("/jobs/failed/retry-all", api::retry_all);
-            route.post("/jobs/failed/{id}/retry", api::retry);
+            route.get("/jobs/history", api::history);
+            route.get("/jobs/classes", api::classes);
+            route.get("/jobs/runs", api::runs);
+            route.get("/jobs/failed", failures::list);
+            route.get("/jobs/failed/{id}", failures::detail);
+            route.post("/jobs/failed/retry-all", failures::retry_all);
+            route.post("/jobs/failed/{id}/retry", failures::retry);
+            route.post("/jobs/groups/{id}/retry", failures::retry_group);
             route.post("/jobs/failed/{id}/forget", api::forget);
             route.post("/jobs/queues/pause", api::pause);
             route.post("/jobs/queues/continue", api::resume);
             route.post("/jobs/restart", api::restart);
+            route.post("/jobs/profile", api::profile);
         });
         if app.config().section::<Settings>().tick_enabled {
             app.routing().web(|route| {

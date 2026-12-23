@@ -1,15 +1,20 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
+use std::time::{Duration, Instant};
 
-use laravel::config::queue::FailedJobs;
-use laravel::db::{self, col};
-use serde::Serialize;
+use laravel::container::resolve;
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+use tokio::sync::Mutex;
 
-use crate::config;
-use crate::control;
+use crate::config::{self, Profile};
+use crate::profile;
+use crate::failures::{self, Group};
+use crate::metrics::{Rates, Sampler};
 use crate::mode::Mode;
 use crate::store::{self, WorkerRecord};
+use crate::{control, recorder::RunRecord};
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Overview {
     pub mode: Mode,
     pub implemented: bool,
@@ -22,18 +27,18 @@ pub struct Overview {
     pub paused: bool,
 }
 
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Totals {
     pub pending: u64,
     pub delayed: u64,
     pub reserved: u64,
-    pub processed: u64,
-    pub failed: u64,
-    pub avg_ms: Option<i64>,
+    pub processed: Option<u64>,
+    pub failed: Option<u64>,
+    pub avg_ms: Option<u64>,
     pub oldest_seconds: Option<i64>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct QueueRow {
     pub connection: String,
     pub queue: String,
@@ -42,9 +47,16 @@ pub struct QueueRow {
     pub reserved: Option<u64>,
     pub paused: bool,
     pub oldest_seconds: Option<i64>,
+    pub rates: Option<Rates>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+impl QueueRow {
+    pub fn stock(&self) -> Option<u64> {
+        Some(self.pending? + self.delayed? + self.reserved?)
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Worker {
     pub id: String,
     pub host: String,
@@ -56,7 +68,7 @@ pub struct Worker {
     pub last_seen_at: String,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Run {
     pub job_id: String,
     pub name: String,
@@ -68,168 +80,9 @@ pub struct Run {
     pub finished_at: String,
 }
 
-#[derive(Clone, Debug, Serialize)]
-pub struct FailedJob {
-    pub job_id: String,
-    pub name: String,
-    pub connection: String,
-    pub queue: String,
-    pub payload: String,
-    pub error: String,
-    pub failed_at: laravel::time::Timestamp,
-}
-
-#[derive(Clone, Debug, Serialize)]
-pub struct Snapshot {
-    pub overview: Overview,
-    pub failed_jobs: Vec<FailedJob>,
-}
-
-#[derive(Clone, Debug, db::FromRow)]
-struct FailedRow {
-    job_id: String,
-    connection: String,
-    queue: String,
-    payload: String,
-    error: String,
-    failed_at: laravel::time::Timestamp,
-}
-
-#[derive(Clone, Debug, db::FromRow)]
-struct OldestRow {
-    queue: String,
-    oldest: laravel::time::Timestamp,
-}
-
-pub async fn overview() -> laravel::Result<Overview> {
-    let mode = Mode::current();
-    let manager = laravel::queue::manager();
-    let connection = manager.default_connection().to_owned();
-    let queues = queues(&connection).await?;
-    let workers = workers().await?;
-    let recent = recent().await?;
-    let failed = failed_count().await?;
-    let processed = recent.len() as u64;
-    let failed_runs = recent.iter().filter(|run| run.outcome == "failed").count() as u64;
-    let avg_ms = average_ms(&recent);
-    let pending = queues.iter().map(|queue| queue.pending.unwrap_or(0)).sum();
-    let delayed = queues.iter().map(|queue| queue.delayed.unwrap_or(0)).sum();
-    let reserved = queues.iter().map(|queue| queue.reserved.unwrap_or(0)).sum();
-    let oldest_seconds = queues.iter().filter_map(|queue| queue.oldest_seconds).max();
-    Ok(Overview {
-        mode,
-        implemented: mode.implemented(),
-        connection,
-        totals: Totals {
-            pending,
-            delayed,
-            reserved,
-            processed,
-            failed: failed_runs,
-            avg_ms,
-            oldest_seconds,
-        },
-        queues,
-        workers,
-        recent,
-        failed,
-        paused: control::all_paused().await?,
-    })
-}
-
-pub async fn snapshot() -> laravel::Result<Snapshot> {
-    Ok(Snapshot {
-        overview: overview().await?,
-        failed_jobs: failed_jobs().await?,
-    })
-}
-
-pub async fn failed_jobs() -> laravel::Result<Vec<FailedJob>> {
-    let Some(query) = failed_query() else {
-        return Ok(Vec::new());
-    };
-    if !has_failed_table().await? {
-        return Ok(Vec::new());
-    }
-    let rows: Vec<FailedRow> = query
-        .order_by(col("failed_at").desc())
-        .limit(50)
-        .get()
-        .await?;
-    Ok(rows.into_iter().map(failed_job).collect())
-}
-
-async fn queues(connection: &str) -> laravel::Result<Vec<QueueRow>> {
-    let manager = laravel::queue::manager();
-    let mut names = BTreeSet::new();
-    for queue in config::settings().queues() {
-        names.insert(queue);
-    }
-    names.insert(config::default_queue());
-    for worker in store::workers().await.unwrap_or_default() {
-        for queue in worker.queues.split(',') {
-            if !queue.is_empty() {
-                names.insert(queue.to_owned());
-            }
-        }
-    }
-    for run in store::runs(50).await.unwrap_or_default() {
-        names.insert(run.queue);
-    }
-    let oldest = oldest_pending().await.unwrap_or_default();
-    let now = laravel::now().timestamp().as_second();
-    let mut rows = Vec::new();
-    for queue in names {
-        let sizes = manager.sizes(connection, &queue).await.ok().flatten();
-        let oldest_seconds = oldest
-            .get(&queue)
-            .map(|oldest| now.saturating_sub(oldest.as_second()).max(0));
-        rows.push(QueueRow {
-            pending: sizes.as_ref().map(|sizes| sizes.pending),
-            delayed: sizes.as_ref().map(|sizes| sizes.delayed),
-            reserved: sizes.as_ref().map(|sizes| sizes.reserved),
-            paused: control::paused(connection, &queue).await?,
-            oldest_seconds,
-            connection: connection.to_owned(),
-            queue,
-        });
-    }
-    Ok(rows)
-}
-
-async fn oldest_pending() -> laravel::Result<BTreeMap<String, laravel::time::Timestamp>> {
-    if Mode::current() != Mode::Database {
-        return Ok(BTreeMap::new());
-    }
-    if !has_jobs_table().await? {
-        return Ok(BTreeMap::new());
-    }
-    let rows = db::query!(
-        "SELECT queue, min(created_at) AS oldest FROM jobs WHERE reserved_at IS NULL AND available_at <= CURRENT_TIMESTAMP GROUP BY queue"
-    )
-    .select_as::<OldestRow>()
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| (row.queue, row.oldest))
-        .collect())
-}
-
-async fn workers() -> laravel::Result<Vec<Worker>> {
-    Ok(store::workers()
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(worker_row)
-        .collect())
-}
-
-async fn recent() -> laravel::Result<Vec<Run>> {
-    Ok(store::runs(25)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|run| Run {
+impl From<RunRecord> for Run {
+    fn from(run: RunRecord) -> Self {
+        Self {
             job_id: run.job_id,
             name: run.name,
             connection: run.connection,
@@ -238,8 +91,259 @@ async fn recent() -> laravel::Result<Vec<Run>> {
             outcome: run.outcome,
             duration_ms: run.duration_ms,
             finished_at: stamp(run.finished_at),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FailedJob {
+    pub job_id: String,
+    pub name: String,
+    pub connection: String,
+    pub queue: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub payload: String,
+    pub error: String,
+    pub failed_at: String,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Health {
+    pub sampled_at: i64,
+    pub stale: bool,
+    pub dropped: u64,
+    pub buffered: usize,
+    pub flush_ms: u64,
+    pub incidents: Vec<Incident>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Incident {
+    pub at: i64,
+    pub message: String,
+}
+
+impl Health {
+    pub fn incident(&mut self, message: String) {
+        self.incidents.insert(0, Incident { at: now(), message });
+        self.incidents.truncate(32);
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Snapshot {
+    pub overview: Overview,
+    pub failed_jobs: Vec<FailedJob>,
+    pub profile: Profile,
+    pub health: Health,
+    pub groups: Vec<Group>,
+}
+
+pub fn now() -> i64 {
+    laravel::now().timestamp().as_second()
+}
+
+#[derive(Default)]
+pub struct Feed(Mutex<Option<(Instant, Snapshot)>>);
+
+pub async fn snapshot() -> laravel::Result<Snapshot> {
+    let feed = resolve::<Feed>().await?;
+    let mut cache = feed.0.lock().await;
+    if let Some((at, data)) = &*cache
+        && at.elapsed() < Duration::from_secs(1)
+    {
+        return Ok(data.clone());
+    }
+    let current = match load().await {
+        Ok(Some(mut data)) => {
+            data.health.stale = now() - data.health.sampled_at > 10;
+            data.profile = profile::current().await?;
+            data
+        }
+        Ok(None) => {
+            let current = capture(None, &BTreeSet::new()).await?;
+            publish(&current).await?;
+            current
+        }
+        Err(error) => {
+            let Some((_, data)) = &mut *cache else {
+                return Err(error);
+            };
+            data.health.stale = true;
+            data.clone()
+        }
+    };
+    *cache = Some((Instant::now(), current.clone()));
+    Ok(current)
+}
+
+pub async fn sample() -> laravel::Result<()> {
+    let snapshot = collect().await?;
+    publish(&snapshot).await
+}
+
+pub async fn refresh() -> laravel::Result<Snapshot> {
+    let feed = resolve::<Feed>().await?;
+    let mut cache = feed.0.lock().await;
+    let current = collect().await?;
+    publish(&current).await?;
+    *cache = Some((Instant::now(), current.clone()));
+    Ok(current)
+}
+
+async fn collect() -> laravel::Result<Snapshot> {
+    let previous = load().await?;
+    let extra = BTreeSet::new();
+    let mut snapshot = capture(previous, &extra).await?;
+    let connection = snapshot.overview.connection.clone();
+    let at = now();
+    snapshot.health = store::load_health(&connection)
+        .await?
+        .and_then(|payload| serde_json::from_str(&payload).ok())
+        .unwrap_or(snapshot.health);
+    snapshot.health.stale = at - snapshot.health.sampled_at > 10;
+    if snapshot.profile.capabilities.flow {
+        let sampler = resolve::<Sampler>().await?;
+        let mut window = sampler.window.lock().await;
+        window.reload(at, &connection).await?;
+        window.sample(
+            at,
+            &mut snapshot.overview.queues,
+            store::counters(&connection).await?,
+        );
+        window.summarize(
+            at,
+            &mut snapshot.overview.totals,
+            &mut snapshot.overview.queues,
+        );
+        window.persist_samples(&connection).await?;
+    }
+    snapshot.overview.recent = if snapshot.profile.capabilities.individual_runs {
+        store::runs(25).await?.into_iter().map(Run::from).collect()
+    } else {
+        Vec::new()
+    };
+    Ok(snapshot)
+}
+
+pub async fn publish(snapshot: &Snapshot) -> laravel::Result<()> {
+    let json = serde_json::to_string(snapshot).map_err(|e| laravel::Error::msg(e.to_string()))?;
+    store::save_snapshot(&snapshot.overview.connection, &json).await
+}
+
+pub async fn load() -> laravel::Result<Option<Snapshot>> {
+    let profile = profile::current().await?;
+    let connection = laravel::queue::manager().default_connection().to_owned();
+    let Some(mut data) = store::load_snapshot(&connection)
+        .await?
+        .and_then(|json| serde_json::from_str::<Snapshot>(&json).ok())
+        .filter(|data| {
+            data.profile.verbosity == profile.verbosity
+                && data.overview.mode == Mode::current()
+                && data.overview.connection == laravel::queue::manager().default_connection()
         })
-        .collect())
+    else {
+        return Ok(None);
+    };
+    data.profile = profile;
+    Ok(Some(data))
+}
+
+pub async fn capture(
+    previous: Option<Snapshot>,
+    extra: &BTreeSet<String>,
+) -> laravel::Result<Snapshot> {
+    let settings = config::settings();
+    let profile = profile::current().await?;
+    let mode = Mode::current();
+    let manager = laravel::queue::manager();
+    let connection = manager.default_connection().to_owned();
+    let workers: Vec<_> = store::workers()
+        .await?
+        .into_iter()
+        .map(worker_row)
+        .collect();
+    let mut names: BTreeSet<_> = settings.queues().into_iter().collect();
+    names.insert(config::default_queue());
+    names.extend(extra.iter().cloned());
+    for worker in workers
+        .iter()
+        .filter(|w| w.alive && w.connection == connection)
+    {
+        names.extend(
+            worker
+                .queues
+                .split(',')
+                .filter(|q| !q.is_empty())
+                .map(String::from),
+        );
+    }
+    names.extend(store::known_queues(&connection).await.unwrap_or_default());
+    let mut totals = Totals::default();
+    let mut queues = Vec::with_capacity(names.len());
+    let paused = control::all_paused().await?;
+    let mut health = previous
+        .as_ref()
+        .map(|p| p.health.clone())
+        .unwrap_or_default();
+    health.stale = now() - health.sampled_at > 10;
+    if let Some(data) = &previous
+        && !health.stale
+    {
+        totals.processed = data.overview.totals.processed;
+        totals.failed = data.overview.totals.failed;
+        totals.avg_ms = data.overview.totals.avg_ms;
+    }
+    for queue in names {
+        let sizes = manager.sizes(&connection, &queue).await.ok().flatten();
+        let oldest_seconds = sizes
+            .as_ref()
+            .and_then(|s| s.oldest_pending)
+            .map(|timestamp| (now() - timestamp.as_second()).max(0));
+        let row = QueueRow {
+            connection: connection.clone(),
+            paused: paused || control::paused(&connection, &queue).await?,
+            pending: sizes.as_ref().map(|s| s.pending),
+            delayed: sizes.as_ref().map(|s| s.delayed),
+            reserved: sizes.as_ref().map(|s| s.reserved),
+            oldest_seconds,
+            rates: previous
+                .as_ref()
+                .filter(|_| !health.stale)
+                .and_then(|data| data.overview.queues.iter().find(|q| q.queue == queue))
+                .and_then(|row| row.rates.clone()),
+            queue,
+        };
+        totals.pending += row.pending.unwrap_or_default();
+        totals.delayed += row.delayed.unwrap_or_default();
+        totals.reserved += row.reserved.unwrap_or_default();
+        totals.oldest_seconds = totals.oldest_seconds.max(oldest_seconds);
+        queues.push(row);
+    }
+    let recent = if profile.capabilities.individual_runs {
+        store::runs(25).await?.into_iter().map(Run::from).collect()
+    } else {
+        Vec::new()
+    };
+    let (failed, failed_jobs, groups) =
+        failures::summary(profile.capabilities.failure_groups).await?;
+    Ok(Snapshot {
+        overview: Overview {
+            mode,
+            implemented: mode.implemented(),
+            connection,
+            totals,
+            queues,
+            workers,
+            recent,
+            failed,
+            paused,
+        },
+        failed_jobs,
+        profile,
+        health,
+        groups,
+    })
 }
 
 fn worker_row(worker: WorkerRecord) -> Worker {
@@ -255,81 +359,6 @@ fn worker_row(worker: WorkerRecord) -> Worker {
     }
 }
 
-fn failed_job(row: FailedRow) -> FailedJob {
-    FailedJob {
-        name: job_name(&row.payload),
-        job_id: row.job_id,
-        connection: row.connection,
-        queue: row.queue,
-        payload: row.payload,
-        error: row.error,
-        failed_at: row.failed_at,
-    }
-}
-
-fn job_name(payload: &str) -> String {
-    serde_json::from_str::<serde_json::Value>(payload)
-        .ok()
-        .and_then(|value| {
-            value
-                .get("job")
-                .and_then(|job| job.as_str())
-                .map(str::to_owned)
-        })
-        .filter(|name| !name.is_empty())
-        .unwrap_or_else(|| "Job".to_owned())
-}
-
-fn average_ms(runs: &[Run]) -> Option<i64> {
-    if runs.is_empty() {
-        None
-    } else {
-        let total: i64 = runs.iter().map(|run| run.duration_ms).sum();
-        Some(total / i64::try_from(runs.len()).unwrap_or(1))
-    }
-}
-
-async fn failed_count() -> laravel::Result<u64> {
-    let Some(query) = failed_query() else {
-        return Ok(0);
-    };
-    if !has_failed_table().await? {
-        return Ok(0);
-    }
-    query.count().await
-}
-
-fn failed_query() -> Option<db::Builder> {
-    match &laravel::config().queue.failed {
-        FailedJobs::Database(table) => {
-            let query = db::table(table.table.clone());
-            Some(match &table.connection {
-                Some(connection) => query.connection(connection.clone()),
-                None => query,
-            })
-        }
-        _ => None,
-    }
-}
-
-async fn has_failed_table() -> laravel::Result<bool> {
-    let table = match &laravel::config().queue.failed {
-        FailedJobs::Database(table) => table.table.clone(),
-        _ => return Ok(false),
-    };
-    laravel::db::default_connection()?
-        .schema()
-        .has_table(&table)
-        .await
-}
-
-async fn has_jobs_table() -> laravel::Result<bool> {
-    laravel::db::default_connection()?
-        .schema()
-        .has_table("jobs")
-        .await
-}
-
-fn stamp(value: laravel::time::Timestamp) -> String {
+fn stamp(value: Timestamp) -> String {
     value.strftime("%Y-%m-%d %H:%M:%S UTC").to_string()
 }

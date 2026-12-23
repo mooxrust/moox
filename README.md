@@ -202,7 +202,7 @@ Core crates ship with every Moox platform and stay independently usable. Nested 
 | Crate | Purpose |
 | --- | --- |
 | [`moox-runtime`](crates/moox-runtime/README.md) | Process entry, `--moox-validate`, readiness and `APP_BASE_PATH` |
-| [`moox-jobs`](crates/moox-jobs/README.md) | Queues, workers, jobs, status and control. Database and Redis are implemented. The standalone overview is at `/jobs`. SQS and Cloud are not yet |
+| [`moox-jobs`](crates/moox-jobs/README.md) | Queues, workers, jobs, status and control. Database and Redis are implemented. The standalone Jobs UI is at `/jobs`. SQS and Cloud are not yet |
 | [`moox-schedule`](crates/moox-schedule/README.md) | Scheduled tasks from the UI and from the database |
 
 ## Repository

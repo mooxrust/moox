@@ -33,7 +33,7 @@ Laravel also has `sync` and `discard`. `sync` runs a job in the current process 
 
 Current platforms set `QUEUE_CONNECTION=database`. Redis URLs in the blueprints do not select the Redis queue driver.
 
-Laravel creates `jobs`, `failed_jobs` and the batch tables. Moox Jobs creates `moox_jobs_workers` and `moox_jobs_runs` for database mode, and Redis keys `moox:jobs:workers` and `moox:jobs:runs` for Redis mode.
+Laravel creates `jobs`, `failed_jobs` and the batch tables. Moox Jobs creates `moox_jobs_workers`, `moox_jobs_runs`, `moox_jobs_minutes`, `moox_jobs_snapshots`, `moox_jobs_counters`, `moox_jobs_health` and `moox_jobs_profile` for database mode, and Redis keys `moox:jobs:workers`, `moox:jobs:runs:{connection}:{queue}`, `moox:jobs:minutes:{connection}`, `moox:jobs:snapshot:{connection}`, `moox:jobs:counters:{connection}`, `moox:jobs:health:{connection}` and `moox:jobs:profile:{connection}` for Redis mode.
 
 ### SQS and Cloud
 
@@ -46,15 +46,17 @@ Cloud managed queues are backed by SQS. Both drivers use the Laravel `sqs` featu
 | Worker | the platform runs `queue:work` | Cloud starts, scales and rolls workers |
 | Status and control | Moox Jobs reads SQS and the app | Cloud dashboard already shows depth, throughput and failed jobs |
 
-## One worker per platform
+## Workers
 
-Each Moox platform runs one queue worker when the driver needs a worker. Queues, concurrency and rate limits stay in Laravel. The process count follows the platform, not the number of queues or sources.
+Moox currently starts one queue worker per platform when the driver needs a worker. Jobs itself does not require that topology. Every `queue:work` process records its own runs, heartbeats and minute events. Incoming, backlog and the shared snapshot stay with the server sampler, so extra workers add counts instead of overwriting them.
 
-`moox-jobs:work` starts that worker. It reads `MOOX_JOBS_QUEUES` and `MOOX_JOBS_CONCURRENCY`, then runs `queue:work`. An empty queue list uses the connection default queue.
+`moox-jobs:work` starts a supervised worker. It reads `MOOX_JOBS_QUEUES` and `MOOX_JOBS_CONCURRENCY`, then runs `queue:work`. A restart signal makes `queue:work` exit cleanly; `moox-jobs:work` starts it again. Stop signals end both processes. An empty queue list uses the connection default queue.
 
-A second worker process is an explicit isolation choice for a job that would otherwise take the platform worker down.
+A further worker process is valid whenever a platform needs isolation, a second queue set, or more throughput.
 
 `cloud` is the exception: Laravel Cloud runs and scales the workers.
+
+Local Herd development starts the same command through the generated `dev:queue` script after `just generate <app>`.
 
 ## Supervision modes
 
@@ -76,27 +78,57 @@ Herd serves the local web app. Herd idle-stop is not a worker operating mode.
 
 Windows supervision stays secondary.
 
+## Profiles
+
+Two environment values select the default collection and presentation. Both accept only `1`, `2` or `3`. There is no automatic switch, and load never changes the layout. The Jobs UI can override both values on the queue backend. Density changes only the layout. A verbosity change needs confirmation because workers then collect a different set of metrics, and jobs processed at the new level do not get the skipped detail later.
+
+| Value | `MOOX_JOBS_VERBOSITY` | `MOOX_JOBS_DENSITY` |
+| --- | --- | --- |
+| 1 | Essential: workers, queue state, open failures, control | Individual: runs and failures first |
+| 2 | Standard: flow, averages, history, failure groups | Balanced: compact KPIs, trends, last runs |
+| 3 | Detailed: individual runs, classes, percentiles, slow jobs, failure details | Throughput: flow and health, queue drain, classes, groups, drilldown |
+
+Disabled collection skips buffering and writes. Capabilities in the snapshot hide cards and REST endpoints that the current verbosity does not collect. `MOOX_JOBS_KEEP_HOURS` keeps individual runs for at most 24 hours and 1,000 rows per queue. Minute aggregates stay for seven days.
+
+## Incoming, history and snapshot
+
+Laravel 0.5 has no global dispatch event. Incoming is measured only when a source reports a confirmed dispatch total through `observe_confirmed_dispatch_total`. That total is stored on the queue backend, so a CLI or server dispatch still reaches the sampler. Otherwise the sampler estimates incoming from stock change, including delayed and reserved jobs, plus final departures recorded by every worker. Retries count as attempts, not departures. The snapshot names the source as `measured`, `estimated` or `unknown`.
+
+One server sampler refreshes the shared snapshot from persisted minutes, runs and queue depth. REST, SSE and the polling fallback read that prepared stand. Extra dashboard viewers do not query queue sizes again. If no worker has flushed recently, the server still updates queue depth and marks the snapshot stale.
+
+Oldest pending is the age of the next available job. It is not a measured wait time. Drain time is shown only when net drain is positive.
+
 ## REST
 
 | Method | Path | Does |
 | --- | --- | --- |
 | `GET` | `/api/jobs` | Mode, queue depth, oldest pending, workers, recent runs, failed count |
-| `GET` | `/api/jobs/snapshot` | Overview plus the latest failed jobs |
+| `GET` | `/api/jobs/snapshot` | Overview, profile, health, failed jobs and groups |
 | `GET` | `/api/jobs/stream` | SSE snapshot every two seconds |
-| `GET` | `/api/jobs/failed` | Failed jobs |
+| `GET` | `/api/jobs/history?minutes=` | Minute history for 15, 60, 360, 1440 or 10080 |
+| `GET` | `/api/jobs/classes` | Job classes, averages and p95 for the last hour |
+| `GET` | `/api/jobs/runs` | Paginated runs, optional `job_id`, `queue` and `slow` |
+| `GET` | `/api/jobs/failed` | Failed jobs, optional `group` and `job_id` |
+| `GET` | `/api/jobs/failed/{id}` | One failed job; payload only at verbosity 3 |
 | `POST` | `/api/jobs/failed/{id}/retry` | Retry one failed job |
-| `POST` | `/api/jobs/failed/retry-all` | Retry every failed job |
+| `POST` | `/api/jobs/failed/retry-all` | Retry every failed job in batches |
+| `POST` | `/api/jobs/groups/{id}/retry` | Retry one failure group in batches |
 | `POST` | `/api/jobs/failed/{id}/forget` | Delete one failed job |
 | `POST` | `/api/jobs/queues/pause` | Pause one queue or every queue |
 | `POST` | `/api/jobs/queues/continue` | Continue one queue or every queue |
 | `POST` | `/api/jobs/restart` | Signal running workers to restart |
+| `POST` | `/api/jobs/profile` | Set verbosity and density for this connection |
+
+History, classes and runs return 404 when the current verbosity does not collect them.
 
 ## UI
 
 [`packages/moox-jobs`](../../packages/moox-jobs/package.json) is the standalone Jobs UI. Laravel serves it at `/jobs`. The page reads `/api/jobs/snapshot` and stays live on `/api/jobs/stream`. If the event stream fails, the page polls the snapshot.
 
-The MVP overview shows pending, running, delayed, oldest pending, failed jobs, worker heartbeats, queue pause and continue, and retry or forget for failed jobs. Registration in a shared Admin Panel comes later. Gaps: [`STATUS.md`](../../STATUS.md).
+The three density layouts share the same components. Individual puts runs and open failures first. Balanced shows compact rates, the flow chart and last runs. Throughput shows flow and monitoring health, queue drain, classes and failure groups, with details on the other tabs. Disabled capabilities leave no empty cards. Worker utilization, I/O wait and invented wait times are not shown.
+
+Registration in a shared Admin Panel comes later. Gaps: [`STATUS.md`](../../STATUS.md).
 
 ## Current
 
-Database and Redis modes, status on that backend, worker heartbeat, REST control, the shared-hosting tick, `moox-jobs:work`, OS-native unit files and the standalone overview UI are in place. `just queue-worker` starts one platform worker. SQS and Cloud remain backlog. Gaps: [`STATUS.md`](../../STATUS.md).
+Database and Redis modes, typed verbosity and density, shared snapshots, seven-day minute history, bounded runs, failure groups, REST control, the shared-hosting tick, `moox-jobs:work`, OS-native unit files and the standalone Jobs UI are in place. `just queue-worker` starts one platform worker. Jobs records every running `queue:work` process. Repeated `moox-test` sustained runs stayed within the 5 % throughput budget against a baseline without `JobsProvider`. SQS and Cloud remain backlog. Gaps: [`STATUS.md`](../../STATUS.md).
