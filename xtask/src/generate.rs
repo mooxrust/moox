@@ -112,7 +112,7 @@ fn generate_one(root: &Path, blueprint: &Blueprint, rebuild: bool) -> Result<()>
     } else {
         println!("Updating {}", blueprint.name);
     }
-    apply_blueprint(blueprint, &app_dir, !exists)
+    apply_blueprint(blueprint, &app_dir, true)
 }
 
 fn recreate(root: &Path, blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
@@ -192,10 +192,73 @@ fn apply_blueprint(blueprint: &Blueprint, app_dir: &Path, overlay_env: bool) -> 
         blueprint.root.join("env.example"),
         app_dir.join(".env.example"),
     )?;
+    write_main(app_dir)?;
     write_env(blueprint, app_dir, overlay_env)?;
     write_herd(blueprint, app_dir)?;
     patch_vite(blueprint, app_dir)?;
+    ensure_database(blueprint)?;
     remove_if_exists(&app_dir.join("Cargo.lock"))?;
+    Ok(())
+}
+
+fn write_main(app_dir: &Path) -> Result<()> {
+    fs::write(
+        app_dir.join("src/main.rs"),
+        "use std::process::ExitCode;\n\n#[global_allocator]\nstatic GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;\n\nfn main() -> ExitCode {\n    moox_runtime::run(app::configure)\n}\n",
+    )?;
+    Ok(())
+}
+
+fn ensure_database(blueprint: &Blueprint) -> Result<()> {
+    let example = fs::read_to_string(blueprint.root.join("env.example"))?;
+    let Some(url) = env_value(&example, "DATABASE_URL") else {
+        return Ok(());
+    };
+    let name = url
+        .rsplit('/')
+        .next()
+        .unwrap_or("")
+        .split('?')
+        .next()
+        .unwrap_or("")
+        .trim();
+    ensure!(
+        !name.is_empty()
+            && name
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_'),
+        "Invalid database name for {}",
+        blueprint.name
+    );
+    let exists = Command::new("psql")
+        .args([
+            "-U",
+            "postgres",
+            "-d",
+            "postgres",
+            "-tAc",
+            &format!("SELECT 1 FROM pg_database WHERE datname='{name}'"),
+        ])
+        .output()
+        .context("Failed to start psql")?;
+    ensure!(exists.status.success(), "psql failed while checking {name}");
+    if String::from_utf8_lossy(&exists.stdout).trim() == "1" {
+        return Ok(());
+    }
+    let created = Command::new("psql")
+        .args([
+            "-U",
+            "postgres",
+            "-d",
+            "postgres",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-c",
+            &format!("CREATE DATABASE \"{name}\""),
+        ])
+        .status()
+        .context("Failed to start psql")?;
+    ensure!(created.success(), "CREATE DATABASE {name} failed");
     Ok(())
 }
 
@@ -231,6 +294,10 @@ fn merge_cargo_toml(blueprint_manifest: &Path, app_manifest: &Path) -> Result<()
             dependencies.insert(name.clone(), value.clone());
         }
     }
+    dependencies.insert(
+        "moox-runtime".into(),
+        toml::from_str("path = \"../../crates/moox-runtime\"")?,
+    );
 
     let lib = generated
         .get("lib")

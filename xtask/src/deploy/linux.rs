@@ -50,6 +50,8 @@ impl Platform {
             "{} must execute {binary}", self.unit());
         ensure!(self.property("Environment")?.contains(&format!("MOOX_READY_FILE={}", ready_file(&self.app_dir).display())),
             "{} needs the updated portable readiness environment", self.unit());
+        ensure!(self.property("Environment")?.contains(&format!("APP_BASE_PATH={}", self.app_dir.join("live").display())),
+            "{} needs APP_BASE_PATH for the live release", self.unit());
         ensure!(self.property("TimeoutStartUSec")? != "infinity" && self.property("TimeoutStopUSec")? != "infinity",
             "{} needs bounded start/stop timeouts", self.unit());
         ensure!(self.property("KillMode")? == "control-group", "{} must use KillMode=control-group", self.unit());

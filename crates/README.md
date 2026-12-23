@@ -16,4 +16,6 @@ shell = "moox-webshell"
 
 The generated directories `admin/dist`, `website/dist` and `shell/dist` are gitignored.
 
+`moox-runtime` is the shared process entry for generated Laravel apps. It implements `--moox-validate`, writes `MOOX_READY_FILE` after boot, loads production `runtime.env`, and sets `APP_BASE_PATH` from `MOOX_RELEASE_DIR` when needed.
+
 `moox-test` is the first crate for the fullstack test run.

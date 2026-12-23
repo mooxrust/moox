@@ -177,6 +177,7 @@ pub fn build(target: &str) -> Result<()> {
         ensure!(fs::symlink_metadata(&executable).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
             "Frontend build occupied the executable path");
         fs::copy(&built.executable, &executable)?;
+        stage_runtime(&app.root, stage.path())?;
         ensure!(source_fingerprint(&workspace.root)? == source, "Source changed during build; retry");
         let digest = fingerprint(stage.path())?;
         let next = candidate(&app.root);
@@ -193,6 +194,20 @@ pub fn build(target: &str) -> Result<()> {
             "sha256": digest,
         }))?;
         println!("Candidate {}: {digest}", app.name);
+    }
+    Ok(())
+}
+
+fn stage_runtime(app_dir: &Path, stage: &Path) -> Result<()> {
+    for name in ["public", "resources", "lang", "database", "storage"] {
+        let source = app_dir.join(name);
+        if source.is_dir() {
+            build::copy_dir(&source, &stage.join(name))?;
+        }
+    }
+    let hot = stage.join("public/hot");
+    if hot.is_file() {
+        fs::remove_file(hot)?;
     }
     Ok(())
 }

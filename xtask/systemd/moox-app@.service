@@ -16,6 +16,7 @@ Environment=MOOX_RELEASE_DIR=/ABSOLUTE/PATH/moox/apps/%i/live
 Environment=MOOX_DATA_DIR=/ABSOLUTE/PATH/moox/apps/%i/data
 Environment=MOOX_RUNTIME_ENV_FILE=/ABSOLUTE/PATH/moox/apps/%i/runtime.env
 Environment=MOOX_READY_FILE=/ABSOLUTE/PATH/moox/apps/%i/.runtime/ready.pid
+Environment=APP_BASE_PATH=/ABSOLUTE/PATH/moox/apps/%i/live
 TimeoutStartSec=45
 TimeoutStopSec=30
 KillMode=control-group

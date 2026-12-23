@@ -23,7 +23,7 @@ just build moox
 just build datio
 just build datio-worker
 just validate datio-worker
-# macOS/launchd or Linux/systemd, after implementing the app contracts:
+# macOS/launchd or Linux/systemd:
 just deploy datio-worker
 just dev moox
 just dev datio
@@ -67,7 +67,7 @@ Unknown or missing keys are disabled by default (non-moox crates are not UI modu
 
 The manifest contains the names, local source directories, REST flags and optional admin, website and shell package paths for the selected moox modules. A named package must implement `build` and may implement `dev`. A Vite composition host must consume the manifest, generate or import the module registry, build the shared Admin SPA and optionally produce website JS/CSS. Set application-specific output paths and ports (including Vite `strictPort`) in its configuration. The backend must register modules, serve or embed the resulting assets, and configure its own React HMR URLs. If a Rust build script embeds assets, it must emit the corresponding `cargo:rerun-if-changed` and `cargo:rerun-if-env-changed` directives.
 
-This explicit handoff is not an implemented Vite composition host, REST registration mechanism or template engine. The deployment mechanism is implemented in xtask, but the app must honor the runtime contracts below. No application/UI source was supplied with the concept document, so xtask cannot infer the UI entry point or bundler configuration. Build errors in declared build scripts are fatal; absent scripts are allowed for source-only packages.
+This explicit handoff is not an implemented Vite composition host, REST registration mechanism or template engine. The deployment mechanism is implemented in xtask. Generated Laravel apps honor the runtime contracts below through `moox-runtime`. xtask stages `public/`, `resources/`, `lang/`, `database/` and `storage/` into the relocatable candidate and sets `APP_BASE_PATH` to the live release directory. Build errors in declared build scripts are fatal; absent scripts are allowed for source-only packages.
 
 ## Dev and run
 
@@ -141,7 +141,7 @@ Each executable must implement `--moox-validate`:
 
 xtask starts that exact candidate binary with a 60-second timeout, clears inherited environment variables (except the Windows OS directory), sets `MOOX_MODE=validation`, passes the candidate path as `MOOX_RELEASE_DIR` and uses a disposable `MOOX_DATA_DIR` and working directory. This is not a network or filesystem sandbox; the application must not load production credentials, connect to production databases/queues or run destructive migrations in validation mode. The same applies to application test suites.
 
-No Laravel Rust application code was supplied. The actual smoke-test behavior must be implemented by the applications. Without the positive smoke-test acknowledgement, validation fails and deployment is blocked.
+Generated Laravel apps implement this contract in `moox-runtime`: they boot in validation mode against the candidate release directory, check `public/` and `resources/views`, then print `MOOX_VALIDATION_OK`.
 
 ### Portable readiness contract
 
@@ -152,7 +152,7 @@ The build candidate smoke test and live application readiness are two separate g
 - After startup and application-specific readiness checks, atomically writes its own positive decimal process ID and a newline to the path in `MOOX_READY_FILE`.
 - Handles normal shutdown signals, draining in-flight work within the service manager's stop timeout.
 
-The small, dependency-free helper in `xtask/integration/readiness.rs` can be moved into moox-core and called after the application is ready:
+Generated Laravel apps call the readiness helper from `moox-runtime` after boot. The same helper remains in `xtask/integration/readiness.rs` for the disposable fixture:
 
 ```rust
 signal_ready()?;

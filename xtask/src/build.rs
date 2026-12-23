@@ -154,7 +154,7 @@ fn replace_dir(source: &Path, destination: &Path) -> Result<()> {
     copy_dir(source, destination)
 }
 
-fn copy_dir(source: &Path, destination: &Path) -> Result<()> {
+pub(crate) fn copy_dir(source: &Path, destination: &Path) -> Result<()> {
     fs::create_dir_all(destination)?;
     for entry in fs::read_dir(source).with_context(|| format!("Read {}", source.display()))? {
         let entry = entry?;

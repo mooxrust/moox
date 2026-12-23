@@ -223,6 +223,7 @@ impl Service for Platform {
             ("MOOX_DATA_DIR", self.app_dir.join("data")),
             ("MOOX_READY_FILE", ready_file(&self.app_dir)),
             ("MOOX_RUNTIME_ENV_FILE", self.app_dir.join("runtime.env")),
+            ("APP_BASE_PATH", self.app_dir.join("live")),
         ] {
             environment.insert(name.into(), path_string(&path)?);
         }
