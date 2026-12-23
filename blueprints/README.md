@@ -15,7 +15,7 @@ Each blueprint contains:
 
 A TOML-only composition file could generate `app.rs` later. Until crates exist, an explicit `app.rs` is the smaller and clearer contract.
 
-Herd domain, Vite host and `herd.yml` are derived from the blueprint folder name: `moox` becomes `moox.test`.
+Herd domain, Vite host and `herd.yml` are derived from `APP_URL` in `env.example`. `https://moox.test` becomes site `moox`. `https://api.datio.test` becomes site `api.datio`.
 
 ## Available blueprints
 
