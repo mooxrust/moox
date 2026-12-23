@@ -17,3 +17,5 @@ crates/*/shell/dist/
 /apps/**
 !/apps/
 !/apps/README.md
+!/apps/*/
+!/apps/*/herd.yml
