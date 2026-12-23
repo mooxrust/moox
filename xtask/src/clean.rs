@@ -1,6 +1,9 @@
 use crate::targets;
 use anyhow::{Context, Result, ensure};
-use std::{fs, path::{Path, PathBuf}};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 fn direct_dirs(path: &Path) -> Result<Vec<PathBuf>> {
     let mut dirs = Vec::new();
@@ -23,7 +26,11 @@ fn remove(root: &Path, path: &Path) -> Result<()> {
         ancestor.push(component);
         match fs::symlink_metadata(&ancestor) {
             Ok(metadata) => {
-                ensure!(!metadata.file_type().is_symlink(), "Refusing symlink {}", ancestor.display());
+                ensure!(
+                    !metadata.file_type().is_symlink(),
+                    "Refusing symlink {}",
+                    ancestor.display()
+                );
                 ensure!(
                     ancestor.canonicalize()? == ancestor,
                     "Refusing redirected path: {}",
@@ -34,7 +41,11 @@ fn remove(root: &Path, path: &Path) -> Result<()> {
             Err(error) => return Err(error.into()),
         }
     }
-    ensure!(path.is_dir(), "Expected generated directory: {}", path.display());
+    ensure!(
+        path.is_dir(),
+        "Expected generated directory: {}",
+        path.display()
+    );
     println!("Removing {}", path.display());
     fs::remove_dir_all(path).with_context(|| format!("Remove {}", path.display()))
 }
@@ -44,8 +55,13 @@ pub fn artifacts() -> Result<()> {
     for app in direct_dirs(&root.join("apps"))? {
         remove(&root, &app.join("build"))?;
     }
+    if root.join("packages").is_dir() {
+        for package in direct_dirs(&root.join("packages"))? {
+            remove(&root, &package.join("dist"))?;
+        }
+    }
     for module in direct_dirs(&root.join("crates"))? {
-        for relative in ["admin/dist", "website/dist"] {
+        for relative in ["admin/dist", "website/dist", "shell/dist"] {
             remove(&root, &module.join(relative))?;
         }
     }
@@ -66,9 +82,9 @@ pub fn all() -> Result<()> {
     artifacts()?;
     cache()?;
     let root = targets::root()?;
-    for module in direct_dirs(&root.join("crates"))? {
-        for relative in ["admin/node_modules", "website/node_modules"] {
-            remove(&root, &module.join(relative))?;
+    if root.join("packages").is_dir() {
+        for package in direct_dirs(&root.join("packages"))? {
+            remove(&root, &package.join("node_modules"))?;
         }
     }
     remove(&root, &root.join("node_modules"))

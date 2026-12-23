@@ -5,22 +5,51 @@ use std::{
     path::{Path, PathBuf},
 };
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FrontendKind {
+    Admin,
+    Website,
+    Shell,
+}
+
+impl FrontendKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Admin => "admin",
+            Self::Website => "website",
+            Self::Shell => "shell",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Frontend {
+    pub kind: FrontendKind,
+    pub package: String,
+    pub source: PathBuf,
+    pub dist: PathBuf,
+}
+
 #[derive(Debug, Clone)]
 pub struct Module {
     pub name: String,
     pub root: PathBuf,
     pub rest: bool,
-    pub admin: bool,
-    pub website: bool,
+    pub admin: Option<Frontend>,
+    pub website: Option<Frontend>,
+    pub shell: Option<Frontend>,
 }
 
 impl Module {
+    pub fn frontends(&self) -> impl Iterator<Item = &Frontend> {
+        self.admin
+            .iter()
+            .chain(self.website.iter())
+            .chain(self.shell.iter())
+    }
+
     pub fn frontend_dirs(&self) -> impl Iterator<Item = PathBuf> + '_ {
-        [("admin", self.admin), ("website", self.website)]
-            .into_iter()
-            .filter(|(_, enabled)| *enabled)
-            .map(|(name, _)| self.root.join(name))
-            .filter(|path| path.join("package.json").is_file())
+        self.frontends().map(|frontend| frontend.source.clone())
     }
 }
 
@@ -50,7 +79,6 @@ pub struct Workspace {
 }
 
 pub fn root() -> Result<PathBuf> {
-    // xtask is located directly beneath the repository root.
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .context("xtask has no workspace parent")?
@@ -112,7 +140,68 @@ fn binary_name(package: &Package) -> Result<String> {
     )
 }
 
-fn module(package: &Package, root: PathBuf) -> Result<Option<Module>> {
+pub fn valid_package_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    matches!(chars.next(), Some(first) if first.is_ascii_lowercase() || first.is_ascii_digit())
+        && chars.all(|part| part.is_ascii_lowercase() || part.is_ascii_digit() || part == '-')
+        && !name.ends_with('-')
+}
+
+fn package_ref(config: &serde_json::Value, name: &str, crate_name: &str) -> Result<Option<String>> {
+    match config.get(name) {
+        None => Ok(None),
+        Some(value) => {
+            let package = value
+                .as_str()
+                .with_context(|| format!("{crate_name}: {name} must be a package name"))?;
+            ensure!(
+                valid_package_name(package),
+                "{crate_name}: invalid {name} package name {package}"
+            );
+            Ok(Some(package.to_owned()))
+        }
+    }
+}
+
+fn frontend(
+    workspace: &Path,
+    crate_root: &Path,
+    crate_name: &str,
+    kind: FrontendKind,
+    package: String,
+) -> Result<Frontend> {
+    let source = workspace.join("packages").join(&package);
+    let manifest = source.join("package.json");
+    ensure!(
+        manifest.is_file(),
+        "{crate_name}: {} package {package} requires packages/{package}/package.json",
+        kind.as_str()
+    );
+    let contents: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(&manifest).with_context(|| format!("Read {}", manifest.display()))?,
+    )
+    .with_context(|| format!("Parse {}", manifest.display()))?;
+    ensure!(
+        contents.get("name").and_then(serde_json::Value::as_str) == Some(package.as_str()),
+        "{crate_name}: packages/{package}/package.json name must be {package}"
+    );
+    ensure!(
+        contents
+            .get("scripts")
+            .and_then(|scripts| scripts.get("build"))
+            .and_then(serde_json::Value::as_str)
+            .is_some(),
+        "{crate_name}: packages/{package} requires a build script"
+    );
+    Ok(Frontend {
+        kind,
+        package,
+        source,
+        dist: crate_root.join(kind.as_str()).join("dist"),
+    })
+}
+
+fn module(package: &Package, crate_root: PathBuf, workspace: &Path) -> Result<Option<Module>> {
     let Some(config) = package.metadata.get("moox") else {
         return Ok(None);
     };
@@ -129,28 +218,45 @@ fn module(package: &Package, root: PathBuf) -> Result<Option<Module>> {
                 .with_context(|| format!("{}: {name} must be a boolean", package.name)),
         }
     };
-    let module = Module {
-        name: package.name.to_string(),
-        rest: flag("rest")?,
-        admin: flag("admin")?,
-        website: flag("website")?,
-        root,
+    let crate_name = package.name.to_string();
+    let admin = match package_ref(config, "admin", &crate_name)? {
+        Some(name) => Some(frontend(
+            workspace,
+            &crate_root,
+            &crate_name,
+            FrontendKind::Admin,
+            name,
+        )?),
+        None => None,
     };
-    if module.admin {
-        ensure!(
-            module.root.join("admin/package.json").is_file(),
-            "{}: admin=true requires admin/package.json",
-            module.name
-        );
-    }
-    if module.website {
-        ensure!(
-            module.root.join("website").is_dir(),
-            "{}: website=true requires website/",
-            module.name
-        );
-    }
-    Ok(Some(module))
+    let website = match package_ref(config, "website", &crate_name)? {
+        Some(name) => Some(frontend(
+            workspace,
+            &crate_root,
+            &crate_name,
+            FrontendKind::Website,
+            name,
+        )?),
+        None => None,
+    };
+    let shell = match package_ref(config, "shell", &crate_name)? {
+        Some(name) => Some(frontend(
+            workspace,
+            &crate_root,
+            &crate_name,
+            FrontendKind::Shell,
+            name,
+        )?),
+        None => None,
+    };
+    Ok(Some(Module {
+        name: crate_name,
+        rest: flag("rest")?,
+        admin,
+        website,
+        shell,
+        root: crate_root,
+    }))
 }
 
 fn dependencies(
@@ -174,7 +280,6 @@ fn dependencies(
             .find(|node| node.id == id)
             .with_context(|| format!("Missing dependency node: {id}"))?;
         for dep in &node.deps {
-            // Do not install modules solely used by tests or build scripts.
             if dep.dep_kinds.iter().any(|kind| {
                 kind.kind == DependencyKind::Normal
                     || (!normal_only && kind.kind == DependencyKind::Build)
@@ -229,7 +334,7 @@ pub fn resolve(target: &str) -> Result<Workspace> {
                 dependency_dirs.insert(dir.clone());
                 quality_packages.insert(dependency.name.to_string());
                 if ids.contains(&dependency.id)
-                    && let Some(module) = module(dependency, dir)?
+                    && let Some(module) = module(dependency, dir, &root)?
                 {
                     modules.push(module);
                 }
@@ -266,7 +371,7 @@ pub fn resolve(target: &str) -> Result<Workspace> {
 
 #[cfg(test)]
 mod tests {
-    use super::matches_target;
+    use super::{matches_target, valid_package_name};
 
     #[test]
     fn exact_app_precedes_suite() {
@@ -279,5 +384,17 @@ mod tests {
         assert!(matches_target("datio-worker", "datio", false));
         assert!(!matches_target("datio2", "datio", false));
         assert!(matches_target("moox", "all", false));
+    }
+
+    #[test]
+    fn package_names_are_flat() {
+        assert!(valid_package_name("moox-core-admin"));
+        assert!(valid_package_name("moox-webshell"));
+        assert!(!valid_package_name(""));
+        assert!(!valid_package_name("Moox"));
+        assert!(!valid_package_name("../admin"));
+        assert!(!valid_package_name("admin/dist"));
+        assert!(!valid_package_name("-admin"));
+        assert!(!valid_package_name("admin-"));
     }
 }

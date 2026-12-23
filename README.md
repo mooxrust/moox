@@ -44,11 +44,12 @@ For each local crate:
 ```toml
 [package.metadata.moox]
 rest = true
-admin = true
-website = true
+admin = "moox-core-admin"
+website = "moox-core-website"
+shell = "moox-webshell"
 ```
 
-Unknown or missing flags are disabled by default (non-moox crates are not UI modules). An admin module needs `admin/package.json`. A website module needs a `website/` directory, but may be templates-only without npm. The frontends are independent consumers of REST/SSE; website HTML rendering is Rust-native. Dynamic module activation, application-specific overrides and external package distribution are outside this first implementation.
+Unknown or missing keys are disabled by default (non-moox crates are not UI modules). `rest` is a boolean. `admin`, `website` and `shell` name packages in `/packages`. Vite runs in the package. `xtask` builds those packages and copies each package `dist/` to `crates/<crate>/admin/dist`, `website/dist` or `shell/dist`. The frontends are independent consumers of REST/SSE; website HTML rendering is Rust-native. Dynamic module activation, application-specific overrides and external package distribution are outside this first implementation.
 
 `xtask` writes `modules.json` inside each app build output before building and exposes these environment variables to the frontend build scripts, Cargo builds and managed app processes:
 
@@ -64,7 +65,7 @@ Unknown or missing flags are disabled by default (non-moox crates are not UI mod
 | `MOOX_READY_FILE` | Per-app native process readiness marker (production only) |
 | `MOOX_RUNTIME_ENV_FILE` | Optional production configuration file outside the release, loaded by the app |
 
-The manifest contains the names, local source directories, REST flags and optional admin/website directory paths for the selected moox modules. With an enabled module, its package can implement `build` and, for an actual dev host, `dev` scripts. Source-only packages may have neither. A Vite composition host must consume the manifest, generate or import the module registry, build the shared Admin SPA and optionally produce website JS/CSS. Set application-specific output paths and ports (including Vite `strictPort`) in its configuration. The backend must register modules, serve or embed the resulting assets, and configure its own React HMR URLs. If a Rust build script embeds assets, it must emit the corresponding `cargo:rerun-if-changed` and `cargo:rerun-if-env-changed` directives.
+The manifest contains the names, local source directories, REST flags and optional admin, website and shell package paths for the selected moox modules. A named package must implement `build` and may implement `dev`. A Vite composition host must consume the manifest, generate or import the module registry, build the shared Admin SPA and optionally produce website JS/CSS. Set application-specific output paths and ports (including Vite `strictPort`) in its configuration. The backend must register modules, serve or embed the resulting assets, and configure its own React HMR URLs. If a Rust build script embeds assets, it must emit the corresponding `cargo:rerun-if-changed` and `cargo:rerun-if-env-changed` directives.
 
 This explicit handoff is not an implemented Vite composition host, REST registration mechanism or template engine. The deployment mechanism is implemented in xtask, but the app must honor the runtime contracts below. No application/UI source was supplied with the concept document, so xtask cannot infer the UI entry point or bundler configuration. Build errors in declared build scripts are fatal; absent scripts are allowed for source-only packages.
 
@@ -246,7 +247,7 @@ This is why the stable service and independent worker cannot share the same proc
 
 ## Cleanup
 
-Stop running development processes before cleaning. `clean` removes app build directories and crate dist directories, then the just recipe runs Cargo clean. `clean-cache` only clears the conventional `apps/<app>/cache/html/` (future website cache); `clean-all` adds the corresponding node_modules directories. The tool does not delete database files, application data, backups, recovery directories, the deployment journal or production live deployments. A successful deployment removes only its own temporary rollback copy. Do not run clean/update or edit source concurrently with a deployment or build. Never put persistent data inside a generated directory. The cleanup convention does not discover arbitrary custom Vite output or cache locations.
+Stop running development processes before cleaning. `clean` removes app build directories, package dist directories and crate dist directories, then the just recipe runs Cargo clean. `clean-cache` only clears the conventional `apps/<app>/cache/html/` (future website cache); `clean-all` adds the corresponding node_modules directories. The tool does not delete database files, application data, backups, recovery directories, the deployment journal or production live deployments. A successful deployment removes only its own temporary rollback copy. Do not run clean/update or edit source concurrently with a deployment or build. Never put persistent data inside a generated directory. The cleanup convention does not discover arbitrary custom Vite output or cache locations.
 
 ## Verification
 

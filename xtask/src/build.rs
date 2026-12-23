@@ -1,6 +1,6 @@
 use crate::{
     release,
-    targets::{App, Workspace},
+    targets::{App, Frontend, Workspace},
 };
 use anyhow::{Context, Result, ensure};
 use cargo_metadata::Message;
@@ -65,6 +65,15 @@ pub fn module_manifest(app: &App) -> Result<PathBuf> {
     module_manifest_in(app, &app.root.join("build"))
 }
 
+fn frontend_manifest(frontend: &Frontend) -> serde_json::Value {
+    json!({
+        "kind": frontend.kind.as_str(),
+        "package": frontend.package,
+        "source": frontend.source,
+        "dist": frontend.dist,
+    })
+}
+
 fn module_manifest_in(app: &App, build_dir: &Path) -> Result<PathBuf> {
     fs::create_dir_all(build_dir)?;
     let path = build_dir.join("modules.json");
@@ -76,8 +85,9 @@ fn module_manifest_in(app: &App, build_dir: &Path) -> Result<PathBuf> {
                 "name": module.name,
                 "root": module.root,
                 "rest": module.rest,
-                "admin": if module.admin { Some(module.root.join("admin")) } else { None },
-                "website": if module.website { Some(module.root.join("website")) } else { None },
+                "admin": module.admin.as_ref().map(frontend_manifest),
+                "website": module.website.as_ref().map(frontend_manifest),
+                "shell": module.shell.as_ref().map(frontend_manifest),
             })
         })
         .collect();
@@ -112,11 +122,58 @@ pub fn build_app(root: &Path, app: &App, profile: Profile, output: &Path) -> Res
         let status = command.status().context("Failed to start pnpm")?;
         ensure!(status.success(), "Frontend build failed for {}", app.name);
     }
+    install_frontends(app)?;
     let executable = cargo_build(root, app, &manifest, profile, output)?;
     Ok(BuiltApp {
         app: app.clone(),
         executable,
     })
+}
+
+fn install_frontends(app: &App) -> Result<()> {
+    for module in &app.modules {
+        for frontend in module.frontends() {
+            let source = frontend.source.join("dist");
+            ensure!(
+                source.is_dir(),
+                "{}: packages/{} is missing dist after build",
+                module.name,
+                frontend.package
+            );
+            replace_dir(&source, &frontend.dist)?;
+        }
+    }
+    Ok(())
+}
+
+fn replace_dir(source: &Path, destination: &Path) -> Result<()> {
+    if destination.exists() {
+        fs::remove_dir_all(destination)
+            .with_context(|| format!("Remove {}", destination.display()))?;
+    }
+    copy_dir(source, destination)
+}
+
+fn copy_dir(source: &Path, destination: &Path) -> Result<()> {
+    fs::create_dir_all(destination)?;
+    for entry in fs::read_dir(source).with_context(|| format!("Read {}", source.display()))? {
+        let entry = entry?;
+        let from = entry.path();
+        let to = destination.join(entry.file_name());
+        let metadata = fs::symlink_metadata(&from)?;
+        ensure!(
+            !metadata.file_type().is_symlink(),
+            "Refusing symlink {}",
+            from.display()
+        );
+        if metadata.is_dir() {
+            copy_dir(&from, &to)?;
+        } else {
+            fs::copy(&from, &to)
+                .with_context(|| format!("Copy {} to {}", from.display(), to.display()))?;
+        }
+    }
+    Ok(())
 }
 
 fn cargo_build(

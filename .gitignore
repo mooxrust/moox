@@ -7,8 +7,10 @@
 
 # Node
 **/node_modules/
+packages/*/dist/
 crates/*/admin/dist/
 crates/*/website/dist/
+crates/*/shell/dist/
 
 # moox
 /.xtask/

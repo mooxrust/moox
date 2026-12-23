@@ -1,4 +1,8 @@
-use crate::{build::{self, Profile}, run::{self, Processes}, targets::{self, Workspace}};
+use crate::{
+    build::{self, Profile},
+    run::{self, Processes},
+    targets::{self, Workspace},
+};
 use anyhow::Result;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::{
@@ -18,8 +22,15 @@ fn watch(workspace: &Workspace) -> Result<(RecommendedWatcher, Events)> {
     let (tx, rx) = mpsc::channel();
     let mut watcher = notify::recommended_watcher(tx)?;
     // Avoid watching target, node_modules, generated assets or HTML caches.
-    for dir in [&workspace.root, &workspace.root.join("apps"), &workspace.root.join("crates")] {
-        watcher.watch(dir, RecursiveMode::NonRecursive)?;
+    for dir in [
+        &workspace.root,
+        &workspace.root.join("apps"),
+        &workspace.root.join("crates"),
+        &workspace.root.join("packages"),
+    ] {
+        if dir.is_dir() {
+            watcher.watch(dir, RecursiveMode::NonRecursive)?;
+        }
     }
 
     let mut roots = BTreeSet::new();
@@ -29,17 +40,16 @@ fn watch(workspace: &Workspace) -> Result<(RecommendedWatcher, Events)> {
     }
     for root in roots {
         watcher.watch(&root, RecursiveMode::NonRecursive)?;
-        for relative in ["src", "migrations", "templates", "admin/src", "website/src", "website/templates"] {
+        for relative in ["src", "migrations", "templates", "website/templates"] {
             let path = root.join(relative);
             if path.is_dir() {
                 watcher.watch(&path, RecursiveMode::Recursive)?;
             }
         }
-        for relative in ["admin", "website"] {
-            let path = root.join(relative);
-            if path.is_dir() {
-                watcher.watch(&path, RecursiveMode::NonRecursive)?;
-            }
+    }
+    for app in &workspace.apps {
+        for dir in app.frontend_dirs() {
+            watcher.watch(&dir, RecursiveMode::Recursive)?;
         }
     }
     Ok((watcher, rx))
@@ -52,17 +62,34 @@ fn relevant(event: &Event, root: &Path) -> bool {
     event.paths.iter().any(|path| {
         let path = path.strip_prefix(root).unwrap_or(path);
         let generated = path.components().any(|part| {
-            matches!(part.as_os_str().to_str(), Some("target" | "node_modules" | "dist" | "build" | "cache" | ".git"))
+            matches!(
+                part.as_os_str().to_str(),
+                Some("target" | "node_modules" | "dist" | "build" | "cache" | ".git")
+            )
         });
         if generated {
             return false;
         }
         // Vite handles JS/TS/CSS HMR; Rust and template changes require a rebuild.
-        let name = path.file_name().and_then(|part| part.to_str()).unwrap_or("");
-        let extension = path.extension().and_then(|part| part.to_str()).unwrap_or("");
-        matches!(name, "Cargo.toml" | "Cargo.lock" | "rust-toolchain.toml" | "package.json" | "pnpm-lock.yaml" | "pnpm-workspace.yaml")
-            || matches!(extension, "rs" | "html" | "jinja" | "jinja2" | "j2" | "sql")
-            || (matches!(event.kind, EventKind::Create(_) | EventKind::Remove(_)) && extension.is_empty())
+        let name = path
+            .file_name()
+            .and_then(|part| part.to_str())
+            .unwrap_or("");
+        let extension = path
+            .extension()
+            .and_then(|part| part.to_str())
+            .unwrap_or("");
+        matches!(
+            name,
+            "Cargo.toml"
+                | "Cargo.lock"
+                | "rust-toolchain.toml"
+                | "package.json"
+                | "pnpm-lock.yaml"
+                | "pnpm-workspace.yaml"
+        ) || matches!(extension, "rs" | "html" | "jinja" | "jinja2" | "j2" | "sql")
+            || (matches!(event.kind, EventKind::Create(_) | EventKind::Remove(_))
+                && extension.is_empty())
     })
 }
 
@@ -71,10 +98,13 @@ fn frontend_processes(workspace: &Workspace) -> Result<Processes> {
     for app in &workspace.apps {
         let mut dirs = BTreeSet::new();
         for dir in app.frontend_dirs() {
-            let package: serde_json::Value = serde_json::from_slice(
-                &fs::read(dir.join("package.json"))?,
-            )?;
-            if package.get("scripts").and_then(|scripts| scripts.get("dev")).is_some() {
+            let package: serde_json::Value =
+                serde_json::from_slice(&fs::read(dir.join("package.json"))?)?;
+            if package
+                .get("scripts")
+                .and_then(|scripts| scripts.get("dev"))
+                .is_some()
+            {
                 dirs.insert(dir);
             }
         }
@@ -131,7 +161,9 @@ pub fn execute(target: &str) -> Result<()> {
             })();
             if let Err(error) = attempt {
                 eprintln!("Development build failed: {error:#}");
-                eprintln!("Waiting for changes; existing processes were kept if compilation failed.");
+                eprintln!(
+                    "Waiting for changes; existing processes were kept if compilation failed."
+                );
             } else if initial {
                 println!("Watching selected Rust sources and templates. Press Ctrl-C to stop.");
                 initial = false;
@@ -175,16 +207,24 @@ mod tests {
 
     #[test]
     fn ignores_generated_and_hmr_assets() {
-        for path in ["crates/test/admin/src/App.tsx", "apps/moox/build/main.rs"] {
-            let event = Event::new(EventKind::Modify(ModifyKind::Any)).add_path(PathBuf::from(path));
+        for path in [
+            "packages/moox-core-admin/src/App.tsx",
+            "apps/moox/build/main.rs",
+        ] {
+            let event =
+                Event::new(EventKind::Modify(ModifyKind::Any)).add_path(PathBuf::from(path));
             assert!(!relevant(&event, Path::new("")));
         }
     }
 
     #[test]
     fn watches_rust_and_templates() {
-        for path in ["crates/test/src/lib.rs", "crates/test/website/templates/index.html"] {
-            let event = Event::new(EventKind::Modify(ModifyKind::Any)).add_path(PathBuf::from(path));
+        for path in [
+            "crates/test/src/lib.rs",
+            "crates/test/website/templates/index.html",
+        ] {
+            let event =
+                Event::new(EventKind::Modify(ModifyKind::Any)).add_path(PathBuf::from(path));
             assert!(relevant(&event, Path::new("")));
         }
     }
