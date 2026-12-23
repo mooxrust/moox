@@ -34,6 +34,8 @@ Current gaps live in [`STATUS.md`](STATUS.md).
 | Website | Package for website islands and assets |
 | Shell | Host package that loads admin frontends |
 | Suite | Apps that share a hyphen prefix, for example `datio-*` |
+| Candidate | Next release copy under `apps/<app>/build/candidate/`. `just build` writes it, `just validate` checks it, `just deploy` later promotes it |
+| Live | Currently promoted release under `apps/<app>/live/` |
 | Resource | Migration, model, table, form and blocks |
 | Block | Editor block with a website representation |
 | Theme | Website templates, styles and assets |
