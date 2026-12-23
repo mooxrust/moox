@@ -1,0 +1,302 @@
+use laravel::console::command;
+use laravel::queue::{self, Job, Queueable, job};
+use laravel::time::{Timestamp, ToSpan, ZonedDateTimeArithmetic};
+use laravel::{Error, Result, cache, db};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use crate::{
+    api::{Api, has_snapshot},
+    archives::RefreshDownloadArchive,
+    refresh,
+};
+
+const RECENT: &str = "/crates?sort=recent-updates&per_page=100";
+
+/// Queue one crates.io update cycle after importing the initial dump.
+#[command("crates-io:sync")]
+pub async fn sync() -> Result<()> {
+    if Api::after_bootstrap().await?.is_none() {
+        return Err(Error::msg(
+            "Import the crates.io dump, enable the source and set CRATES_IO_USER_AGENT with a contact address",
+        ));
+    }
+    DiscoverChanges.dispatch().await?;
+    RefreshCrates.dispatch().await?;
+    RefreshVersions.dispatch().await?;
+    RefreshRegistry.dispatch().await?;
+    RefreshDownloadArchive.dispatch().await?;
+    Ok(())
+}
+
+pub(crate) async fn dispatch_locally() -> Result<()> {
+    if !has_snapshot().await? {
+        dispatch_due(
+            "crates-io:dispatch:dump",
+            24.hours(),
+            crate::dump::ImportDump,
+        )
+        .await?;
+        return Ok(());
+    }
+
+    dispatch_due("crates-io:dispatch:discovery", 5.minutes(), DiscoverChanges).await?;
+    dispatch_due("crates-io:dispatch:crates", 1.minutes(), RefreshCrates).await?;
+    dispatch_due("crates-io:dispatch:versions", 1.minutes(), RefreshVersions).await?;
+    dispatch_due("crates-io:dispatch:registry", 1.hours(), RefreshRegistry).await?;
+    dispatch_due(
+        "crates-io:dispatch:archive",
+        1.hours(),
+        RefreshDownloadArchive,
+    )
+    .await?;
+    Ok(())
+}
+
+async fn dispatch_due(
+    key: &str,
+    interval: impl Into<ZonedDateTimeArithmetic>,
+    job: impl Job,
+) -> Result<()> {
+    if cache::add(key, true, interval).await?
+        && let Err(error) = queue::dispatch(job).await
+    {
+        cache::forget(key).await?;
+        return Err(error);
+    }
+    Ok(())
+}
+
+#[derive(Queueable)]
+pub struct DiscoverChanges;
+
+#[derive(Debug, db::FromRow)]
+struct Scan {
+    through_at: Timestamp,
+    scan_head: Option<Timestamp>,
+    next_page: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct RecentCrates {
+    crates: Vec<ChangedCrate>,
+    meta: Page,
+}
+
+#[derive(Deserialize)]
+struct ChangedCrate {
+    name: String,
+    updated_at: String,
+}
+
+#[derive(Deserialize)]
+struct Page {
+    next_page: Option<String>,
+}
+
+#[job(queue = "crates-io", unique_for = 15.minutes(), tries = 3, backoff = 1.minutes(), timeout = 15.minutes())]
+impl DiscoverChanges {
+    pub async fn handle(self) -> Result<()> {
+        let Some(api) = Api::after_bootstrap().await? else {
+            return Ok(());
+        };
+        if laravel::config().app.env != laravel::config::app::Environment::Testing {
+            record_index_changes().await?;
+        }
+        let mut scan: Scan = db::query!(
+            "SELECT coalesce(s.through_at, d.snapshot_at) AS through_at, s.scan_head, s.next_page
+             FROM crates_io.dump_import d LEFT JOIN crates_io.sync_state s ON s.name = 'changes'"
+        )
+        .select_one_as()
+        .await?
+        .ok_or_else(|| Error::msg("Missing crates.io snapshot"))?;
+        let cutoff = scan.through_at.as_second() - 600;
+
+        for _ in 0..5 {
+            let path = scan
+                .next_page
+                .as_ref()
+                .map_or_else(|| RECENT.to_owned(), |next| format!("/crates{next}"));
+            let response: RecentCrates = api.get(&path).await?;
+            let mut observed = Vec::new();
+            let mut reached_cutoff = false;
+            for entry in &response.crates {
+                let updated_at: Timestamp = entry.updated_at.parse().map_err(|error| {
+                    Error::msg(format!("Invalid crates.io update timestamp: {error}"))
+                })?;
+                if updated_at.as_second() < cutoff {
+                    reached_cutoff = true;
+                    break;
+                }
+                scan.scan_head = Some(
+                    scan.scan_head
+                        .map_or(updated_at, |head| head.max(updated_at)),
+                );
+                observed.push(json!({"name": entry.name, "requested_at": entry.updated_at}));
+            }
+            let next = if reached_cutoff {
+                None
+            } else {
+                response
+                    .meta
+                    .next_page
+                    .map(|page| {
+                        if page.starts_with("?") {
+                            Ok(page)
+                        } else {
+                            Err(Error::msg("Invalid crates.io pagination link"))
+                        }
+                    })
+                    .transpose()?
+            };
+            if next.is_some() && (next == scan.next_page || response.crates.is_empty()) {
+                return Err(Error::msg("crates.io returned a non-advancing page"));
+            }
+            scan.next_page = next;
+            let completed = scan.next_page.is_none();
+            if completed {
+                scan.through_at = scan
+                    .through_at
+                    .max(scan.scan_head.take().unwrap_or(scan.through_at));
+            }
+            save_page(&scan, Value::Array(observed), completed).await?;
+            if completed {
+                break;
+            }
+        }
+        Ok(())
+    }
+}
+
+async fn save_page(scan: &Scan, observed: Value, completed: bool) -> Result<()> {
+    db::transaction(async |_| {
+        db::query!(
+            "INSERT INTO crates_io.pending_crates (name, requested_at)
+             SELECT name, requested_at FROM jsonb_to_recordset({observed}::jsonb) AS changes(name text, requested_at timestamptz)
+             ON CONFLICT (name) DO UPDATE SET requested_at = excluded.requested_at
+             WHERE pending_crates.requested_at < excluded.requested_at"
+        ).statement().await?;
+        let finished_at = completed.then(|| laravel::now().timestamp());
+        let Scan { through_at, scan_head, next_page } = scan;
+        db::query!(
+            "INSERT INTO crates_io.sync_state (name, through_at, scan_head, next_page, finished_at)
+             VALUES ('changes', {through_at}, {scan_head}, {next_page}, {finished_at})
+             ON CONFLICT (name) DO UPDATE SET through_at = excluded.through_at, scan_head = excluded.scan_head,
+               next_page = excluded.next_page, finished_at = coalesce(excluded.finished_at, sync_state.finished_at)"
+        ).statement().await?;
+        Ok(())
+    }).await
+}
+
+#[derive(Queueable)]
+pub struct RefreshCrates;
+
+#[derive(db::FromRow)]
+struct PendingCrate {
+    name: String,
+    requested_at: Timestamp,
+}
+
+#[job(queue = "crates-io", unique_for = 15.minutes(), tries = 3, backoff = 1.minutes(), timeout = 4.minutes())]
+impl RefreshCrates {
+    pub async fn handle(self) -> Result<()> {
+        let Some(api) = Api::after_bootstrap().await? else {
+            return Ok(());
+        };
+        let pending: Vec<PendingCrate> = db::query!(
+            "SELECT name, requested_at FROM crates_io.pending_crates
+             WHERE processed_at IS NULL OR processed_at < requested_at ORDER BY requested_at,name LIMIT 8"
+        )
+        .select_as()
+        .await?;
+        for PendingCrate { name, requested_at } in &pending {
+            refresh::krate(&api, name).await?;
+            db::query!("UPDATE crates_io.pending_crates SET processed_at = {requested_at} WHERE name = {name}")
+                .statement()
+                .await?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Queueable)]
+pub struct RefreshVersions;
+
+#[derive(db::FromRow)]
+pub(crate) struct Version {
+    pub(crate) id: i32,
+    pub(crate) name: String,
+    pub(crate) num: String,
+    pub(crate) pending_details: bool,
+}
+
+#[job(queue = "crates-io", unique_for = 15.minutes(), tries = 3, backoff = 1.minutes(), timeout = 4.minutes())]
+impl RefreshVersions {
+    pub async fn handle(self) -> Result<()> {
+        let Some(api) = Api::after_bootstrap().await? else {
+            return Ok(());
+        };
+        let pending: Vec<Version> = db::query!(
+            "SELECT v.id, c.name, v.num, v.pending_details FROM crates_io.versions v
+             JOIN crates_io.crates c ON c.id=v.crate_id
+             WHERE v.pending_details AND c.removed_at IS NULL ORDER BY v.id LIMIT 6"
+        )
+        .select_as()
+        .await?;
+        for version in &pending {
+            refresh::version(&api, version).await?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Queueable)]
+pub struct RefreshRegistry;
+
+#[job(queue = "crates-io", unique_for = 15.minutes(), tries = 3, backoff = 1.minutes(), timeout = 2.minutes())]
+impl RefreshRegistry {
+    pub async fn handle(self) -> Result<()> {
+        let Some(api) = Api::after_bootstrap().await? else {
+            return Ok(());
+        };
+        refresh::registry(&api).await?;
+        mark_finished("registry", None).await
+    }
+}
+
+async fn record_index_changes() -> Result<()> {
+    let dir = crate::index::ensure_clone()?;
+    let cursor = db::query!("SELECT next_page FROM crates_io.sync_state WHERE name = 'index'")
+        .scalar::<Option<String>>()
+        .await?
+        .flatten();
+    let (head, crates) = crate::index::changed_crates(&dir, cursor.as_deref())?;
+    let now = laravel::now().timestamp();
+    for name in crates {
+        db::query!(
+            "INSERT INTO crates_io.pending_crates (name, requested_at) VALUES ({name}, {now})
+             ON CONFLICT (name) DO UPDATE SET requested_at = excluded.requested_at
+             WHERE pending_crates.requested_at < excluded.requested_at"
+        )
+        .statement()
+        .await?;
+    }
+    db::query!(
+        "INSERT INTO crates_io.sync_state (name, next_page, finished_at) VALUES ('index', {head}, {now})
+         ON CONFLICT (name) DO UPDATE SET next_page = excluded.next_page, finished_at = excluded.finished_at"
+    )
+    .statement()
+    .await?;
+    Ok(())
+}
+
+async fn mark_finished(name: &str, last_id: Option<i32>) -> Result<()> {
+    let finished_at = laravel::now().timestamp();
+    db::query!(
+        "INSERT INTO crates_io.sync_state (name, last_id, finished_at) VALUES ({name}, {last_id}, {finished_at})
+         ON CONFLICT (name) DO UPDATE SET last_id = excluded.last_id, finished_at = excluded.finished_at"
+    )
+    .statement()
+    .await?;
+    Ok(())
+}

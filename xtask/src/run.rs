@@ -1,4 +1,7 @@
-use crate::{build::{self, BuiltApp, Profile}, targets};
+use crate::{
+    build::{self, BuiltApp, Profile},
+    targets,
+};
 use anyhow::{Context, Result, ensure};
 use command_group::{CommandGroup, GroupChild};
 use std::{
@@ -55,7 +58,11 @@ impl Processes {
             .stderr(Stdio::inherit())
             .group_spawn()
             .with_context(|| format!("Cannot start {name}"))?;
-        self.children.push(ManagedProcess { name, child, _snapshot: snapshot });
+        self.children.push(ManagedProcess {
+            name,
+            child,
+            _snapshot: snapshot,
+        });
         Ok(())
     }
 
@@ -67,7 +74,10 @@ impl Processes {
             fs::create_dir_all(&dir)?;
             let snapshot = tempfile::Builder::new().prefix("run-").tempdir_in(&dir)?;
             let executable = snapshot.path().join(
-                build.executable.file_name().context("Missing executable filename")?,
+                build
+                    .executable
+                    .file_name()
+                    .context("Missing executable filename")?,
             );
             fs::copy(&build.executable, &executable)?;
             let mut command = Command::new(executable);

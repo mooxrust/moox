@@ -1,12 +1,15 @@
 use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
 
-use crate::status;
+use crate::{posts, status, tags};
+
+laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub struct MooxTestServiceProvider;
 
 impl ServiceProvider for MooxTestServiceProvider {
     fn register(&self, app: &mut Registrar) {
+        app.migrations().add(migrations());
         app.views()
             .namespace("moox-test", laravel::embed!("resources/views"));
         app.routing()
@@ -17,6 +20,10 @@ impl ServiceProvider for MooxTestServiceProvider {
         });
         app.routing().api(|route| {
             route.get("/status", status::status);
+            route.get("/posts", posts::index);
+            route.get("/posts/{post}", posts::show);
+            route.get("/tags", tags::index);
+            route.get("/tags/{tag}", tags::show);
         });
     }
 }

@@ -10,6 +10,7 @@ Each blueprint contains:
 | `env.example` | App name, URL, database and any other defaults that differ from the Laravel skeleton. |
 | `README.md` | What this app is for. |
 | `app.rs` | Application bootstrap copied to `src/app.rs`. Laravel Rust does not auto-register package service providers, so this file is the explicit composition root. |
+| `database/seeders/` | Optional. Generate copies this directory over the skeleton seeders. |
 
 `lib.rs` stays with the Laravel skeleton. `xtask` writes `src/main.rs` so every app implements `--moox-validate`, readiness and `APP_BASE_PATH` through [`moox-runtime`](../crates/moox-runtime/README.md).
 

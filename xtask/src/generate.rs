@@ -192,6 +192,7 @@ fn apply_blueprint(blueprint: &Blueprint, app_dir: &Path, overlay_env: bool) -> 
         blueprint.root.join("env.example"),
         app_dir.join(".env.example"),
     )?;
+    overlay_seeders(blueprint, app_dir)?;
     write_main(app_dir)?;
     write_env(blueprint, app_dir, overlay_env)?;
     write_herd(blueprint, app_dir)?;
@@ -200,6 +201,14 @@ fn apply_blueprint(blueprint: &Blueprint, app_dir: &Path, overlay_env: bool) -> 
     ensure_database(blueprint)?;
     remove_if_exists(&app_dir.join("Cargo.lock"))?;
     Ok(())
+}
+
+fn overlay_seeders(blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
+    let source = blueprint.root.join("database/seeders");
+    if !source.is_dir() {
+        return Ok(());
+    }
+    copy_entry(&source, &app_dir.join("database/seeders"))
 }
 
 fn write_main(app_dir: &Path) -> Result<()> {

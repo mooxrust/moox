@@ -25,6 +25,20 @@ function RootLayout() {
                 Status
               </Link>
               <Link
+                to="/posts"
+                search={{ page: 1 }}
+                className="text-muted-foreground [&.active]:font-medium [&.active]:text-foreground"
+              >
+                Posts
+              </Link>
+              <Link
+                to="/tags"
+                search={{ page: 1 }}
+                className="text-muted-foreground [&.active]:font-medium [&.active]:text-foreground"
+              >
+                Tags
+              </Link>
+              <Link
                 to="/about"
                 className="text-muted-foreground [&.active]:font-medium [&.active]:text-foreground"
               >

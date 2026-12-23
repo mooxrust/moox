@@ -2,6 +2,7 @@ use std::{fs, path::Path};
 
 fn main() {
     println!("cargo::rerun-if-changed=shell/dist");
+    println!("cargo::rerun-if-changed=database/migrations");
     let dist = Path::new("shell/dist");
     if dist.is_dir() {
         return;

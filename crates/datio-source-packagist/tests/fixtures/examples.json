@@ -1,0 +1,16 @@
+{
+ "list":{"packageNames":["psr/log","monolog/monolog"]},
+ "fields":{"package":{"psr/log":{"type":"library","repository":"https://github.com/php-fig/log","abandoned":false},"swiftmailer/swiftmailer":{"abandoned":"symfony/mailer"}}},
+ "popular":{"packages":[{"name":"psr/log","downloads":123456,"favers":123}],"total":1},
+ "search":{"results":[{"name":"monolog/monolog"}],"total":1},
+ "details":{"package":{"name":"psr/log","description":"Logger interface","type":"library","downloads":{"total":9007199254740993,"daily":0},"maintainers":[{"name":"composer","avatar_url":"https://example.org/avatar"}],"versions":{"3.0.2":{"version":"3.0.2","version_normalized":"3.0.2.0","require":{"php":">=8.0.0"},"suggest":{"ext-json":"For JSON"},"license":["MIT"],"keywords":["log"],"authors":[{"name":"PHP-FIG"}],"extra":{"branch-alias":{"dev-main":"3.x-dev"}},"unrecognized":12}}}},
+ "stable":{"packages":{"psr/log":[{"name":"psr/log","version":"3.0.2","license":["MIT"],"description":"Logger","source":{"reference":"a"}},{"version":"3.0.1","source":{"url":"https://example.org"},"description":"__unset"}]},"minified":"composer/2.0"},
+ "dev":{"packages":{"psr/log":[{"version":"dev-main","default-branch":true}]}},
+ "stats":{"downloads":{"total":9007199254740993,"monthly":10,"daily":1},"versions":{"3.0.2":{"total":90,"monthly":9,"daily":1}},"date":"2022-09-15"},
+ "dependents":{"packages":[{"name":"monolog/monolog"}],"next":"https://packagist.org/packages/psr/log/dependents.json?cursor=abc"},
+ "last":{"packages":["laravel/framework"]},
+ "initial":{"error":"Invalid or missing since","timestamp":16142636710498},
+ "changes":{"actions":[{"type":"update","package":"psr/log~dev","time":1614264951},{"type":"delete","package":"monolog/monolog","time":1614264953}],"timestamp":16142649540000},
+ "global":{"totals":{"downloads":123456}},
+ "security":{"advisories":{"psr/log":[],"monolog/monolog":[{"advisoryId":"PKSA-example","packageName":"monolog/monolog","title":"Example","affectedVersions":"<1.0","sources":[{"name":"GitHub"}]}]}}
+}

@@ -318,6 +318,8 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | `just format` | Format Rust and package sources |
 | `just verify` | check, test and lint |
 | `just migrate [app]` | Run migrations in one generated app |
+| `just queue-worker [app] [name]` | Run one Datio Worker queue process (`default`, `packagist`, `crates-io`, `go`, `npm`) |
+| `just scheduler [app]` | Run the Datio Worker scheduler |
 | `just update` | Update Cargo and pnpm dependencies |
 | `just clean` | Remove build artifacts |
 | `just clean-cache` | Remove website HTML caches |
@@ -354,6 +356,8 @@ xtask stages `public/`, `resources/`, `lang/`, `database/` and `storage/` into t
 Cargo metadata is the workspace feature graph, not the exact per-invocation compile graph. Optional features unified through another workspace member can select extra modules. The current contract is the local-path monorepo. Remaining composition gaps are listed in [`STATUS.md`](STATUS.md).
 
 `moox-test` registers its provider in the blueprint `app.rs` and serves the [`moox-webshell`](packages/moox-webshell/package.json) host with the [`moox-test`](packages/moox-test/package.json) admin package.
+
+`datio-worker` registers the four source providers and [`datio-core`](crates/datio-core/README.md). Queue workers and the scheduler run with `just queue-worker` and `just scheduler`. Details: [`blueprints/datio-worker/README.md`](blueprints/datio-worker/README.md).
 
 ## Dev and run
 

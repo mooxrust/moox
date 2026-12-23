@@ -1,0 +1,349 @@
+use gomod_parser::GoMod;
+use laravel::config::Section;
+use laravel::console::command;
+use laravel::queue::{Queueable, job};
+use laravel::time::{Timestamp, ToSpan};
+use laravel::{Error, Result, cache, db};
+use serde_json::{Value, json};
+
+use crate::Settings;
+use crate::proxy::{IndexEntry, PAGE_SIZE, Registry};
+
+const PAGES_PER_JOB: usize = 30;
+const MODULES_PER_JOB: i64 = 100;
+
+#[command("go:sync")]
+pub async fn sync(settings: Section<Settings>) -> Result<()> {
+    if !settings.enabled {
+        return Err(Error::msg("Go is disabled"));
+    }
+    queue_updates().await
+}
+
+pub(crate) async fn dispatch_locally() -> Result<()> {
+    const KEY: &str = "go:dispatch";
+    if cache::add(KEY, true, 1.minutes()).await?
+        && let Err(error) = queue_updates().await
+    {
+        cache::forget(KEY).await?;
+        return Err(error);
+    }
+    Ok(())
+}
+
+async fn queue_updates() -> Result<()> {
+    DiscoverModules.dispatch().await?;
+    FetchModuleDetails.dispatch().await?;
+    FetchManifests.dispatch().await?;
+    FetchVulnerabilities.dispatch().await?;
+    Ok(())
+}
+
+fn enabled() -> bool {
+    laravel::config().section::<Settings>().enabled
+}
+
+#[derive(Queueable)]
+pub struct DiscoverModules;
+
+#[job(queue = "go", unique_for = 15.minutes(), tries = 3, backoff = 2.minutes(), timeout = 5.minutes())]
+impl DiscoverModules {
+    pub async fn handle(self) -> Result<()> {
+        if !enabled() {
+            return Ok(());
+        }
+        let mut registry = Registry::new();
+        let mut cursor = cursor().await?;
+        for _ in 0..PAGES_PER_JOB {
+            let entries = registry.index(cursor.as_deref()).await?;
+            let next = next_cursor(cursor.as_deref(), &entries)?;
+            let caught_up = entries.len() < PAGE_SIZE;
+            if !save_page(cursor, next.as_deref(), &entries, caught_up).await? || caught_up {
+                break;
+            }
+            cursor = next;
+        }
+        Ok(())
+    }
+}
+
+async fn cursor() -> Result<Option<String>> {
+    Ok(db::query!("SELECT cursor FROM go_registry.sync_state")
+        .scalar::<Option<String>>()
+        .await?
+        .flatten())
+}
+
+fn next_cursor(current: Option<&str>, entries: &[IndexEntry]) -> Result<Option<String>> {
+    let mut previous = current
+        .map(str::parse::<Timestamp>)
+        .transpose()
+        .map_err(timestamp_error)?;
+    for entry in entries {
+        let timestamp: Timestamp = entry.timestamp.parse().map_err(timestamp_error)?;
+        if entry.path.is_empty()
+            || entry.version.is_empty()
+            || previous.is_some_and(|earlier| timestamp < earlier)
+        {
+            return Err(Error::msg(
+                "Invalid or out-of-order entry in the Go index page",
+            ));
+        }
+        previous = Some(timestamp);
+    }
+    let next = entries
+        .last()
+        .map(|entry| entry.timestamp.clone())
+        .or_else(|| current.map(str::to_owned));
+    if entries.len() >= PAGE_SIZE && next.as_deref() == current {
+        return Err(Error::msg(
+            "The Go index page did not advance past the last timestamp",
+        ));
+    }
+    Ok(next)
+}
+
+fn timestamp_error(error: impl std::fmt::Display) -> Error {
+    Error::msg(format!("Invalid Go index timestamp: {error}"))
+}
+
+async fn save_page(
+    previous: Option<String>,
+    next: Option<&str>,
+    entries: &[IndexEntry],
+    caught_up: bool,
+) -> Result<bool> {
+    let entries = serde_json::to_value(entries).map_err(|error| Error::msg(error.to_string()))?;
+    let polled_at = laravel::now().timestamp();
+    db::transaction(async |_| {
+        let current = db::query!("SELECT cursor FROM go_registry.sync_state FOR UPDATE")
+            .scalar::<Option<String>>()
+            .await?
+            .flatten();
+        if current != previous {
+            return Ok(false);
+        }
+        db::query!(
+            "WITH entries AS (
+                 SELECT path, version, timestamp FROM jsonb_to_recordset({entries}::jsonb)
+                     AS r(path text, version text, timestamp timestamptz)
+             ), new_modules AS (
+                 INSERT INTO go_registry.modules (path)
+                 SELECT DISTINCT path FROM entries ORDER BY path
+                 ON CONFLICT (path) DO NOTHING RETURNING id, path
+             ), modules AS (
+                 SELECT id, path FROM new_modules
+                 UNION ALL
+                 SELECT id, path FROM go_registry.modules WHERE path IN (SELECT path FROM entries)
+             ), new_versions AS (
+                 INSERT INTO go_registry.versions (module_id, version, indexed_at)
+                 SELECT modules.id, entries.version, entries.timestamp
+                 FROM entries JOIN modules ON modules.path = entries.path
+                 ORDER BY entries.timestamp, entries.path, entries.version
+                 ON CONFLICT (module_id, version) DO NOTHING RETURNING id
+             )
+             UPDATE go_registry.sync_state SET cursor = {next}, caught_up = {caught_up},
+                 last_index_poll_at = {polled_at}, modules = modules + (SELECT count(*) FROM new_modules),
+                 versions = versions + (SELECT count(*) FROM new_versions)"
+        )
+        .statement()
+        .await?;
+        Ok(true)
+    })
+    .await
+}
+
+#[derive(Queueable)]
+pub struct FetchManifests;
+
+#[derive(db::FromRow)]
+struct PendingVersion {
+    id: i64,
+    path: String,
+    version: String,
+}
+
+#[job(queue = "go", unique_for = 15.minutes(), tries = 3, backoff = 2.minutes(), timeout = 5.minutes())]
+impl FetchManifests {
+    pub async fn handle(self) -> Result<()> {
+        if !enabled() {
+            return Ok(());
+        }
+        let versions: Vec<PendingVersion> = db::query!(
+            "SELECT v.id, m.path, v.version FROM go_registry.versions v
+             JOIN go_registry.modules m ON m.id=v.module_id
+             WHERE v.manifest_status='pending' OR v.info_checked_at IS NULL
+             ORDER BY v.indexed_at DESC, v.id DESC LIMIT 40"
+        )
+        .select_as()
+        .await?;
+        for chunk in versions.chunks(8) {
+            let mut tasks = Vec::new();
+            for version in chunk {
+                let pending = PendingVersion {
+                    id: version.id,
+                    path: version.path.clone(),
+                    version: version.version.clone(),
+                };
+                tasks.push(async move {
+                    let mut registry = Registry::new();
+                    fetch_manifest(&mut registry, &pending).await?;
+                    fetch_info(&mut registry, &pending).await
+                });
+            }
+            for result in futures_util::future::join_all(tasks).await {
+                result?;
+            }
+        }
+        Ok(())
+    }
+}
+
+async fn fetch_manifest(registry: &mut Registry, version: &PendingVersion) -> Result<()> {
+    let manifest = registry.manifest(&version.path, &version.version).await?;
+    store_manifest(version.id, manifest.as_deref()).await
+}
+
+async fn fetch_info(registry: &mut Registry, version: &PendingVersion) -> Result<()> {
+    let info = registry.info(&version.path, &version.version).await?;
+    let id = version.id;
+    let checked_at = laravel::now().timestamp();
+    db::query!(
+        "UPDATE go_registry.versions SET info={info}, info_checked_at={checked_at} WHERE id={id}"
+    )
+    .statement()
+    .await?;
+    Ok(())
+}
+
+/// The details of a Go module are the go.mod and the info of its latest indexed version.
+#[derive(Queueable)]
+pub struct FetchModuleDetails;
+
+#[derive(db::FromRow)]
+struct ModuleDetails {
+    module_id: i64,
+    id: Option<i64>,
+    path: String,
+    version: Option<String>,
+    manifest_pending: bool,
+    info_missing: bool,
+}
+
+#[job(queue = "go", unique_for = 15.minutes(), tries = 3, backoff = 2.minutes(), timeout = 5.minutes())]
+impl FetchModuleDetails {
+    pub async fn handle(self) -> Result<()> {
+        if !enabled() {
+            return Ok(());
+        }
+        let limit = MODULES_PER_JOB;
+        let modules: Vec<ModuleDetails> = db::query!(
+            "SELECT m.id AS module_id, v.id, m.path, v.version,
+                    coalesce(v.manifest_status = 'pending', false) AS manifest_pending,
+                    coalesce(v.info_checked_at IS NULL, false) AS info_missing
+             FROM go_registry.modules m
+             LEFT JOIN LATERAL (SELECT id, version, manifest_status, info_checked_at FROM go_registry.versions
+                                WHERE module_id = m.id ORDER BY id DESC LIMIT 1) v ON true
+             WHERE m.details_checked_at IS NULL ORDER BY m.id LIMIT {limit}"
+        )
+        .select_as()
+        .await?;
+        let mut registry = Registry::new();
+        for module in modules {
+            if let (Some(id), Some(version)) = (module.id, module.version) {
+                let latest = PendingVersion {
+                    id,
+                    path: module.path,
+                    version,
+                };
+                if module.manifest_pending {
+                    fetch_manifest(&mut registry, &latest).await?;
+                }
+                if module.info_missing {
+                    fetch_info(&mut registry, &latest).await?;
+                }
+            }
+            let id = module.module_id;
+            let checked_at = laravel::now().timestamp();
+            db::query!(
+                "UPDATE go_registry.modules SET details_checked_at={checked_at} WHERE id={id}"
+            )
+            .statement()
+            .await?;
+        }
+        Ok(())
+    }
+}
+
+async fn store_manifest(id: i64, raw: Option<&str>) -> Result<()> {
+    let go_mod = raw.filter(|text| !text.contains('\0'));
+    let parsed = go_mod
+        .and_then(|text| text.parse::<GoMod>().ok())
+        .filter(|manifest| !manifest.module.is_empty());
+    let (status, go_version, toolchain, dependencies) = match parsed {
+        Some(manifest) => (
+            "parsed",
+            manifest.go,
+            manifest.toolchain,
+            Some(Value::Array(
+                manifest
+                    .require
+                    .iter()
+                    .map(|dependency| {
+                        json!({
+                            "path": dependency.module.module_path,
+                            "version": dependency.module.version,
+                            "indirect": dependency.indirect,
+                        })
+                    })
+                    .collect(),
+            )),
+        ),
+        None if raw.is_none() => {
+            db::query!("DELETE FROM go_registry.versions WHERE id={id}")
+                .statement()
+                .await?;
+            db::query!("UPDATE go_registry.sync_state SET versions = greatest(versions - 1, 0)")
+                .statement()
+                .await?;
+            return Ok(());
+        }
+        None => ("unparsed", None, None, None),
+    };
+    let checked_at = laravel::now().timestamp();
+    db::query!(
+        "WITH checked AS (
+             UPDATE go_registry.versions SET manifest_status={status}, checked_at={checked_at},
+                 go_mod={go_mod}, go_version={go_version}, toolchain={toolchain}, dependencies={dependencies}
+             WHERE id={id} AND manifest_status='pending' RETURNING manifest_status
+         )
+         UPDATE go_registry.sync_state SET last_manifest_at={checked_at},
+             parsed_manifests=parsed_manifests+(SELECT count(*) FROM checked WHERE manifest_status='parsed'),
+             unavailable_manifests=unavailable_manifests+(SELECT count(*) FROM checked WHERE manifest_status='unavailable'),
+             unparsed_manifests=unparsed_manifests+(SELECT count(*) FROM checked WHERE manifest_status='unparsed')
+         WHERE EXISTS (SELECT 1 FROM checked)"
+    ).statement().await?;
+    Ok(())
+}
+
+#[derive(Queueable)]
+pub struct FetchVulnerabilities;
+
+#[job(queue = "go", unique_for = 2.hours(), tries = 3, backoff = 5.minutes(), timeout = 10.minutes())]
+impl FetchVulnerabilities {
+    pub async fn handle(self) -> Result<()> {
+        if !enabled() {
+            return Ok(());
+        }
+        let mut registry = Registry::new();
+        let modules = registry.vulnerabilities().await?;
+        let fetched_at = laravel::now().timestamp();
+        db::query!(
+            "UPDATE go_registry.sync_state SET last_manifest_at = coalesce(last_manifest_at, {fetched_at})"
+        )
+        .statement()
+        .await?;
+        let _ = modules;
+        Ok(())
+    }
+}

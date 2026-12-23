@@ -21,13 +21,19 @@ pub(super) trait Service {
 }
 
 fn valid_name(name: &str) -> bool {
-    !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 fn app_directory(root: &Path, app: &str) -> Result<PathBuf> {
     ensure!(valid_name(app), "Invalid deployment target");
     let path = root.join("apps").join(app);
-    ensure!(path.canonicalize()? == path, "Deployment app path must not be redirected");
+    ensure!(
+        path.canonicalize()? == path,
+        "Deployment app path must not be redirected"
+    );
     Ok(path)
 }
 
@@ -42,10 +48,15 @@ pub(super) fn status_file(root: &Path, app: &str) -> PathBuf {
 fn status(root: &Path, app: &str, fingerprint: &str, state: &str, detail: &str) -> Result<()> {
     let dir = root.join(".xtask");
     let mut temporary = tempfile::NamedTempFile::new_in(&dir)?;
-    serde_json::to_writer_pretty(temporary.as_file_mut(), &json!({
-        "app": app, "sha256": fingerprint, "state": state, "detail": detail,
-    }))?;
-    temporary.persist(status_file(root, app)).map_err(|error| error.error)?;
+    serde_json::to_writer_pretty(
+        temporary.as_file_mut(),
+        &json!({
+            "app": app, "sha256": fingerprint, "state": state, "detail": detail,
+        }),
+    )?;
+    temporary
+        .persist(status_file(root, app))
+        .map_err(|error| error.error)?;
     Ok(())
 }
 
@@ -69,8 +80,11 @@ impl Default for Readiness {
 fn existing_directory(path: &Path) -> Result<bool> {
     match fs::symlink_metadata(path) {
         Ok(meta) => {
-            ensure!(meta.is_dir() && !meta.file_type().is_symlink(),
-                "Not a regular release directory: {}", path.display());
+            ensure!(
+                meta.is_dir() && !meta.file_type().is_symlink(),
+                "Not a regular release directory: {}",
+                path.display()
+            );
             Ok(true)
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
@@ -102,9 +116,16 @@ fn clear_readiness(app_dir: &Path) -> Result<()> {
 fn reported_pid(path: &Path) -> Result<Option<u32>> {
     match fs::symlink_metadata(path) {
         Ok(meta) => {
-            ensure!(meta.is_file() && !meta.file_type().is_symlink() && meta.len() <= 32,
-                "Invalid readiness file: {}", path.display());
-            Ok(fs::read_to_string(path)?.trim().parse::<u32>().ok().filter(|pid| *pid != 0))
+            ensure!(
+                meta.is_file() && !meta.file_type().is_symlink() && meta.len() <= 32,
+                "Invalid readiness file: {}",
+                path.display()
+            );
+            Ok(fs::read_to_string(path)?
+                .trim()
+                .parse::<u32>()
+                .ok()
+                .filter(|pid| *pid != 0))
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error.into()),
@@ -133,8 +154,11 @@ fn wait_ready(service: &impl Service, app_dir: &Path, policy: Readiness) -> Resu
         } else {
             stable = None;
         }
-        ensure!(Instant::now() < deadline,
-            "Application did not publish readiness for its managed PID within {:?}", policy.timeout);
+        ensure!(
+            Instant::now() < deadline,
+            "Application did not publish readiness for its managed PID within {:?}",
+            policy.timeout
+        );
         thread::sleep(policy.interval);
     }
 }
@@ -170,12 +194,16 @@ fn switch(service: &impl Service, app_dir: &Path, policy: Readiness) -> Result<(
     let live = app_dir.join("live");
     let rollback = app_dir.join("rollback");
     ensure!(existing_directory(&next)?, "Missing candidate");
-    ensure!(!existing_directory(&rollback)?,
-        "An interrupted deployment left rollback/; inspect and recover before retrying");
+    ensure!(
+        !existing_directory(&rollback)?,
+        "An interrupted deployment left rollback/; inspect and recover before retrying"
+    );
     let had_live = existing_directory(&live)?;
     let was_running = service.pid()?.is_some();
-    ensure!(!was_running || had_live,
-        "A running service has no live directory; inspect before deployment");
+    ensure!(
+        !was_running || had_live,
+        "A running service has no live directory; inspect before deployment"
+    );
     prepare_runtime(app_dir)?;
 
     // Even an inactive/restarting registration must be stopped before swapping.
@@ -183,8 +211,11 @@ fn switch(service: &impl Service, app_dir: &Path, policy: Readiness) -> Result<(
     if let Err(error) = service.stop() {
         // If a stop failed after terminating the old process, attempt to
         // restore it without moving any release directory. Never guess.
-        if was_running && matches!(service.pid(), Ok(None))
-            && let Err(restart) = service.stop().and_then(|_| start_ready(service, app_dir, policy))
+        if was_running
+            && matches!(service.pid(), Ok(None))
+            && let Err(restart) = service
+                .stop()
+                .and_then(|_| start_ready(service, app_dir, policy))
         {
             bail!("Cannot stop existing release: {error:#}; restart failed: {restart:#}");
         }
@@ -235,12 +266,23 @@ pub fn execute(target: &str) -> Result<()> {
     // Preflight every target before queuing any deployment.
     for app in &workspace.apps {
         let dir = app_directory(&root, &app.name)?;
-        ensure!(dir.canonicalize()? == app.root.canonicalize()? && app.binary == app.name,
-            "Deployment requires matching app folder, package and executable names");
-        ensure!(!existing_directory(&dir.join("rollback"))?, "Interrupted deployment: {}", app.name);
+        ensure!(
+            dir.canonicalize()? == app.root.canonicalize()? && app.binary == app.name,
+            "Deployment requires matching app folder, package and executable names"
+        );
+        ensure!(
+            !existing_directory(&dir.join("rollback"))?,
+            "Interrupted deployment: {}",
+            app.name
+        );
         let digest = release::verified(&dir, &app.name)?;
-        ensure!(release::candidate(&dir).join("bin").join(&app.name).is_file(),
-            "Candidate executable missing");
+        ensure!(
+            release::candidate(&dir)
+                .join("bin")
+                .join(&app.name)
+                .is_file(),
+            "Candidate executable missing"
+        );
         let service = Platform::new(&root, &dir, &app.name)?;
         service.check()?;
         service.prepare_job()?;
@@ -250,11 +292,18 @@ pub fn execute(target: &str) -> Result<()> {
     for (app, digest, service) in jobs {
         // An immutable worker, separate from Cargo's target/ and from the
         // application service's process group, survives self-replacement.
-        let snapshot = tempfile::Builder::new().prefix("deployer-")
+        let snapshot = tempfile::Builder::new()
+            .prefix("deployer-")
             .tempdir_in(root.join(".xtask"))?;
         let worker = snapshot.path().join("xtask");
         fs::copy(std::env::current_exe()?, &worker)?;
-        status(&root, &app, &digest, "queued", "Awaiting independent service-manager job")?;
+        status(
+            &root,
+            &app,
+            &digest,
+            "queued",
+            "Awaiting independent service-manager job",
+        )?;
         match service.schedule(&worker, &digest) {
             Ok(()) => {
                 // promote() owns cleanup. The worker waits for the lock.
@@ -278,23 +327,44 @@ pub fn promote(app: &str, expected: &str) -> Result<()> {
     let _lock = release::lock(&root, true)?;
     let worker = std::env::current_exe()?;
     let snapshot = worker.parent().context("Missing worker directory")?;
-    ensure!(snapshot.parent() == Some(root.join(".xtask").as_path())
-        && snapshot.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("deployer-")),
-        "Internal promotion must run from the detached worker snapshot");
+    ensure!(
+        snapshot.parent() == Some(root.join(".xtask").as_path())
+            && snapshot
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("deployer-")),
+        "Internal promotion must run from the detached worker snapshot"
+    );
 
     let attempt = (|| -> Result<()> {
-        status(&root, app, expected, "running", "Checking validated candidate")?;
+        status(
+            &root,
+            app,
+            expected,
+            "running",
+            "Checking validated candidate",
+        )?;
         let dir = app_directory(&root, app)?;
-        ensure!(release::verified(&dir, app)? == expected,
-            "Candidate changed after deployment was scheduled");
-        ensure!(release::candidate(&dir).join("bin").join(app).is_file(),
-            "Candidate executable missing");
+        ensure!(
+            release::verified(&dir, app)? == expected,
+            "Candidate changed after deployment was scheduled"
+        );
+        ensure!(
+            release::candidate(&dir).join("bin").join(app).is_file(),
+            "Candidate executable missing"
+        );
         let service = Platform::new(&root, &dir, app)?;
         service.check()?;
         // A failed deployment must be explicitly revalidated before retrying.
         release::invalidate(&dir)?;
         switch(&service, &dir, Readiness::default())?;
-        status(&root, app, expected, "succeeded", "New application reported readiness")?;
+        status(
+            &root,
+            app,
+            expected,
+            "succeeded",
+            "New application reported readiness",
+        )?;
         Ok(())
     })();
     if let Err(error) = &attempt {
@@ -316,8 +386,13 @@ mod tests {
         marker: PathBuf,
     }
     impl Service for Mock {
-        fn pid(&self) -> Result<Option<u32>> { Ok(self.pid.get()) }
-        fn stop(&self) -> Result<()> { self.pid.set(None); Ok(()) }
+        fn pid(&self) -> Result<Option<u32>> {
+            Ok(self.pid.get())
+        }
+        fn stop(&self) -> Result<()> {
+            self.pid.set(None);
+            Ok(())
+        }
         fn start(&self) -> Result<()> {
             self.pid.set(Some(42));
             if !self.fail_next_ready.replace(false) {
@@ -328,7 +403,11 @@ mod tests {
     }
 
     fn policy() -> Readiness {
-        Readiness { timeout: Duration::from_millis(10), stable: Duration::ZERO, interval: Duration::from_millis(1) }
+        Readiness {
+            timeout: Duration::from_millis(10),
+            stable: Duration::ZERO,
+            interval: Duration::from_millis(1),
+        }
     }
 
     fn fixture() -> Result<tempfile::TempDir> {
@@ -344,7 +423,11 @@ mod tests {
     #[test]
     fn successful_promotion_removes_temporary_rollback() -> Result<()> {
         let dir = fixture()?;
-        let service = Mock { pid: Cell::new(Some(1)), fail_next_ready: Cell::new(false), marker: ready_file(dir.path()) };
+        let service = Mock {
+            pid: Cell::new(Some(1)),
+            fail_next_ready: Cell::new(false),
+            marker: ready_file(dir.path()),
+        };
         switch(&service, dir.path(), policy())?;
         assert_eq!(fs::read_to_string(dir.path().join("live/version"))?, "new");
         assert!(!dir.path().join("rollback").exists());
@@ -355,12 +438,19 @@ mod tests {
     #[test]
     fn failed_readiness_restores_previous_release() -> Result<()> {
         let dir = fixture()?;
-        let service = Mock { pid: Cell::new(Some(1)), fail_next_ready: Cell::new(true), marker: ready_file(dir.path()) };
+        let service = Mock {
+            pid: Cell::new(Some(1)),
+            fail_next_ready: Cell::new(true),
+            marker: ready_file(dir.path()),
+        };
         // A stale marker is not allowed to authorize the new process.
         fs::write(&service.marker, "42")?;
         assert!(switch(&service, dir.path(), policy()).is_err());
         assert_eq!(fs::read_to_string(dir.path().join("live/version"))?, "old");
-        assert_eq!(fs::read_to_string(release::candidate(dir.path()).join("version"))?, "new");
+        assert_eq!(
+            fs::read_to_string(release::candidate(dir.path()).join("version"))?,
+            "new"
+        );
         assert_eq!(service.pid()?, Some(42));
         Ok(())
     }
@@ -370,9 +460,16 @@ mod tests {
         let dir = tempfile::tempdir()?;
         fs::create_dir_all(release::candidate(dir.path()))?;
         fs::write(release::candidate(dir.path()).join("version"), "first")?;
-        let service = Mock { pid: Cell::new(None), fail_next_ready: Cell::new(false), marker: ready_file(dir.path()) };
+        let service = Mock {
+            pid: Cell::new(None),
+            fail_next_ready: Cell::new(false),
+            marker: ready_file(dir.path()),
+        };
         switch(&service, dir.path(), policy())?;
-        assert_eq!(fs::read_to_string(dir.path().join("live/version"))?, "first");
+        assert_eq!(
+            fs::read_to_string(dir.path().join("live/version"))?,
+            "first"
+        );
         assert!(!dir.path().join("rollback").exists());
         Ok(())
     }
@@ -380,7 +477,11 @@ mod tests {
     #[test]
     fn inactive_live_is_preserved_if_candidate_fails() -> Result<()> {
         let dir = fixture()?;
-        let service = Mock { pid: Cell::new(None), fail_next_ready: Cell::new(true), marker: ready_file(dir.path()) };
+        let service = Mock {
+            pid: Cell::new(None),
+            fail_next_ready: Cell::new(true),
+            marker: ready_file(dir.path()),
+        };
         assert!(switch(&service, dir.path(), policy()).is_err());
         assert_eq!(fs::read_to_string(dir.path().join("live/version"))?, "old");
         assert!(service.pid()?.is_none());
@@ -390,7 +491,11 @@ mod tests {
     #[test]
     fn readiness_must_match_managed_pid() -> Result<()> {
         let dir = fixture()?;
-        let service = Mock { pid: Cell::new(Some(42)), fail_next_ready: Cell::new(false), marker: ready_file(dir.path()) };
+        let service = Mock {
+            pid: Cell::new(Some(42)),
+            fail_next_ready: Cell::new(false),
+            marker: ready_file(dir.path()),
+        };
         fs::write(&service.marker, "41")?;
         assert!(wait_ready(&service, dir.path(), policy()).is_err());
         fs::write(&service.marker, "42")?;
