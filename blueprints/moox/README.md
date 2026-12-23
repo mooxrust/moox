@@ -1,4 +1,4 @@
-# moox
+# Moox
 
 Generated Laravel Rust application `moox`.
 

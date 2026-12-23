@@ -1,4 +1,4 @@
-# moox Rust – xtask tooling
+# Moox Rust – xtask tooling
 
 Drop-in tooling for the agreed monorepo. Merge the root files with your existing configuration; copy the entire `xtask/` crate. No globally installed cargo-watch or additional watcher is required. xtask also owns the technical Self-Evolving Architecture: AI and humans use the same build, validation and promotion commands.
 
@@ -13,7 +13,7 @@ just tools
 just setup
 ```
 
-`just setup` generates `Cargo.lock`, creates missing apps with the current Laravel Rust skeleton, and applies each blueprint. `Cargo.lock` stays local and gitignored. Recreate generated apps with `just rebuild` or `just rebuild moox`.
+`just setup` generates `Cargo.lock`, creates missing apps with the current Laravel Rust skeleton, and applies each blueprint. `Cargo.lock` stays local and gitignored. Recreate generated apps with `just rebuild` or `just rebuild <app>`, for example `just rebuild moox`.
 
 ## Build and development
 
