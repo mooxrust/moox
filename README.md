@@ -52,6 +52,68 @@ Public websites follow:
 
 Admin and AI use React, TanStack, Vite, REST and SSE. Websites use MiniJinja, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The progressive-enhancement library and website asset toolchain remain open.
 
+## Tech Stack
+
+### Core Backend
+
+| Technology | Purpose |
+| --- | --- |
+| [Rust](https://www.rust-lang.org/) | Memory-safe, high-performance systems programming. |
+| [Laravel Rust](https://laravel.com/rust/docs) | Core application framework. |
+| [utoipa](https://github.com/juhaku/utoipa) | Code-first OpenAPI 3 generation. |
+| [PostgreSQL](https://www.postgresql.org/) | Primary database with JSONB and row-level security (RLS). |
+| [Valkey](https://valkey.io/) or [Redis](https://redis.io/) | O(1) multi-domain permalink lookups, caching, sessions, and queues. |
+
+### Core Permissions
+
+| Technology | Purpose |
+| --- | --- |
+| [Spatie Laravel Permission (Rust)](https://spatie.be/blog/weve-brought-our-packages-to-rust) | Role-based access control (RBAC) with team and tenant scoping. |
+
+### Core Localization
+
+| Technology | Purpose |
+| --- | --- |
+| [Spatie Laravel Translatable (Rust)](https://spatie.be/docs/laravel-translatable-rust) | JSONB-based multilingual model attributes without separate translation tables. |
+
+### Core Media
+
+| Technology | Purpose |
+| --- | --- |
+| [Spatie Laravel Media Library (Rust)](https://spatie.be/blog/weve-brought-our-packages-to-rust) | Media and asset management with local and S3-compatible storage. |
+| [Spatie Image (Rust)](https://spatie.be/blog/weve-brought-our-packages-to-rust) | Native image processing and transformations in Rust. |
+
+### Frontend Admin
+
+| Technology | Purpose |
+| --- | --- |
+| [React](https://react.dev/) | Component-based UI foundation. |
+| [TanStack Start](https://tanstack.com/start) | Full-stack React framework with selective SSR. |
+| [TanStack Router](https://tanstack.com/router) | Type-safe application routing. |
+| [TanStack Query](https://tanstack.com/query) | Server-state management, caching, and mutations. |
+| [TanStack Table](https://tanstack.com/table) | Headless data tables and grids. |
+| [TanStack Virtual](https://tanstack.com/virtual) | High-performance list and table virtualization. |
+| [TanStack Store](https://tanstack.com/store) | Reactive client-state management. |
+| [TanStack DB](https://tanstack.com/db) | Reactive data collections and synchronization. |
+| [Orval](https://orval.dev/) | TypeScript API clients and TanStack Query hooks from OpenAPI. |
+| [Tailwind CSS](https://tailwindcss.com/) | Utility-first CSS framework. |
+| [Base UI](https://base-ui.com/) | Accessible, unstyled UI primitives. |
+| [shadcn/ui](https://ui.shadcn.com/) | Customizable design system components. |
+| [Recharts](https://recharts.org/) | Declarative charts and data visualization. |
+
+Missing components can be used from https://reui.io/ or https://diceui.com/.
+
+[https://studio-admin.arhamkhnz.com/ ](https://studio-admin.arhamkhnz.com/)(Base UI) and https://shadcn-admin.netlify.app/ (Radix UI, old implementation) can be used as reference for table bulk actions, command palette etc. 
+
+### Frontend CMS
+
+| Technology | Purpose |
+| --- | --- |
+| [Gutenberg](https://github.com/WordPress/gutenberg) | Standalone visual block editor using `@wordpress/block-editor` and `@wordpress/block-library`. |
+
+The packages exactly used will be defined later.
+
+
 ## Repository
 
 ```text
