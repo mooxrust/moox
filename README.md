@@ -63,6 +63,8 @@ Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the
 | [Axum](https://github.com/tokio-rs/axum) | HTTP router and server used by Laravel Rust. |
 | [Laravel Rust](https://laravel.com/rust/docs) | Core application framework. |
 | [utoipa](https://github.com/juhaku/utoipa) | Code-first OpenAPI 3 generation. |
+| [Scalar](https://github.com/juhaku/utoipa/tree/master/utoipa-scalar) | OpenAPI UI served through `utoipa-scalar`. |
+| [Spatie Laravel Query Builder (Rust)](https://spatie.be/docs/laravel-query-builder-rust) | Allowed filters, sorts and includes from API request parameters. |
 | [PostgreSQL](https://www.postgresql.org/) | Primary database with JSONB and row-level security (RLS). |
 | [Valkey](https://valkey.io/) or [Redis](https://redis.io/) | O(1) multi-domain permalink lookups, caching, sessions, and queues. |
 
@@ -96,7 +98,14 @@ Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the
 | Technology | Purpose |
 | --- | --- |
 | [Laravel Search](https://laravel.com/rust/docs/search) | Full-text and later semantic search over models. Starts on the database engine. |
+| [pgvector](https://github.com/pgvector/pgvector) | PostgreSQL extension for embedding columns and semantic search on the database engine. |
 | [Meilisearch](https://www.meilisearch.com/) | Dedicated search engine written in Rust. Used for typo tolerance, ranking and facets. |
+
+### Core Observability
+
+| Technology | Purpose |
+| --- | --- |
+| [Laravel OpenTelemetry](https://laravel.com/rust/docs/tracing) | Request, query, job and cache traces exported over OTLP. |
 
 ### Frontend
 
@@ -149,6 +158,37 @@ Islands stay optional and only where Unpoly is not enough.
 | [Gutenberg](https://github.com/WordPress/gutenberg) | Standalone visual block editor using `@wordpress/block-editor` and `@wordpress/block-library`. |
 
 The packages exactly used will be defined later.
+
+### Unsorted
+
+| Technology | Purpose |
+| --- | --- |
+| [TimescaleDB](https://www.timescale.com/) | Time-series data on PostgreSQL. |
+| [PostGIS](https://postgis.net/) | Spatial data on PostgreSQL. |
+| [Apache AGE](https://age.apache.org/) | Property graph queries in PostgreSQL. |
+| RDF triple store | Linked data, SPARQL and ontologies. Product still open. |
+| [Spatie Laravel Backup (Rust)](https://spatie.be/docs/laravel-backup-rust) | Application file and database backups. |
+| [Spatie Laravel CSP (Rust)](https://spatie.be/docs/laravel-csp-rust) | Content Security Policy headers. |
+| [Spatie Laravel Feed (Rust)](https://spatie.be/docs/laravel-feed-rust) | Atom, RSS and JSON feeds. |
+| [Spatie Laravel Health (Rust)](https://spatie.be/docs/laravel-health-rust) | Application health checks. |
+| [Spatie Laravel Honeypot (Rust)](https://spatie.be/docs/laravel-honeypot-rust) | Spam protection for public forms. |
+| [Spatie Laravel Markdown (Rust)](https://spatie.be/docs/laravel-markdown-rust) | Markdown rendering with heading anchors and highlighted code. |
+| [Spatie Laravel Schedule Monitor (Rust)](https://spatie.be/docs/laravel-schedule-monitor-rust) | Scheduled task monitoring. |
+| [Spatie Laravel Sitemap (Rust)](https://spatie.be/docs/laravel-sitemap-rust) | XML sitemaps. |
+| [Spatie Laravel Suspicious Login (Rust)](https://spatie.be/docs/laravel-suspicious-login-rust) | Unusual login detection. |
+| [Spatie Laravel Webhook Client (Rust)](https://spatie.be/docs/laravel-webhook-client-rust) | Receive signed webhooks. |
+| [Spatie Laravel Webhook Server (Rust)](https://spatie.be/docs/laravel-webhook-server-rust) | Send signed webhooks. |
+| [Spatie Laravel Package Tools (Rust)](https://spatie.be/docs/laravel-package-tools-rust) | Package registration for config, migrations, commands, views and routes. |
+| [DuckDB](https://duckdb.org/) | Analytical queries beside PostgreSQL. |
+| [kepler.gl](https://kepler.gl/) | Geospatial visualization. |
+| [GeoDa](https://geodaai.github.io/) | Spatial statistics and analysis. |
+| [Sigma.js](https://www.sigmajs.org/) | Graph visualization. |
+| [JSON Forms](https://jsonforms.io/) | Schema-driven forms. [shadcn renderers](https://mksingh.dev/docs/jsonforms) as reference or dependency for the resource generator. |
+| [Vercel AI SDK](https://ai-sdk.dev/) | Frontend chat protocol used with Laravel AI and [shadcn AI Elements](https://ui.shadcn.com/docs/ai-elements). |
+| [OpenTelemetry Browser SDK](https://opentelemetry.io/docs/platforms/client-apps/web/) | Browser traces and logs. |
+| [OpenTelemetry Node SDK](https://opentelemetry.io/docs/languages/js/) | Node traces, metrics and logs. |
+| [three.js](https://threejs.org/) | 3D graphics. |
+| [UI SDK](https://ui-sdk.dev/) | Agent-operable UI components. |
 
 
 ## Repository
