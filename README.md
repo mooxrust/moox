@@ -50,7 +50,7 @@ Public websites follow:
 
 > HTML First. Progressive Enhancement. Islands where needed.
 
-Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the admin shell as a static SPA. Websites use MiniJinja, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The progressive-enhancement library and website asset toolchain remain open.
+Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the admin shell as a static SPA. Websites use MiniJinja, Tailwind CSS, Unpoly, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The website asset toolchain remains open.
 
 ## Tech Stack
 
@@ -91,6 +91,13 @@ Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the
 | --- | --- |
 | [Spatie Laravel Activitylog (Rust)](https://spatie.be/docs/laravel-activitylog-rust) | Activity logging, model change tracking, and audit trails. |
 
+### Core Search
+
+| Technology | Purpose |
+| --- | --- |
+| [Laravel Search](https://laravel.com/rust/docs/search) | Full-text and later semantic search over models. Starts on the database engine. |
+| [Meilisearch](https://www.meilisearch.com/) | Dedicated search engine written in Rust. Used for typo tolerance, ranking and facets. |
+
 ### Frontend
 
 Shared by the admin shell, crate UIs and server-rendered HTML.
@@ -99,6 +106,8 @@ Shared by the admin shell, crate UIs and server-rendered HTML.
 | --- | --- |
 | [MiniJinja](https://github.com/mitsuhiko/minijinja) | HTML templates for websites, the admin shell and other Laravel views. |
 | [TypeScript](https://www.typescriptlang.org/) | Typed sources for packages under `packages/`. |
+| [Tailwind CSS](https://tailwindcss.com/) | Utility-first CSS for admin, shell and websites. |
+| [Motion](https://motion.dev/) | Animation for React in the admin and vanilla JavaScript on websites. |
 | [SSE](https://laravel.com/rust/docs/responses) | Server-sent events. Laravel returns `EventStream`; the browser listens with `EventSource`. |
 
 ### Frontend Admin
@@ -115,7 +124,6 @@ Shared by the admin shell, crate UIs and server-rendered HTML.
 | [TanStack Store](https://tanstack.com/store) | Reactive client-state management. |
 | [TanStack DB](https://tanstack.com/db) | Reactive data collections and synchronization. |
 | [Orval](https://orval.dev/) | TypeScript API clients and TanStack Query hooks from OpenAPI. |
-| [Tailwind CSS](https://tailwindcss.com/) | Utility-first CSS framework. |
 | [Base UI](https://base-ui.com/) | Accessible, unstyled UI primitives. |
 | [shadcn/ui](https://ui.shadcn.com/) | Customizable design system components. |
 | [Lucide](https://lucide.dev/) | Icon set used by shadcn/ui. |
@@ -124,6 +132,15 @@ Shared by the admin shell, crate UIs and server-rendered HTML.
 Missing components can be used from https://reui.io/ or https://diceui.com/.
 
 [https://studio-admin.arhamkhnz.com/ ](https://studio-admin.arhamkhnz.com/)(Base UI) and https://shadcn-admin.netlify.app/ (Radix UI, old implementation) can be used as reference for table bulk actions, command palette etc. 
+
+### Frontend Website
+
+| Technology | Purpose |
+| --- | --- |
+| [Unpoly](https://unpoly.com/) | Progressive enhancement for links, forms, fragments and overlays on cached MiniJinja pages. |
+| [React](https://react.dev/) | Heavy islands, loaded only on the island. |
+
+Islands stay optional and only where Unpoly is not enough.
 
 ### Frontend CMS
 
@@ -166,6 +183,7 @@ App names, domains and ports live in [`blueprints/README.md`](blueprints/README.
 | xtask | Cargo workspace | Generate, build, develop, validate, deploy |
 | Vite+ | pnpm | Frontend bundling and HMR |
 | TypeScript | pnpm | Type checking |
+| [@shadcn/lint](https://github.com/shadcn-ui/lint) | pnpm | Agent-first lint rules for Tailwind design systems |
 | MiniJinja | Cargo | HTML template rendering |
 | notify | Cargo | Native file watching in xtask |
 

@@ -33,13 +33,13 @@ No open gaps. Local generate, rebuild, build, package builds and crate builds ar
 
 - After a blueprint edit, run `just generate <app>`. `just build` creates a missing app. It does not refresh an existing app. `just dev` does not watch `blueprints/`.
 - There is no CI and no root license file.
-- The [README tech stack](README.md#tech-stack) is the target. Still unwired: utoipa, the Spatie crates, TanStack Form/Table/Virtual/Store/DB, Orval, Lucide, Recharts, Gutenberg and SSE. MiniJinja currently serves the admin shell HTML. Moox packages still call Vite, not `vp`.
+- The [README tech stack](README.md#tech-stack) is the target. Still unwired: utoipa, the Spatie crates, Laravel Search, Meilisearch, TanStack Form/Table/Virtual/Store/DB, Orval, Lucide, Recharts, Gutenberg, Unpoly, Motion, website React islands, SSE and `@shadcn/lint`. MiniJinja currently serves the admin shell HTML. Moox packages still call Vite, not `vp`.
 
 ## Priority 3 — product
 
 - Product crates `moox-core`, `moox-ai` and `moox-hub` do not exist.
 - Generated apps other than `moox-test` are Laravel Rust skeletons.
-- Automatic REST registration, MiniJinja website cache, prewarming, islands and SSE are missing.
+- Automatic REST registration, MiniJinja website cache, prewarming, Unpoly, Motion, React islands and SSE are missing.
 - Generated Laravel apps other than `moox-test` keep a skeleton Vite+ frontend, npm and `package-lock.json`. Crate UIs live in `packages/*` with pnpm. Moox packages call Vite directly; they do not use the `vp` CLI yet.
 - `just check`, `just test` and `just lint` cover the Cargo workspace and `packages/*`. They do not cover the generated app frontends.
 - [`packages/moox-test`](packages/moox-test/package.json) and [`packages/moox-webshell`](packages/moox-webshell/package.json) declare `build` and `typecheck`. The shell also declares `dev`. Neither package has `lint`, `test` or `format` scripts, so those gates skip them.
