@@ -9,9 +9,7 @@ pub async fn posts() -> laravel::Result<()> {
 
     for (index, post) in posts.iter().enumerate() {
         let count = (index % 3) + 1;
-        let selected: Vec<&Tag> = (0..count)
-            .map(|offset| &tags[(index + offset) % tags.len()])
-            .collect();
+        let selected: Vec<&Tag> = (0..count).map(|offset| &tags[(index + offset) % tags.len()]).collect();
         post.tags().attach(selected).await?;
     }
 

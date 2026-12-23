@@ -44,9 +44,11 @@ State of the code on 2026-12-23.
 
 ### Jobs
 
-The jobs run on the queue `packagist`. `just queue-worker datio-worker packagist`
-serves `packagist,default`. The scheduler (`just scheduler datio-worker`)
-dispatches the recurring jobs with `APP_ENV=production`.
+The jobs run on the queue `packagist`. Process supervision follows
+[`moox-jobs`](../moox-jobs/README.md) and [`moox-schedule`](../moox-schedule/README.md).
+`just queue-worker datio-worker` serves every platform queue, including `packagist`, and
+`just scheduler datio-worker` dispatches the recurring jobs with
+`APP_ENV=production`.
 
 | Job | Does | Trigger |
 |---|---|---|

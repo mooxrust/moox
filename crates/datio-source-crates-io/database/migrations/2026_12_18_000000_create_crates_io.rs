@@ -3,7 +3,8 @@ use laravel::db::Transaction;
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query(
         r#"
-        CREATE SCHEMA IF NOT EXISTS crates_io;
+        DROP SCHEMA IF EXISTS crates_io CASCADE;
+        CREATE SCHEMA crates_io;
 
         CREATE TABLE crates_io.categories (
             id integer PRIMARY KEY, category text NOT NULL, slug text NOT NULL,

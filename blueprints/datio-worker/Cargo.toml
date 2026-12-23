@@ -16,6 +16,7 @@ datio-source-npm = { path = "../../crates/datio-source-npm" }
 datio-source-packagist = { path = "../../crates/datio-source-packagist" }
 laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs"] }
 mimalloc = "0.1"
+moox-jobs = { path = "../../crates/moox-jobs" }
 moox-runtime = { path = "../../crates/moox-runtime" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

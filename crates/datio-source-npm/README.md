@@ -41,9 +41,10 @@ State of the code on 2026-12-23.
 
 ### Jobs
 
-All jobs run on the queue `npm`, served by exactly one worker
-(`just queue-worker datio-worker npm`). The scheduler
-(`just scheduler datio-worker`) dispatches the recurring jobs with
+All jobs run on the queue `npm`. Process supervision follows
+[`moox-jobs`](../moox-jobs/README.md) and [`moox-schedule`](../moox-schedule/README.md).
+`just queue-worker datio-worker` serves every platform queue, including `npm`, and
+`just scheduler datio-worker` dispatches the recurring jobs with
 `APP_ENV=production`.
 
 | Job | Does | Interval |

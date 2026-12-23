@@ -11,15 +11,13 @@ The generated `.env` starts on `datio_worker`. After cutover it points at the ex
 
 ## Processes
 
-Herd serves the dashboard. Queue workers and the scheduler run as independent processes:
+`datio-worker` is a Moox platform. Worker and scheduler contracts: [`moox-jobs`](../../crates/moox-jobs/README.md), [`moox-schedule`](../../crates/moox-schedule/README.md).
+
+Herd serves the dashboard. Local starts are:
 
 ```sh
-just queue-worker datio-worker default
-just queue-worker datio-worker packagist
-just queue-worker datio-worker crates-io
-just queue-worker datio-worker go
-just queue-worker datio-worker npm
+just queue-worker datio-worker
 just scheduler datio-worker
 ```
 
-Exactly one worker per queue. `APP_ENV=production` is set for those processes so the scheduler, not local ticks, dispatches the recurring jobs.
+`just queue-worker` starts one platform worker through `moox-jobs:work`. `APP_ENV=production` is set so the scheduler, not local ticks, dispatches the recurring jobs.

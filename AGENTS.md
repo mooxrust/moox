@@ -7,6 +7,8 @@ Read [`README.md`](README.md) first. Nested contracts:
 - [`crates/README.md`](crates/README.md)
 - [`packages/README.md`](packages/README.md)
 - [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md)
+- [`crates/moox-jobs/README.md`](crates/moox-jobs/README.md)
+- [`crates/moox-schedule/README.md`](crates/moox-schedule/README.md)
 - [`STATUS.md`](STATUS.md)
 
 ## Source of truth

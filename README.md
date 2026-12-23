@@ -9,6 +9,8 @@ This README is the operating entry for the repository. Nested contracts:
 - [`crates/README.md`](crates/README.md) — shared Rust and module metadata
 - [`packages/README.md`](packages/README.md) — frontend packages
 - [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md) — process, validation and readiness
+- [`crates/moox-jobs/README.md`](crates/moox-jobs/README.md) — queues, workers, jobs, status and control
+- [`crates/moox-schedule/README.md`](crates/moox-schedule/README.md) — scheduled tasks
 - [`STATUS.md`](STATUS.md) — current gaps
 - [`AGENTS.md`](AGENTS.md) — agent entry
 
@@ -26,6 +28,7 @@ Current gaps live in [`STATUS.md`](STATUS.md).
 | Moox PHP | Laravel PHP based framework |
 | Moox Rust | Laravel Rust based framework |
 | App | Generated, executable Rust application under `apps/` |
+| Platform | A Moox app in this repository. Names such as Datio or Alf still denote Moox platforms |
 | Blueprint | Tracked plan for one generated app under `blueprints/` |
 | Package | JavaScript / TypeScript package under `packages/` |
 | Crate | Rust crate under `crates/` |
@@ -45,6 +48,8 @@ Current gaps live in [`STATUS.md`](STATUS.md).
 Moox crates follow:
 
 > API First. Headless by Design. Fullstack by Default.
+
+Modularity is a core rule. A core crate such as Moox Jobs belongs to the platform and still runs on its own. Other crates may depend on it. It must stay usable without the rest of Moox.
 
 Public websites follow:
 
@@ -190,6 +195,15 @@ The packages exactly used will be defined later.
 | [three.js](https://threejs.org/) | 3D graphics. |
 | [UI SDK](https://ui-sdk.dev/) | Agent-operable UI components. |
 
+## Core Crates
+
+Core crates ship with every Moox platform and stay independently usable. Nested contracts live in the crate READMEs.
+
+| Crate | Purpose |
+| --- | --- |
+| [`moox-runtime`](crates/moox-runtime/README.md) | Process entry, `--moox-validate`, readiness and `APP_BASE_PATH` |
+| [`moox-jobs`](crates/moox-jobs/README.md) | Queues, workers, jobs, status and control. Database and Redis are implemented. The standalone overview is at `/jobs`. SQS and Cloud are not yet |
+| [`moox-schedule`](crates/moox-schedule/README.md) | Scheduled tasks from the UI and from the database |
 
 ## Repository
 
@@ -220,7 +234,7 @@ App names, domains and ports live in [`blueprints/README.md`](blueprints/README.
 
 | Tool | Managed by | Purpose |
 | --- | --- | --- |
-| xtask | Cargo workspace | Generate, build, develop, validate, deploy |
+| xtask | Cargo workspace, monorepo only | Generate, build, develop, validate, deploy. Not part of a Moox installation |
 | Vite+ | pnpm | Frontend bundling and HMR |
 | TypeScript | pnpm | Type checking |
 | [@shadcn/lint](https://github.com/shadcn-ui/lint) | pnpm | Agent-first lint rules for Tailwind design systems |
@@ -318,8 +332,8 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | `just format` | Format Rust and package sources |
 | `just verify` | check, test and lint |
 | `just migrate [app]` | Run migrations in one generated app |
-| `just queue-worker [app] [name]` | Run one Datio Worker queue process (`default`, `packagist`, `crates-io`, `go`, `npm`) |
-| `just scheduler [app]` | Run the Datio Worker scheduler |
+| `just queue-worker [app]` | Local start of one platform queue worker through `moox-jobs:work`. The operating contract is [`moox-jobs`](crates/moox-jobs/README.md) |
+| `just scheduler [app]` | Current local start of the Datio Worker scheduler. The operating contract is [`moox-schedule`](crates/moox-schedule/README.md) |
 | `just update` | Update Cargo and pnpm dependencies |
 | `just clean` | Remove build artifacts |
 | `just clean-cache` | Remove website HTML caches |
@@ -357,7 +371,7 @@ Cargo metadata is the workspace feature graph, not the exact per-invocation comp
 
 `moox-test` registers its provider in the blueprint `app.rs` and serves the [`moox-webshell`](packages/moox-webshell/package.json) host with the [`moox-test`](packages/moox-test/package.json) admin package.
 
-`datio-worker` registers the four source providers and [`datio-core`](crates/datio-core/README.md). Queue workers and the scheduler run with `just queue-worker` and `just scheduler`. Details: [`blueprints/datio-worker/README.md`](blueprints/datio-worker/README.md).
+`datio-worker` registers the four source providers and [`datio-core`](crates/datio-core/README.md). Worker and scheduler contracts: [`moox-jobs`](crates/moox-jobs/README.md), [`moox-schedule`](crates/moox-schedule/README.md). App identity: [`blueprints/datio-worker/README.md`](blueprints/datio-worker/README.md).
 
 ## Dev and run
 
@@ -446,7 +460,7 @@ Live readiness is a separate gate. xtask waits up to 45 seconds for a marker tha
 
 ### Deploy
 
-Self-deployment uses launchd on macOS and systemd user services on Linux. Windows self-deployment is not supported. The app folder, Cargo package and binary name must match. Services run as the repository owner.
+Self-deployment uses launchd on macOS and systemd user services on Linux. Windows self-deployment is not supported. The app folder, Cargo package and binary name must match. Services run as the repository owner. This deploy path is monorepo `xtask`. An installed platform keeps its queue worker and scheduler alive without `xtask`; see [`moox-jobs`](crates/moox-jobs/README.md) and [`moox-schedule`](crates/moox-schedule/README.md).
 
 On macOS, run from a logged-in GUI session. xtask writes `.xtask/launchd/com.moox.app.<app>.plist` and a one-shot deploy agent. Inspect with:
 

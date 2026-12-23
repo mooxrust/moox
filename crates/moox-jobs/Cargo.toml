@@ -1,0 +1,17 @@
+[package]
+name = "moox-jobs"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[package.metadata.moox]
+rest = true
+admin = "moox-jobs"
+
+[dependencies]
+laravel-rust = { version = "0.5", default-features = false, features = ["database", "redis"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+laravel-rust = { version = "0.5", default-features = false, features = ["database", "database-postgres", "redis"] }

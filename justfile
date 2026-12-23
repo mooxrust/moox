@@ -58,7 +58,8 @@ check:
 
 # Run Rust and JavaScript tests.
 test:
-    cargo test --workspace
+    cargo test --workspace --exclude datio-worker
+    cd apps/datio-worker && DATABASE_URL=postgres://postgres@127.0.0.1/datio_worker cargo test -p datio-worker
     pnpm -r --if-present run test
 
 # Check formatting and linting.
@@ -79,32 +80,18 @@ verify: check test lint
 migrate app="moox":
     cd "apps/{{app}}" && cargo run -p "{{app}}" -- migrate
 
-# Run one Datio Worker queue process against the generated app.
-[positional-arguments]
-queue-worker app="datio-worker" name="default":
+# Run the platform queue worker against the generated app.
+queue-worker app="datio-worker":
     #!/bin/sh
     set -eu
-    app="$1"
-    name="$2"
+    app="{{app}}"
     case "$app" in
         ''|*[!a-z0-9-]*) echo "Invalid app name: $app" >&2; exit 1 ;;
     esac
-    case "$name" in
-        default) queues="" ;;
-        packagist) queues="packagist,default" ;;
-        crates-io) queues="crates-io" ;;
-        go) queues="go" ;;
-        npm) queues="npm" ;;
-        *) echo "Unknown queue worker: $name" >&2; exit 1 ;;
-    esac
     [ -f "apps/$app/Cargo.toml" ] || { echo "Generate $app first." >&2; exit 1; }
     url=$(awk -F= '/^DATABASE_URL=/ { print $2; exit }' "apps/$app/.env")
-    echo "Starting $app queue worker $name against $url"
-    if [ -n "$queues" ]; then
-        (cd "apps/$app" && APP_ENV=production cargo run --release -- queue:work --queue="$queues")
-    else
-        (cd "apps/$app" && APP_ENV=production cargo run --release -- queue:work)
-    fi
+    echo "Starting $app queue worker against $url"
+    (cd "apps/$app" && APP_ENV=production cargo run --release -- moox-jobs:work)
 
 # Run the Datio Worker scheduler against the generated app.
 scheduler app="datio-worker":

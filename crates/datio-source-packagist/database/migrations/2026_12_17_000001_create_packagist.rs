@@ -2,7 +2,8 @@ use laravel::db::Transaction;
 
 pub async fn migrate(tx:&mut Transaction<'_>)->laravel::Result<()>{
  tx.query(r#"
-CREATE SCHEMA IF NOT EXISTS packagist;
+DROP SCHEMA IF EXISTS packagist CASCADE;
+CREATE SCHEMA packagist;
 SET LOCAL search_path TO packagist,public;
 CREATE TABLE packages (
  id bigserial PRIMARY KEY, name text NOT NULL UNIQUE, vendor text NOT NULL, package_name text NOT NULL,

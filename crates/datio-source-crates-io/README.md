@@ -43,10 +43,11 @@ State of the code on 2026-12-23.
 
 ### Jobs
 
-All jobs run on the queue `crates-io`, served by exactly one worker
-(`just queue-worker datio-worker crates-io`). With `APP_ENV=local` the queue
-worker dispatches the recurring jobs every 30 seconds; in other environments
-the scheduler does.
+All jobs run on the queue `crates-io`. Process supervision follows
+[`moox-jobs`](../moox-jobs/README.md) and [`moox-schedule`](../moox-schedule/README.md).
+`just queue-worker datio-worker` serves every platform queue, including `crates-io`. With
+`APP_ENV=local` the queue worker dispatches the recurring jobs every 30
+seconds; in other environments the scheduler does.
 
 | Job | Does | Interval | API |
 |---|---|---|---|

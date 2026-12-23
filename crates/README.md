@@ -19,3 +19,5 @@ Unknown or missing keys are disabled. `rest` is a boolean. `admin`, `website` an
 [`datio-core`](datio-core/README.md) uses `admin = "datio-worker"` and `shell = "datio-webshell"`. The source crates [`datio-source-packagist`](datio-source-packagist/README.md), [`datio-source-crates-io`](datio-source-crates-io/README.md), [`datio-source-go`](datio-source-go/README.md) and [`datio-source-npm`](datio-source-npm/README.md) keep schema and jobs. [`datio-sync`](datio-sync/README.md) derives source modes from data.
 
 [`moox-runtime`](moox-runtime/README.md) is the shared process entry for generated Laravel apps. It is not a UI module.
+
+[`moox-jobs`](moox-jobs/README.md) is the core queue crate. It uses `admin = "moox-jobs"` and serves the standalone UI at `/jobs`. [`moox-schedule`](moox-schedule/README.md) is a stub. Their contracts live in those READMEs.
