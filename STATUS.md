@@ -33,6 +33,7 @@ No open gaps. Local generate, rebuild, build, package builds and crate builds ar
 
 - After a blueprint edit, run `just generate <app>`. `just build` creates a missing app. It does not refresh an existing app. `just dev` does not watch `blueprints/`.
 - There is no CI and no root license file.
+- The [README tech stack](README.md#tech-stack) is the target. Still unwired: utoipa, the Spatie crates, TanStack Form/Table/Virtual/Store/DB, Orval, Lucide, Recharts, Gutenberg and SSE. MiniJinja currently serves the admin shell HTML. Moox packages still call Vite, not `vp`.
 
 ## Priority 3 — product
 

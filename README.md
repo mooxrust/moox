@@ -70,7 +70,7 @@ Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the
 
 | Technology | Purpose |
 | --- | --- |
-| [Spatie Laravel Permission (Rust)](https://spatie.be/blog/weve-brought-our-packages-to-rust) | Role-based access control (RBAC) with team and tenant scoping. |
+| [Spatie Laravel Permission (Rust)](https://spatie.be/docs/laravel-permission-rust) | Role-based access control (RBAC) with team and tenant scoping. |
 
 ### Core Localization
 
@@ -82,14 +82,24 @@ Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the
 
 | Technology | Purpose |
 | --- | --- |
-| [Spatie Laravel Media Library (Rust)](https://spatie.be/blog/weve-brought-our-packages-to-rust) | Media and asset management with local and S3-compatible storage. |
-| [Spatie Image (Rust)](https://spatie.be/blog/weve-brought-our-packages-to-rust) | Native image processing and transformations in Rust. |
+| [Spatie Laravel Media Library (Rust)](https://spatie.be/docs/laravel-medialibrary-rust) | Media and asset management with local and S3-compatible storage. |
+| [Spatie Image (Rust)](https://spatie.be/docs/image-rust) | Native image processing and transformations in Rust. |
 
 ### Core Auditing
 
 | Technology | Purpose |
 | --- | --- |
-| [Spatie Laravel Activitylog (Rust)](https://spatie.be/blog/weve-brought-our-packages-to-rust) | Activity logging, model change tracking, and audit trails. |
+| [Spatie Laravel Activitylog (Rust)](https://spatie.be/docs/laravel-activitylog-rust) | Activity logging, model change tracking, and audit trails. |
+
+### Frontend
+
+Shared by the admin shell, crate UIs and server-rendered HTML.
+
+| Technology | Purpose |
+| --- | --- |
+| [MiniJinja](https://github.com/mitsuhiko/minijinja) | HTML templates for websites, the admin shell and other Laravel views. |
+| [TypeScript](https://www.typescriptlang.org/) | Typed sources for packages under `packages/`. |
+| [SSE](https://laravel.com/rust/docs/responses) | Server-sent events. Laravel returns `EventStream`; the browser listens with `EventSource`. |
 
 ### Frontend Admin
 
@@ -99,6 +109,7 @@ Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the
 | [TanStack Router](https://tanstack.com/router) | Type-safe client routing for the admin SPA. |
 | [Vite+](https://viteplus.dev/) | Admin and shell toolchain. Dev server, bundling and HMR run on Vite. |
 | [TanStack Query](https://tanstack.com/query) | Server-state management, caching, and mutations. |
+| [TanStack Form](https://tanstack.com/form) | Type-safe form state, validation, and submission. |
 | [TanStack Table](https://tanstack.com/table) | Headless data tables and grids. |
 | [TanStack Virtual](https://tanstack.com/virtual) | High-performance list and table virtualization. |
 | [TanStack Store](https://tanstack.com/store) | Reactive client-state management. |
@@ -107,6 +118,7 @@ Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the
 | [Tailwind CSS](https://tailwindcss.com/) | Utility-first CSS framework. |
 | [Base UI](https://base-ui.com/) | Accessible, unstyled UI primitives. |
 | [shadcn/ui](https://ui.shadcn.com/) | Customizable design system components. |
+| [Lucide](https://lucide.dev/) | Icon set used by shadcn/ui. |
 | [Recharts](https://recharts.org/) | Declarative charts and data visualization. |
 
 Missing components can be used from https://reui.io/ or https://diceui.com/.
@@ -154,7 +166,7 @@ App names, domains and ports live in [`blueprints/README.md`](blueprints/README.
 | xtask | Cargo workspace | Generate, build, develop, validate, deploy |
 | Vite+ | pnpm | Frontend bundling and HMR |
 | TypeScript | pnpm | Type checking |
-| MiniJinja | Cargo | Website template rendering |
+| MiniJinja | Cargo | HTML template rendering |
 | notify | Cargo | Native file watching in xtask |
 
 Install these globally:
