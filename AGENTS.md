@@ -7,6 +7,7 @@ Read [`README.md`](README.md) first. Nested contracts:
 - [`crates/README.md`](crates/README.md)
 - [`packages/README.md`](packages/README.md)
 - [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md)
+- [`STATUS.md`](STATUS.md)
 
 ## Source of truth
 
@@ -38,14 +39,13 @@ Use `just` from the repository root. The command index and target rules are in t
 
 When working inside a generated Laravel app, follow that app's `AGENTS.md` and the version-matched Laravel Rust docs. Change the blueprint if the generated file would be overwritten.
 
-## Current gaps
+## Status
 
-See [Status](README.md#status) in the root README.
-
-`just build` creates a missing app. It does not refresh an existing app after a blueprint edit. Run `just generate` for that.
+[`STATUS.md`](STATUS.md) is the tracked gap list. It exists beside the documentation and must be kept in shape the same way: read it before planning work, and update it in the same change that closes or opens a gap. Do not leave gaps only in chat, a canvas or a local note.
 
 ## Do not
 
 - Commit generated apps, `herd.yml`, `Cargo.lock`, `.env`, `live/`, `data/` or build output
 - Edit `apps/<app>/src` as the lasting fix
 - Document a second architecture beside `README.md`
+- Leave [`STATUS.md`](STATUS.md) stale

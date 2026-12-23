@@ -9,6 +9,7 @@ This README is the operating entry for the repository. Nested contracts:
 - [`crates/README.md`](crates/README.md) — shared Rust and module metadata
 - [`packages/README.md`](packages/README.md) — frontend packages
 - [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md) — process, validation and readiness
+- [`STATUS.md`](STATUS.md) — current gaps
 - [`AGENTS.md`](AGENTS.md) — agent entry
 
 ## Nomenclature
@@ -33,11 +34,7 @@ This README is the operating entry for the repository. Nested contracts:
 | Block | Editor block with a website representation |
 | Theme | Website templates, styles and assets |
 
-## Status
-
-The repository already contains the monorepo tooling, generated-app workflow, runtime contract and a first fullstack slice. `xtask` generates apps, builds candidates, validates and deploys. [`moox-test`](crates/moox-test/README.md) is the throwaway fullstack run.
-
-Still ahead: product crates `moox-core`, `moox-ai` and `moox-hub`, a Vite composition host, MiniJinja website cache and prewarming, SSE, and the Moox AI harness. Generated apps other than `moox-test` remain Laravel Rust skeletons until those crates exist.
+Current gaps live in [`STATUS.md`](STATUS.md).
 
 ## Conventions
 
@@ -58,6 +55,7 @@ mooxrust/
 ├── AGENTS.md
 ├── CLAUDE.md
 ├── README.md
+├── STATUS.md
 ├── Cargo.toml
 ├── justfile
 ├── package.json
@@ -209,9 +207,9 @@ xtask writes `modules.json` into the build output and sets:
 
 xtask stages `public/`, `resources/`, `lang/`, `database/` and `storage/` into the candidate. Generated apps read runtime files from `APP_BASE_PATH`; see [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md).
 
-Cargo metadata is the workspace feature graph, not the exact per-invocation compile graph. Optional features unified through another workspace member can select extra modules. Per-app feature or platform-specific composition is not implemented. The current contract is the local-path monorepo.
+Cargo metadata is the workspace feature graph, not the exact per-invocation compile graph. Optional features unified through another workspace member can select extra modules. The current contract is the local-path monorepo. Remaining composition gaps are listed in [`STATUS.md`](STATUS.md).
 
-A Vite composition host, automatic REST registration and a shared website template engine are not implemented yet. `moox-test` registers its provider in the blueprint `app.rs` and serves its own package.
+`moox-test` registers its provider in the blueprint `app.rs` and serves its own package.
 
 ## Dev and run
 
