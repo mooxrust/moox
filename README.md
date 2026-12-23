@@ -12,6 +12,10 @@ This README is the operating entry for the repository. Nested contracts:
 - [`STATUS.md`](STATUS.md) — current gaps
 - [`AGENTS.md`](AGENTS.md) — agent entry
 
+## Project Status
+
+Current gaps live in [`STATUS.md`](STATUS.md).
+
 ## Nomenclature
 
 | Term | Description |
@@ -33,8 +37,6 @@ This README is the operating entry for the repository. Nested contracts:
 | Resource | Migration, model, table, form and blocks |
 | Block | Editor block with a website representation |
 | Theme | Website templates, styles and assets |
-
-Current gaps live in [`STATUS.md`](STATUS.md).
 
 ## Conventions
 
