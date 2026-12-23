@@ -30,4 +30,4 @@ shell = "moox-webshell"
 
 Each named package needs `package.json` and a `build` script that writes `dist/`. A package may also declare a `dev` script for Vite.
 
-No packages are installed yet.
+`moox-test` is the first package for the fullstack test run.

@@ -28,3 +28,4 @@ Herd domain, Vite host and `herd.yml` are derived from the blueprint folder name
 | datio-web | `datio.test` | 8104 |
 | datio-worker | `worker.datio.test` | 8105 |
 | alf-mx | `alf-mx.test` | 8106 |
+| moox-test | `moox-test.test` | 8107 |

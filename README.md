@@ -13,7 +13,7 @@ just tools
 just setup
 ```
 
-`just setup` generates `Cargo.lock`, creates missing apps with the current Laravel Rust skeleton, and applies each blueprint. `Cargo.lock` stays local and gitignored. Recreate generated apps with `just rebuild` or `just rebuild <app>`, for example `just rebuild moox`.
+`just setup` generates `Cargo.lock`, creates missing apps with the current Laravel Rust skeleton, applies each blueprint and runs `pnpm install`. `Cargo.lock` stays local and gitignored. Recreate generated apps with `just rebuild` or `just rebuild <app>`, for example `just rebuild moox`. pnpm is required; on macOS install it with `brew install pnpm`.
 
 ## Build and development
 

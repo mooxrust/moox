@@ -15,13 +15,13 @@ tools:
     node --version
     laravel --version
     just --version
-    @command -v pnpm >/dev/null && pnpm --version || echo "pnpm: not installed"
+    pnpm --version
 
 # Generate apps from blueprints and install workspace dependencies.
 setup: tools
     cargo generate-lockfile
     cargo run -p xtask -- generate all
-    @command -v pnpm >/dev/null && pnpm install || true
+    pnpm install
 
 # Generate missing apps from blueprints.
 generate target="all":

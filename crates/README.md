@@ -12,6 +12,8 @@ website = "moox-core-website"
 shell = "moox-webshell"
 ```
 
+`moox-test` currently uses `admin = "moox-test"`.
+
 The generated directories `admin/dist`, `website/dist` and `shell/dist` are gitignored.
 
-No crates are installed yet.
+`moox-test` is the first crate for the fullstack test run.
