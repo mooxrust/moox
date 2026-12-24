@@ -27,8 +27,8 @@ None.
 | --- | --- | --- | --- |
 | [Complete the crates.io download history back to 2014](work/issues/datio/source-crates-io_download-history_vq965.md) | task | `datio/datio-source-crates-io` | no |
 | [Verify the crates.io recovery after an index squash in live operation](work/issues/datio/source-crates-io_squash-recovery_tuay3.md) | task | `datio/datio-source-crates-io` | no |
+| [Decide how much of the Go manifest history Datio keeps](work/issues/datio/source-go_manifest-history-scope_nbz3a.md) | task | `datio/datio-source-go` | no |
 | [Store the npm download history back to 2015](work/issues/datio/source-npm_download-history_w9ico.md) | feature | `datio/datio-source-npm` | no |
-| [Check the four sources against their READMEs in live operation](work/issues/datio/source_live-check_oal06.md) | task | `datio/datio-source-*` | no |
 | [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |
 | [Port Moox Connect and Transform to Rust](work/issues/inbox/connect-transform_l6ddy.md) | feature |  | no |
 | [Decide whether Moox AI becomes a component](work/issues/inbox/moox-ai_m6y7g.md) | task |  | no |

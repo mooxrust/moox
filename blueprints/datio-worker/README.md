@@ -23,3 +23,46 @@ just scheduler datio-worker
 The worker serves the queues `datio-status,default,packagist,crates-io,go,npm` with concurrency 4. Status collection is first in the list, so bulk queues do not starve it.
 
 `just queue-worker` starts one platform worker through `moox-jobs:work`. `just scheduler` starts `schedule:work`. Both set `APP_ENV=production` so the scheduler, not local ticks, dispatches the recurring jobs. Live Datio keeps those processes alive as the launchd agents `com.moox.jobs.datio-worker` and `com.moox.schedule.datio-worker`.
+
+## Pace
+
+**None of the registries publishes a rate limit that would explain the import
+pace. The cap is this installation: the machine runs on a 30 Mbit/s DSL line
+that the household shares. A replacement is planned, and the pace is meant to
+go up with it.** Everything below is an environment variable, so that is an
+`.env` change and a restart, not a rebuild.
+
+| Variable | Default | Caps |
+|---|---|---|
+| `MOOX_JOBS_CONCURRENCY` | `8` | Jobs the one worker runs at a time, across all six queues |
+| `NPM_CONCURRENCY` | `20` | npm requests in flight |
+| `NPM_PACKUMENTS_PER_JOB` | `800` | Packuments per `FetchPackages` run |
+| `GO_CONCURRENCY` | `24` | Go proxy requests in flight |
+| `GO_MODULES_PER_JOB` | `1200` | Modules per `FetchModuleDetails` run |
+| `GO_VERSIONS_PER_JOB` | `480` | Versions per `FetchManifests` run |
+
+Raising `MOOX_JOBS_CONCURRENCY` means regenerating the launchd unit
+(`moox-jobs:supervise`) and restarting it, because the unit carries the value.
+Restarting the worker costs every running job one try, so a deploy during a
+long job such as crates.io's 17-minute `RefreshDownloadArchive` can push it
+past its three tries.
+
+Measured on 2026-12-24, after the caps above were set:
+
+| | Per request | Rate | Line share | Remaining work |
+|---|---|---|---|---|
+| npm packuments | 9.4 KB gzipped | 800/min | ~125 KB/s | 4.6 M, about 4 days |
+| Go `.mod` + `.info` | 305 bytes | 577 versions/min | ~3 KB/s | 67.5 M, about 80 days |
+| Go module details | — | 1,200/min | — | 2.9 M, about 2 days |
+
+Together under 4 % of the line, with the worker under a third utilised. So the
+next ceiling is not the connection: for npm it is the write volume (a package
+carries 67 versions on average), for Go the sheer request count (two per
+version, 136 million for the full history), and for both the worker slots —
+raising a per-job batch past what fits in its minute gains nothing.
+
+Packagist and crates.io are not in the table: Packagist runs against a
+published API limit and crates.io against a published one request per second,
+so their pace is theirs, not ours. How each source spends its share is with the
+source: [npm](../../crates/datio-source-npm/README.md#pace),
+[Go](../../crates/datio-source-go/README.md#pace).

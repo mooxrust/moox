@@ -23,6 +23,14 @@ pub struct Settings {
         default = "Datio Worker/1.0 (https://datio.one; mailto:worker@datio.one)"
     )]
     pub agent: String,
+    /// Requests kept in flight. npm publishes no limit; the ceiling is the
+    /// machine and its line.
+    #[env("NPM_CONCURRENCY", default = 20)]
+    pub concurrency: u32,
+    /// Packuments per `FetchPackages` run, one minute apart. A packument
+    /// averages about 9.4 KB gzipped, so 800 a minute is roughly 125 KB/s.
+    #[env("NPM_PACKUMENTS_PER_JOB", default = 800)]
+    pub packuments_per_job: u32,
 }
 
 impl ServiceProvider for NpmProvider {

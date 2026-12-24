@@ -47,7 +47,15 @@ pub fn package(name: &str) -> Result<(&str, &str)> {
         .ok_or_else(|| Error::msg("Invalid Composer package"))
 }
 pub fn expand(body: &Value, name: &str) -> Result<Vec<Value>> {
-    let rows = body["packages"][name]
+    let packages = body["packages"]
+        .as_object()
+        .ok_or_else(|| Error::msg("Missing metadata"))?;
+    // Packagist omits the entry for a package it no longer lists. That means no
+    // versions, the same as the empty array it sends in other cases.
+    let Some(rows) = packages.get(name) else {
+        return Ok(Vec::new());
+    };
+    let rows = rows
         .as_array()
         .ok_or_else(|| Error::msg("Missing metadata"))?;
     let mut previous = serde_json::Map::new();

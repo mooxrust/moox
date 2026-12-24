@@ -11,6 +11,8 @@ use tokio::sync::Semaphore;
 
 pub(crate) const PAGE_SIZE: usize = 1_000;
 const MAX_PACKUMENT_BYTES: usize = 128 * 1024 * 1024;
+/// npm's download period for the last completed day.
+const PREVIOUS_DAY: &str = "last-day";
 
 #[derive(Deserialize)]
 pub(crate) struct ChangePage {
@@ -48,6 +50,15 @@ impl Packument {
     }
 }
 
+/// What npm answered. The three cases are decided once, here, instead of
+/// leaving each caller to read status codes: statistics, none for this request,
+/// or a rate limit that means "come back later".
+pub(crate) enum Reply<T> {
+    Data(T),
+    Missing,
+    Limited,
+}
+
 #[derive(Clone, Deserialize)]
 pub(crate) struct Downloads {
     pub(crate) downloads: i64,
@@ -65,7 +76,9 @@ pub(crate) struct Registry {
 
 impl Registry {
     pub(crate) fn new() -> Self {
-        let agent = laravel::config().section::<crate::Settings>().agent.clone();
+        let config = laravel::config();
+        let settings = config.section::<crate::Settings>();
+        let agent = settings.agent.clone();
         Self {
             client: client::Client::new()
                 .configure_transport(|transport| {
@@ -75,7 +88,7 @@ impl Registry {
                 })
                 .user_agent(&agent)
                 .timeout(15.seconds()),
-            slots: Semaphore::new(8),
+            slots: Semaphore::new(settings.concurrency.max(1) as usize),
         }
     }
 
@@ -125,69 +138,57 @@ impl Registry {
             .map_err(|error| Error::msg(format!("Invalid npm metadata for {name}: {error}")))
     }
 
-    pub(crate) async fn downloads(&mut self, name: &str) -> Result<Option<Downloads>> {
-        let _permit = self.slot().await?;
-        let response = self
-            .client
-            .get(format!(
-                "https://api.npmjs.org/downloads/point/last-week/{}",
-                encoded_name(name)
-            ))
-            .await?;
-        if matches!(response.status().as_u16(), 404 | 410) {
-            return Ok(None);
-        }
-        let mut response = response;
+    /// Asks for `last-day`, which npm fills with the previous day once it has
+    /// rolled over UTC midnight. 429 and server errors are retried a few times;
+    /// 404 and 410 mean npm has no statistics for the requested packages.
+    /// Failing on those would abort the whole batch and leave every package in
+    /// it unchecked, so the same batch would be retried forever.
+    async fn point(&self, packages: &str) -> Result<Reply<client::Response>> {
+        let url = format!("https://api.npmjs.org/downloads/point/{PREVIOUS_DAY}/{packages}");
+        let mut response = self.client.get(url.as_str()).await?;
         for _ in 0..4 {
             if response.status().as_u16() != 429 && !response.status().is_server_error() {
                 break;
             }
             tokio::time::sleep(Duration::from_secs(2)).await;
-            response = self
-                .client
-                .get(format!(
-                    "https://api.npmjs.org/downloads/point/last-week/{}",
-                    encoded_name(name)
-                ))
-                .await?;
-            if matches!(response.status().as_u16(), 404 | 410) {
-                return Ok(None);
-            }
+            response = self.client.get(url.as_str()).await?;
         }
-        Ok(Some(response.ensure_successful()?.json()?))
+        if matches!(response.status().as_u16(), 404 | 410) {
+            return Ok(Reply::Missing);
+        }
+        if response.status().as_u16() == 429 {
+            return Ok(Reply::Limited);
+        }
+        Ok(Reply::Data(response))
+    }
+
+    pub(crate) async fn downloads(&mut self, name: &str) -> Result<Reply<Downloads>> {
+        let _permit = self.slot().await?;
+        let response = match self.point(&encoded_name(name)).await? {
+            Reply::Data(response) => response,
+            Reply::Missing => return Ok(Reply::Missing),
+            Reply::Limited => return Ok(Reply::Limited),
+        };
+        Ok(Reply::Data(response.ensure_successful()?.json()?))
     }
 
     pub(crate) async fn downloads_bulk(
         &mut self,
         names: &[&str],
-    ) -> Result<HashMap<String, Downloads>> {
+    ) -> Result<Reply<HashMap<String, Downloads>>> {
         let _permit = self.slot().await?;
-        let joined = names.join(",");
-        let mut response = self
-            .client
-            .get(format!(
-                "https://api.npmjs.org/downloads/point/last-week/{joined}"
-            ))
-            .await?;
-        for _ in 0..4 {
-            if response.status().as_u16() != 429 && !response.status().is_server_error() {
-                break;
-            }
-            tokio::time::sleep(Duration::from_secs(2)).await;
-            response = self
-                .client
-                .get(format!(
-                    "https://api.npmjs.org/downloads/point/last-week/{joined}"
-                ))
-                .await?;
-        }
+        let response = match self.point(&names.join(",")).await? {
+            Reply::Data(response) => response,
+            Reply::Missing => return Ok(Reply::Missing),
+            Reply::Limited => return Ok(Reply::Limited),
+        };
         let value: Value = response.ensure_successful()?.json()?;
         let mut downloads = HashMap::new();
         if names.len() == 1 {
             let row: Downloads = serde_json::from_value(value)
                 .map_err(|error| Error::msg(format!("Invalid npm download statistics: {error}")))?;
             downloads.insert(row.package.clone(), row);
-            return Ok(downloads);
+            return Ok(Reply::Data(downloads));
         }
         let object = value
             .as_object()
@@ -203,7 +204,7 @@ impl Registry {
                 })?,
             );
         }
-        Ok(downloads)
+        Ok(Reply::Data(downloads))
     }
 
     pub(crate) async fn advisories(&mut self) -> Result<Vec<u8>> {
@@ -243,4 +244,17 @@ pub(crate) fn valid_name(name: &str) -> bool {
 
 fn encoded_name(name: &str) -> String {
     name.replace('@', "%40").replace('/', "%2F")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Packument;
+
+    #[test]
+    fn unpublished_packument_without_versions_parses() {
+        let raw = br##"{"_id":"discord-information","_rev":"2-f324c55fda65f4a0f77400f2eac013f8","name":"discord-information","time":{"created":"2022-06-03T19:52:25.796Z","1.0.0":"2022-06-03T19:52:26.117Z","modified":"2022-06-05T15:03:54.571Z","unpublished":{"time":"2022-06-03T21:58:02.701Z","versions":["1.0.0"]}},"maintainers":[{"email":"a@b.c","name":"skyler-ab"}]}"##;
+        let packument: Packument = serde_json::from_slice(raw).expect("must parse");
+        assert!(packument.versions.is_empty());
+        assert!(packument.unpublished());
+    }
 }

@@ -574,3 +574,31 @@ async fn initializing_starts_with_the_index_and_keeps_the_feed_available(
     queue.assert_pushed_times::<FetchPackage>(1);
     Ok(())
 }
+
+#[test]
+fn metadata_without_the_package_entry_yields_no_versions() {
+    let listed = serde_json::json!({"packages": {"other/thing": []}});
+    assert!(expand(&listed, "psr/log").unwrap().is_empty());
+    let malformed = serde_json::json!({"no-packages-key": 1});
+    assert!(expand(&malformed, "psr/log").is_err());
+}
+
+#[laravel::test(app=create)]
+async fn a_package_packagist_stopped_serving_is_marked_deleted_instead_of_failing(
+    app: Application,
+) -> laravel::Result<()> {
+    populate(&app).await?;
+    let _http = client::fake().with("*/p2/psr/log.json", client::response().status(404));
+    app.job(FetchPackageMetadata {
+        name: "psr/log".into(),
+        minimum: None,
+    })
+    .await
+    .assert_succeeded();
+    let deleted =
+        db::query!("select deleted_at is not null from packagist.packages where name='psr/log'")
+            .scalar::<bool>()
+            .await?;
+    assert_eq!(deleted, Some(true));
+    Ok(())
+}
