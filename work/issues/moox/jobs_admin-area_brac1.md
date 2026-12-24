@@ -24,5 +24,5 @@ The draft plan describes the target and what changes in Jobs. This issue starts 
 
 ## Done when
 
-- Jobs appears in the shared admin of a platform.
-- Jobs still runs on its own.
+- Jobs appears in the shared admin of a platform at `/admin/jobs`.
+- Jobs still runs on its own, without requiring the composed platform or a separate shell application.
