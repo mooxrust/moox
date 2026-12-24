@@ -13,6 +13,9 @@ crates/*/admin/dist/
 crates/*/website/dist/
 crates/*/shell/dist/
 
+# Amp orbs
+.amp/portals/*
+
 # moox
 /.xtask/
 /apps/**

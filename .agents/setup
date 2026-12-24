@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Prepares an Amp orb for this repository: system packages, Rust, the Laravel CLI,
+# PostgreSQL, Redis, pnpm dependencies, generated apps and a warm Cargo build.
+# Idempotent; a warm run skips everything already in place.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+step() {
+  local name=$1 start=$SECONDS
+  shift
+  echo "==> $name"
+  "$@"
+  echo "<== $name ($((SECONDS - start))s)"
+}
+
+export PATH="$HOME/.cargo/bin:$HOME/.laravel/bin:$PATH"
+
+system_packages() {
+  local missing=()
+  for package in just pkg-config postgresql redis-server; do
+    dpkg -s "$package" >/dev/null 2>&1 || missing+=("$package")
+  done
+  [ ${#missing[@]} -eq 0 ] && return
+  sudo apt-get update -qq
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}"
+}
+
+postgres_config() {
+  local version
+  version=$(ls /etc/postgresql)
+  # Trust local connections: the blueprints and tests connect as postgres without a password.
+  sudo tee "/etc/postgresql/$version/main/pg_hba.conf" >/dev/null <<'EOF'
+local all all trust
+host all all 127.0.0.1/32 trust
+host all all ::1/128 trust
+EOF
+  # Speed over durability; orbs are disposable.
+  sudo tee "/etc/postgresql/$version/main/conf.d/orb.conf" >/dev/null <<'EOF'
+fsync = off
+synchronous_commit = off
+full_page_writes = off
+EOF
+  if pg_lsclusters --no-header | grep -q online; then
+    sudo pg_ctlcluster "$version" main reload
+  fi
+}
+
+rust_toolchain() {
+  if ! command -v rustup >/dev/null; then
+    curl --proto '=https' --tlsv1.2 -sSf --compressed https://sh.rustup.rs |
+      sh -s -- -y --profile minimal --default-toolchain none
+  fi
+  # Installs the channel and components pinned in rust-toolchain.toml once.
+  rustup toolchain list | grep -q '^stable' || rustup toolchain install
+}
+
+laravel_cli() {
+  if [ ! -x "$HOME/.laravel/bin/laravel" ]; then
+    curl -fsSL --compressed https://laravel.com/install.sh | LARAVEL_CLI_NO_MODIFY_PATH=1 sh
+  fi
+  local line='export PATH="$HOME/.laravel/bin:$PATH"' profile
+  for profile in "$HOME/.profile" "$HOME/.bash_profile" "$HOME/.bashrc"; do
+    grep -Fqx "$line" "$profile" 2>/dev/null || echo "$line" >>"$profile"
+  done
+}
+
+cargo_lockfile() {
+  # Cargo.lock is local and gitignored; keep the snapshot's resolution once it exists.
+  [ -f Cargo.lock ] || cargo generate-lockfile
+}
+
+warm_tests() {
+  # Same invocations as `just test`, so its first run in an orb compiles nothing.
+  cargo test --workspace --exclude datio-worker --no-run
+  (cd apps/datio-worker && cargo test -p datio-worker --no-run)
+}
+
+step "System packages" system_packages
+step "PostgreSQL config" postgres_config
+step "Start PostgreSQL and Redis" .agents/resume
+step "Rust toolchain" rust_toolchain
+step "Laravel CLI" laravel_cli
+step "pnpm install" pnpm install --frozen-lockfile
+step "Cargo lockfile" cargo_lockfile
+step "Generate apps" cargo run -q -p xtask -- generate all
+step "Warm Cargo check" cargo check --workspace --all-targets
+step "Warm Cargo tests" warm_tests

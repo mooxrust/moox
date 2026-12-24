@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Starts PostgreSQL and Redis in an Amp orb. Amp runs this after activation and every wake.
+set -euo pipefail
+
+if command -v pg_lsclusters >/dev/null; then
+  pg_lsclusters --no-header | while read -r version cluster _port status _rest; do
+    case "$status" in
+      online*) ;;
+      *) sudo pg_ctlcluster "$version" "$cluster" start ;;
+    esac
+  done
+fi
+
+if command -v redis-server >/dev/null && ! redis-cli ping >/dev/null 2>&1; then
+  sudo redis-server --daemonize yes --bind 127.0.0.1 --port 6379 --save '' --appendonly no
+fi
