@@ -320,25 +320,34 @@ impl Observation {
         ));
     }
 
-    /// A failed job describes the present only while it is recent and nothing
-    /// has succeeded since. A source that runs hundreds of jobs a minute is not
-    /// degraded because one of them failed and the next ones went through; the
-    /// failure stays visible as history in `last_error_at` either way.
+    /// Health follows repeated failures, not single ones. A source that runs
+    /// hundreds of jobs a minute drops one to a lagging mirror or a truncated
+    /// response without being impaired, so it takes a second recent failure,
+    /// with nothing successful since, before the source counts as degraded.
+    /// Every failure stays visible as history in `last_error_at` either way.
     pub async fn observe_queue(&mut self, queue: &str) -> Result<()> {
-        self.last_error_at = laravel::db::query!(
-            "SELECT max(failed_at) AT TIME ZONE 'UTC' FROM failed_jobs WHERE queue={queue}"
+        const WINDOW_SECONDS: i64 = 900;
+        const FAILURES_UNTIL_DEGRADED: i64 = 2;
+
+        let failures = laravel::db::query!(
+            "SELECT failed_at AT TIME ZONE 'UTC' FROM failed_jobs
+             WHERE queue={queue} ORDER BY failed_at DESC LIMIT {FAILURES_UNTIL_DEGRADED}"
         )
-        .scalar::<Option<Timestamp>>()
-        .await?
-        .flatten();
+        .select_as::<Timestamp>()
+        .await?;
+        self.last_error_at = failures.first().copied();
+        let now = laravel::now().timestamp().as_second();
         if let Some(at) = self.last_error_at
-            && laravel::now().timestamp().as_second() - at.as_second() < 900
+            && failures.len() as i64 >= FAILURES_UNTIL_DEGRADED
+            && failures
+                .iter()
+                .all(|failure| now - failure.as_second() < WINDOW_SECONDS)
             && self
                 .last_success_at
                 .is_none_or(|success| success.as_second() <= at.as_second())
         {
             self.error_code = Some("job_failed".into());
-            self.error_message = Some("A source job failed; inspect Jobs for details".into());
+            self.error_message = Some("Source jobs keep failing; inspect Jobs for details".into());
             self.health = Health::Degraded;
         }
         Ok(())
