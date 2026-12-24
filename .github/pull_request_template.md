@@ -18,6 +18,7 @@
 <!-- Report only actual checks: pass, fail, pending, not-run (reason), or n/a (reason). The independent reviewer records the exact head commit and a short result in a native PR review or comment. Only a human may approve integration. -->
 
 - CI: pending
+- Commit signatures: pending
 - Implementation checks:
 - Independent technical review: pending
 - Runtime / browser review: pending

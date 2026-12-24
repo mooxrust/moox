@@ -57,6 +57,13 @@ Chats and external documents are workspaces. What exists only there is not agree
 - Only a human sets `accepted`, `ready` and `dropped`. Moving a plan to `accepted` is a change of its own.
 - When a plan is implemented, its contract moves into the README of the component.
 
+### Commit signing
+
+- Every commit by a human or AI worker, including documentation changes, must be cryptographically signed using an authorized signing identity. GitHub must report the signature as `Verified` (see [commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)). Sign commits when creating them; check the verification after publication. An authenticated GitHub account or an author/committer name is not a signature.
+- Configure signing in each local or remote harness using an authorized GPG or SSH signing key, or a supported GitHub signing mechanism. Never commit, copy between workers or disclose private signing key material. A verified signature authenticates the signer; it does not prove that a human performed a review or approved a change.
+- Every commit introduced by a PR must have a verified signature before merge. The reviewer checks the full commit range, not just the head commit. Do not disable or bypass signature requirements. If a harness cannot sign, stop and arrange a maintainer-authorized signing handoff. An existing unsigned branch remains blocked until all introduced commits are signed and verified.
+- Signing an existing unsigned commit changes its SHA. Rewrite or squash only the authorized working branch with the maintainer's consent, preserve the reviewed changes, use a force-with-lease if rewriting the remote ref, and re-run the required checks and review against the new head. Never rewrite another worker's branch or `main` for this purpose.
+
 ### Scope
 
 - All work has a [scope](work/README.md#scope) such as `datio/datio-worker`, taken from the [fixed list](work/scopes.md). Only a human approves new scopes. Without a plan or issue, name the scope before starting.
