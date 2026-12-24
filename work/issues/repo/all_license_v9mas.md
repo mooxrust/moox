@@ -5,7 +5,7 @@ type: task
 status: done
 priority: 2
 scope: [repo/*]
-affects: [moox/*, datio/*]
+affects: [moox/*, datio/*, laraverse/laraverse, alf/alf-mx]
 milestone:
 plan:
 parent:
