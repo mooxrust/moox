@@ -18,6 +18,13 @@ status: draft
 
 # Source npm
 
+Source identity and the background observation collector live in `src/status.rs`.
+They implement the shared [Datio Core](../datio-core/README.md) contract.
+`records_total` counts active packages; initialization measures enriched package
+details. Historical download backfill remains explicitly unknown rather than
+treating a recent download count as complete history. Dashboard HTTP never queries
+these catalog tables.
+
 Registry metadata from [npm](https://www.npmjs.com), the package registry of
 JavaScript: packages, versions, maintainers, dist-tags and download counts.
 Package contents (tarballs) are not collected.

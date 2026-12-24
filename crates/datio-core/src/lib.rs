@@ -1,8 +1,13 @@
 mod api;
+mod config;
+pub mod jobs;
 mod provider;
+pub mod sources;
 mod status;
+mod store;
 
+pub use config::{Role, Settings, register_role, testing};
 pub use provider::DatioCoreProvider;
-pub use status::{
-    Completeness, Dashboard, Fact, Problem, QueueStatus, SourceStatus, dashboard, source,
-};
+pub use sources::{SourceDriver, register_source};
+pub use status::{dashboard, source};
+pub use store::{register_sources, upsert_definition};

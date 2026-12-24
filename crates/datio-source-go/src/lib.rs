@@ -26,6 +26,7 @@ pub struct Settings {
 impl ServiceProvider for GoProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
+        status::register(config);
     }
 
     fn register(&self, app: &mut Registrar) {
@@ -128,3 +129,4 @@ pub async fn catalog() -> Result<Catalog> {
     .select_one_as().await?
     .ok_or_else(|| laravel::Error::msg("Missing Go catalog state"))
 }
+mod status;

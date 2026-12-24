@@ -1,3 +1,6 @@
+use std::time::{Duration, Instant};
+
+use futures_util::{StreamExt, stream};
 use laravel::console::command;
 use laravel::queue::{self, Job, Queueable, job};
 use laravel::time::{Timestamp, ToSpan, ZonedDateTimeArithmetic};
@@ -12,6 +15,11 @@ use crate::{
 };
 
 const RECENT: &str = "/crates?sort=recent-updates&per_page=100";
+const CHANGES_BUDGET: Duration = Duration::from_secs(600);
+const CRATES_BUDGET: Duration = Duration::from_secs(210);
+const VERSIONS_BUDGET: Duration = Duration::from_secs(180);
+const VERSION_BATCH: i64 = 64;
+const VERSION_CONCURRENCY: usize = 8;
 
 /// Queue one crates.io update cycle after importing the initial dump.
 #[command("crates-io:sync")]
@@ -100,72 +108,85 @@ impl DiscoverChanges {
         let Some(api) = Api::after_bootstrap().await? else {
             return Ok(());
         };
-        if laravel::config().app.env != laravel::config::app::Environment::Testing {
-            record_index_changes().await?;
-        }
-        let mut scan: Scan = db::query!(
-            "SELECT coalesce(s.through_at, d.snapshot_at) AS through_at, s.scan_head, s.next_page
-             FROM crates_io.dump_import d LEFT JOIN crates_io.sync_state s ON s.name = 'changes'"
-        )
-        .select_one_as()
-        .await?
-        .ok_or_else(|| Error::msg("Missing crates.io snapshot"))?;
-        let cutoff = scan.through_at.as_second() - 600;
-
-        for _ in 0..5 {
-            let path = scan
-                .next_page
-                .as_ref()
-                .map_or_else(|| RECENT.to_owned(), |next| format!("/crates{next}"));
-            let response: RecentCrates = api.get(&path).await?;
-            let mut observed = Vec::new();
-            let mut reached_cutoff = false;
-            for entry in &response.crates {
-                let updated_at: Timestamp = entry.updated_at.parse().map_err(|error| {
-                    Error::msg(format!("Invalid crates.io update timestamp: {error}"))
-                })?;
-                if updated_at.as_second() < cutoff {
-                    reached_cutoff = true;
-                    break;
-                }
-                scan.scan_head = Some(
-                    scan.scan_head
-                        .map_or(updated_at, |head| head.max(updated_at)),
-                );
-                observed.push(json!({"name": entry.name, "requested_at": entry.updated_at}));
-            }
-            let next = if reached_cutoff {
-                None
-            } else {
-                response
-                    .meta
-                    .next_page
-                    .map(|page| {
-                        if page.starts_with("?") {
-                            Ok(page)
-                        } else {
-                            Err(Error::msg("Invalid crates.io pagination link"))
-                        }
-                    })
-                    .transpose()?
-            };
-            if next.is_some() && (next == scan.next_page || response.crates.is_empty()) {
-                return Err(Error::msg("crates.io returned a non-advancing page"));
-            }
-            scan.next_page = next;
-            let completed = scan.next_page.is_none();
-            if completed {
-                scan.through_at = scan
-                    .through_at
-                    .max(scan.scan_head.take().unwrap_or(scan.through_at));
-            }
-            save_page(&scan, Value::Array(observed), completed).await?;
-            if completed {
-                break;
-            }
-        }
+        let index = if laravel::config().app.env != laravel::config::app::Environment::Testing {
+            record_index_changes().await
+        } else {
+            Ok(())
+        };
+        let recent = scan_recent_changes(&api).await;
+        index?;
+        recent?;
         Ok(())
     }
+}
+
+async fn scan_recent_changes(api: &Api) -> Result<()> {
+    let mut scan: Scan = db::query!(
+        "SELECT coalesce(s.through_at, d.snapshot_at) AS through_at, s.scan_head, s.next_page
+             FROM crates_io.dump_import d LEFT JOIN crates_io.sync_state s ON s.name = 'changes'"
+    )
+    .select_one_as()
+    .await?
+    .ok_or_else(|| Error::msg("Missing crates.io snapshot"))?;
+    let cutoff = scan.through_at.as_second() - 600;
+    let started = Instant::now();
+
+    loop {
+        if started.elapsed() >= CHANGES_BUDGET {
+            break;
+        }
+        let path = scan
+            .next_page
+            .as_ref()
+            .map_or_else(|| RECENT.to_owned(), |next| format!("/crates{next}"));
+        let response: RecentCrates = api.get(&path).await?;
+        let mut observed = Vec::new();
+        let mut reached_cutoff = false;
+        for entry in &response.crates {
+            let updated_at: Timestamp = entry.updated_at.parse().map_err(|error| {
+                Error::msg(format!("Invalid crates.io update timestamp: {error}"))
+            })?;
+            if updated_at.as_second() < cutoff {
+                reached_cutoff = true;
+                break;
+            }
+            scan.scan_head = Some(
+                scan.scan_head
+                    .map_or(updated_at, |head| head.max(updated_at)),
+            );
+            observed.push(json!({"name": entry.name, "requested_at": entry.updated_at}));
+        }
+        let next = if reached_cutoff {
+            None
+        } else {
+            response
+                .meta
+                .next_page
+                .map(|page| {
+                    if page.starts_with("?") {
+                        Ok(page)
+                    } else {
+                        Err(Error::msg("Invalid crates.io pagination link"))
+                    }
+                })
+                .transpose()?
+        };
+        if next.is_some() && (next == scan.next_page || response.crates.is_empty()) {
+            return Err(Error::msg("crates.io returned a non-advancing page"));
+        }
+        scan.next_page = next;
+        let completed = scan.next_page.is_none();
+        if completed {
+            scan.through_at = scan
+                .through_at
+                .max(scan.scan_head.take().unwrap_or(scan.through_at));
+        }
+        save_page(&scan, Value::Array(observed), completed).await?;
+        if completed {
+            break;
+        }
+    }
+    Ok(())
 }
 
 async fn save_page(scan: &Scan, observed: Value, completed: bool) -> Result<()> {
@@ -197,7 +218,7 @@ struct PendingCrate {
     requested_at: Timestamp,
 }
 
-#[job(queue = "crates-io", unique_for = 15.minutes(), tries = 3, backoff = 1.minutes(), timeout = 4.minutes())]
+#[job(queue = "crates-io", unique_for = 15.minutes(), tries = 3, backoff = 1.minutes(), timeout = 6.minutes())]
 impl RefreshCrates {
     pub async fn handle(self) -> Result<()> {
         let Some(api) = Api::after_bootstrap().await? else {
@@ -205,15 +226,31 @@ impl RefreshCrates {
         };
         let pending: Vec<PendingCrate> = db::query!(
             "SELECT name, requested_at FROM crates_io.pending_crates
-             WHERE processed_at IS NULL OR processed_at < requested_at ORDER BY requested_at,name LIMIT 8"
+             WHERE processed_at IS NULL OR processed_at < requested_at ORDER BY requested_at,name"
         )
         .select_as()
         .await?;
+        let started = Instant::now();
+        let mut failure = None;
         for PendingCrate { name, requested_at } in &pending {
-            refresh::krate(&api, name).await?;
-            db::query!("UPDATE crates_io.pending_crates SET processed_at = {requested_at} WHERE name = {name}")
-                .statement()
-                .await?;
+            if started.elapsed() >= CRATES_BUDGET {
+                break;
+            }
+            match refresh::krate(&api, name).await {
+                Ok(()) => {
+                    db::query!("UPDATE crates_io.pending_crates SET processed_at = {requested_at} WHERE name = {name}")
+                        .statement()
+                        .await?;
+                }
+                Err(error) => {
+                    if failure.is_none() {
+                        failure = Some(error);
+                    }
+                }
+            }
+        }
+        if let Some(error) = failure {
+            return Err(error);
         }
         Ok(())
     }
@@ -225,18 +262,66 @@ pub struct RefreshVersions;
 #[job(queue = "crates-io", unique_for = 15.minutes(), tries = 3, backoff = 1.minutes(), timeout = 4.minutes())]
 impl RefreshVersions {
     pub async fn handle(self) -> Result<()> {
-        if Api::after_bootstrap().await?.is_none() {
+        let Some(api) = Api::after_bootstrap().await? else {
             return Ok(());
+        };
+        let client = api.client();
+        let started = Instant::now();
+        let mut failure = None;
+        let mut after: Option<String> = None;
+        loop {
+            if started.elapsed() >= VERSIONS_BUDGET {
+                break;
+            }
+            let pending: Vec<String> = match after.as_deref() {
+                Some(after) => {
+                    db::query!(
+                        "SELECT DISTINCT c.name FROM crates_io.versions v
+                     JOIN crates_io.crates c ON c.id=v.crate_id
+                     WHERE v.pending_details AND c.removed_at IS NULL AND c.name > {after}
+                     ORDER BY c.name LIMIT {VERSION_BATCH}"
+                    )
+                    .select_as()
+                    .await?
+                }
+                None => {
+                    db::query!(
+                        "SELECT DISTINCT c.name FROM crates_io.versions v
+                     JOIN crates_io.crates c ON c.id=v.crate_id
+                     WHERE v.pending_details AND c.removed_at IS NULL
+                     ORDER BY c.name LIMIT {VERSION_BATCH}"
+                    )
+                    .select_as()
+                    .await?
+                }
+            };
+            if pending.is_empty() {
+                break;
+            }
+            let count = pending.len();
+            let last = pending.last().cloned();
+            let results: Vec<Result<bool>> = stream::iter(
+                pending
+                    .into_iter()
+                    .map(|name| async move { crate::index::apply_sparse(client, &name).await }),
+            )
+            .buffer_unordered(VERSION_CONCURRENCY)
+            .collect()
+            .await;
+            for result in results {
+                if let Err(error) = result
+                    && failure.is_none()
+                {
+                    failure = Some(error);
+                }
+            }
+            after = last;
+            if count < VERSION_BATCH as usize {
+                break;
+            }
         }
-        let pending: Vec<String> = db::query!(
-            "SELECT DISTINCT c.name FROM crates_io.versions v
-             JOIN crates_io.crates c ON c.id=v.crate_id
-             WHERE v.pending_details AND c.removed_at IS NULL ORDER BY c.name LIMIT 6"
-        )
-        .select_as()
-        .await?;
-        for name in pending {
-            crate::index::apply_sparse(&name).await?;
+        if let Some(error) = failure {
+            return Err(error);
         }
         Ok(())
     }
@@ -266,12 +351,15 @@ async fn record_index_changes() -> Result<()> {
         .await?
         .flatten();
     let dir = crate::index::index_dir();
-    let (head, crates) = tokio::task::spawn_blocking(move || {
+    let Some((head, crates)) = tokio::task::spawn_blocking(move || {
         crate::index::ensure_clone(&dir)?;
         crate::index::changed_crates(&dir, cursor.as_deref(), &snapshot.to_string())
     })
     .await
-    .map_err(|error| Error::msg(error.to_string()))??;
+    .map_err(|error| Error::msg(error.to_string()))??
+    else {
+        return Ok(());
+    };
     let now = laravel::now().timestamp();
     db::transaction(async |_| {
         let current: Option<Timestamp> = db::query!("SELECT snapshot_at FROM crates_io.dump_import FOR SHARE").scalar().await?;

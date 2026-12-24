@@ -7,9 +7,10 @@ export type QueueStatus = {
 
 export type Completeness = {
   name: string;
-  count: number;
-  total: number;
-  percent: number;
+  count: number | null;
+  total: number | null;
+  percent: number | null;
+  eta_seconds: number | null;
 };
 
 export type Fact = {
@@ -30,7 +31,7 @@ export type SourceStatus = {
   host: string;
   mode: string;
   phase: string | null;
-  progress: number;
+  progress: number | null;
   eta_seconds: number | null;
   errors: number;
   enabled: boolean;
@@ -38,6 +39,90 @@ export type SourceStatus = {
   freshness: Fact[];
   problems: Problem[];
 };
+
+type Snapshot = {
+  source: { key: string; name: string; homepage_url: string | null };
+  status: {
+    platform_id: string;
+    mode: string;
+    phase: string | null;
+    health: string;
+    enabled: boolean;
+    collected_at: string | null;
+    last_success_at: string | null;
+    error_message: string | null;
+    last_error_at: string | null;
+    collection_error_message: string | null;
+    collection_error_at: string | null;
+  } | null;
+  stale: boolean;
+  metrics: {
+    key: string;
+    value: number | null;
+    accuracy: string;
+    unit: string;
+  }[];
+  progress: {
+    key: string;
+    mode: string;
+    state: string;
+    completed_units: number | null;
+    total_units: number | null;
+    percent: number | null;
+    eta_seconds: number | null;
+  }[];
+};
+
+function label(key: string): string {
+  return key.replaceAll("_", " ");
+}
+
+function present(row: Snapshot): SourceStatus {
+  const status = row.status;
+  const current = row.progress.find((progress) => progress.mode === status?.mode);
+  const problems: Problem[] = [];
+  if (status?.error_message) {
+    problems.push({ source: row.source.key, message: status.error_message, since: status.last_error_at });
+  }
+  if (status?.collection_error_message) {
+    problems.push({ source: row.source.key, message: status.collection_error_message, since: status.collection_error_at });
+  }
+  if (row.stale) {
+    problems.push({ source: row.source.key, message: status?.collected_at ? "Status observation is stale" : "Status has not been collected", since: status?.collected_at ?? null });
+  }
+  return {
+    key: row.source.key,
+    name: row.source.name,
+    host: row.source.homepage_url ?? "",
+    mode: status?.mode ?? "unknown",
+    phase: status?.phase ?? null,
+    progress: current?.percent ?? null,
+    eta_seconds: row.stale ? null : current?.eta_seconds ?? null,
+    errors: problems.length,
+    enabled: status?.enabled ?? false,
+    completeness: [
+      ...row.metrics.map((metric) => ({
+        name: `${label(metric.key)}${metric.accuracy === "estimated" ? " (estimated)" : ""} · ${metric.unit}`,
+        count: metric.value, total: null, percent: null, eta_seconds: null,
+      })),
+      ...row.progress.map((progress) => ({
+        name: `${modeLabelForProgress(progress.mode)} · ${progress.state}`,
+        count: progress.completed_units, total: progress.total_units,
+        percent: progress.percent, eta_seconds: row.stale ? null : progress.eta_seconds,
+      })),
+    ],
+    freshness: [
+      {name: "Status observation", value: status?.collected_at ?? "Not collected", stale: row.stale},
+      {name: "Last successful work", value: status?.last_success_at ?? "Unknown", stale: false},
+      {name: "Source health", value: status?.health ?? "unknown", stale: status?.health === "failed" || status?.health === "degraded"},
+    ],
+    problems,
+  };
+}
+
+function modeLabelForProgress(mode: string): string {
+  return mode.charAt(0).toUpperCase() + mode.slice(1);
+}
 
 export type Dashboard = {
   updated_at: string;
@@ -54,12 +139,22 @@ async function readJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-export function fetchDashboard(): Promise<Dashboard> {
-  return readJson<Dashboard>("/api/sources");
+export async function fetchDashboard(): Promise<Dashboard> {
+  const [data, queues] = await Promise.all([
+    readJson<{platform: {observed_at: string | null}; sources: Snapshot[]}>("/api/sources"),
+    fetchQueues(),
+  ]);
+  const sources = data.sources.map(present);
+  const problems = sources.flatMap((source) => source.problems);
+  if (queues.failed > 0) problems.push({source: "queues", message: `${queues.failed} failed jobs`, since: null});
+  return {updated_at: data.platform.observed_at ?? "Not collected", queues, sources, problems};
 }
 
-export function fetchSource(key: string): Promise<SourceStatus> {
-  return readJson<SourceStatus>(`/api/sources/${key}`);
+export async function fetchSource(key: string): Promise<SourceStatus> {
+  const data = await readJson<{observations: Snapshot[]}>(`/api/sources/${encodeURIComponent(key)}`);
+  const row = data.observations[0];
+  if (!row) throw new Error("Source not found");
+  return present(row);
 }
 
 export function fetchQueues(): Promise<QueueStatus> {

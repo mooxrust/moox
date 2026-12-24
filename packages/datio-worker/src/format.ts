@@ -1,8 +1,10 @@
-export function formatCount(value: number): string {
+export function formatCount(value: number | null): string {
+  if (value === null) return "—";
   return new Intl.NumberFormat("en-US").format(value);
 }
 
-export function formatPercent(value: number): string {
+export function formatPercent(value: number | null): string {
+  if (value === null) return "—";
   return `${value.toFixed(1)}%`;
 }
 
@@ -38,6 +40,10 @@ export function modeLabel(mode: string): string {
       return "Paused";
     case "disabled":
       return "Disabled";
+    case "unavailable":
+      return "Status unavailable";
+    case "unknown":
+      return "Not yet observed";
     default:
       return mode;
   }

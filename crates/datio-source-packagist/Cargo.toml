@@ -5,6 +5,7 @@ edition.workspace = true
 publish = false
 
 [dependencies]
+datio-core = { path = "../datio-core" }
 datio-sync = { path = "../datio-sync" }
 laravel-rust = { version = "0.5", default-features = false, features = ["database-postgres"] }
 serde = { version = "1", features = ["derive"] }

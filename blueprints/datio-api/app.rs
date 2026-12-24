@@ -12,7 +12,10 @@ pub fn configure() -> ApplicationBuilder {
         .with_providers(|providers| {
             providers.add(moox_jobs::JobsProvider);
             providers.add(moox_schedule::ScheduleProvider);
+            providers.add(datio_core::DatioCoreProvider);
         })
+        .with_config(|config, _| datio_core::register_role(config, datio_core::Role::Api))
+        .with_config(datio_core::testing)
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {

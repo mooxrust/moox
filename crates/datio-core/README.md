@@ -1,26 +1,152 @@
-# datio-core
+# Datio Core
 
-Dashboard crate for [`datio-worker`](../../blueprints/datio-worker/README.md). It serves the [`datio-webshell`](../../packages/datio-webshell/package.json) host and the [`datio-worker`](../../packages/datio-worker/package.json) admin package.
+Shared identity, source catalog and persisted observations for every Datio
+platform. Core does not depend on source implementations, query their schemas
+from HTTP, or contain a hardcoded list of sources.
 
-Sources keep their schemas and jobs. This crate aggregates their status and exposes the dashboard REST API:
+## Identity
 
-- `GET /api/status` — global queue counts
-- `GET /api/sources` — overview plus the problem list
-- `GET /api/sources/{source}` — one source
-- `GET /api/queues` — the queue view
+ENV feeds the typed `Settings` configuration:
 
-The four live sources are Packagist, crates.io, Go and npm. GitHub, GitLab, Docker Hub, PyPI, Hex.pm and YouTube appear as planned.
+| Variable | Meaning |
+|---|---|
+| `DATIO_PLATFORM_ID` | Required, persistent, non-nil UUID |
+| `DATIO_PLATFORM_NAME` | Human-readable platform name |
+| `DATIO_PLATFORM_ROLES` | Comma-separated `worker`, `central`, `api`, `web`; roles may be combined |
+| `DATIO_CORE_TOKEN` | Bearer token for the Core ping |
+| `DATIO_STATUS_STALE_SECONDS` | Observation freshness budget, default 900 |
 
-Client routes such as `/queues` return the same shell HTML.
+Installed providers register supported roles. Source providers register the
+worker role; the other Datio blueprints register their platform role explicitly.
+An unsupported or duplicate configured role prevents boot. Configuration chooses
+what a platform does; registration declares what its composition supports.
 
-## Current
+`just generate` creates a random platform UUID once when the blueprint contains
+an empty `DATIO_PLATFORM_ID`. It preserves existing IDs and other ENV values.
+An installed platform supplies its own persistent UUID through ENV; do not clone
+an existing installation's identity.
 
-The start page follows the Sources dashboard: global counters, a problem list, mode filters and compact source rows with expandable details. Modes come from each source's derived [`datio_sync::Mode`](../datio-sync/README.md).
+## Core API
 
-## Strategy
+`GET /api/datio/core` returns only `id`, `name`, `roles`, `activity`, `status`
+and `observed_at`. It reads the small local status table, not source catalogs.
+Activity is `idle`, `syncing`, `paused` or `unknown`. Status is `ok`, `degraded`,
+`unknown` or `unavailable`. `observed_at` is the latest actual observation, not
+the current response time. Database failures produce an unavailable identity,
+not fabricated source progress.
 
-Keep dashboard REST here. Source crates do not register HTTP routes.
+A configured `DATIO_CORE_TOKEN` requires a matching Bearer token in every
+environment. Without a token, the ping is available only in local/testing;
+other environments reject it with 503. It never returns tokens or credentials.
+This does not replace the repository's still-open dashboard authentication
+work; see `STATUS.md`.
 
-## Next
+## Source ownership and registration
 
-Nothing planned for the cutover dashboard. Laraverse search and further sources stay out of this crate until they exist.
+Each source provider calls `register_source(config, SourceDriver { ... })` from
+its configuration hook. A driver supplies a versioned `SourceDefinition`, an
+enabled predicate and an asynchronous observation collector. Definition and
+collection code remain inside that source's crate.
+
+Core owns the shared contracts, validation, storage, registration, scheduling and
+read API. A definition can also be imported without any installed implementation:
+
+```sh
+laravel datio:sources:import /path/to/source-definitions.json
+```
+
+The file is a JSON array of `SourceDefinition` objects. Import is transactional,
+does not install code and does not start execution. Source UUIDs are global and
+stable; the `key` is globally unique. A newer definition revision replaces an
+older one, never the reverse. Old implementation code refuses to collect against
+a newer stored definition revision.
+
+## Tables
+
+All Datio platforms migrate the same `datio` schema:
+
+| Table | Contents |
+|---|---|
+| `sources` | ID, key, name, description, homepage, operator, implementation, definition version, revision, access, licenses, rate limits, configuration, creation/update timestamps |
+| `source_statuses` | One observation per source/platform pair: enabled, observed definition revision, mode, phase, health, observation time, last work success/error and collection health |
+| `source_metrics` | Named nullable values with unit, exact/estimated accuracy and observation time |
+| `source_progress` | Named work goals with mode, state, unit, run identity, completed/total units, percentage, measured rate, ETA and observation time |
+
+Access endpoints and authentication requirements, license scopes and rate limits
+have typed, versioned JSON structures. Unknown licensing is not an implicit
+license. An empty rate-limit list means no limits have been declared, not
+unlimited access. Rate limits can express request windows, concurrency-only
+policies, or both. Configuration contains no credentials: use local credential
+references; common plaintext credential keys are rejected.
+
+Modes are shared with `datio-sync`: `initializing`, `backfilling`, `normal`,
+`backlog`, `datadump`, `paused`, `disabled`, `unknown`. Phase uses its shared phase
+enum. Health is `ok`, `degraded`, `failed`, `unknown`. Progress state is `pending`,
+`running`, `paused`, `completed`, `unknown`. Units are `records`, `days`, `bytes`,
+`seconds`. Accuracy is `exact` or `estimated`.
+
+Shared metric keys include `records_total`, `versions_total`,
+`details_complete`, `details_pending`, `dependencies_total`; sources may add
+domain-specific keys using the same value/unit/accuracy contract.
+
+## Collection
+
+Workers register definitions and dispatch one `CollectSource` job per source
+every five minutes. Jobs use the `datio-status` queue, are unique per platform
+and source, and reject execution on another platform. Put this queue before bulk
+queues to avoid observation starvation. Local worker ticks and the production
+scheduler use the same dispatch function.
+
+Collectors run outside HTTP with a four-minute budget. A separate collector
+pool has at most two connections, a 30-second acquisition limit and a 120-second
+SQL statement limit. Test applications retain their isolated test transaction.
+Current adapters reconcile counts in background; Go also uses its existing
+transaction-maintained catalog counters. This is not a new general execution
+engine or a port of Connect/Transform.
+
+```sh
+laravel datio:sources:register
+laravel datio:status:dispatch
+laravel datio:status:refresh
+laravel datio:status:refresh crates-io
+```
+
+Successful observations replace status, metrics and progress atomically.
+Older concurrent attempts cannot overwrite newer attempts. A failed collection
+preserves the last good observation and writes separate collection-error fields;
+it does not rewrite source sync health. Disabled sources produce a disabled
+observation without querying their catalogs. The source-owned collectors also
+report the last failed source job, with failures in the last 15 minutes degrading
+source health; historical errors retain their timestamp.
+
+Percentages require known completed and total units. ETAs require positive
+measured progress between two successful observations of the same running goal,
+unit and run identity. Reset/stalled work has no invented rate or ETA. Completed
+goals have zero remaining time. Continuous work and unknown totals retain NULL
+percentages/ETAs. npm's unimplemented historical download backfill remains
+explicitly unknown.
+
+## Read API and temporary UI
+
+- `GET /api/sources`: platform observation and stored source observations.
+- `GET /api/sources/{key}`: the same stored representation for one definition.
+- `GET /api/status`, `GET /api/queues`: small queue summaries.
+
+Workers/API/Web filter observations to their own platform. Central can read all
+stored platform observations. Definitions without observations remain visible
+with NULL status; HTTP never triggers collection. Each row has an explicit
+staleness flag. Last-good values stay visible during collection failures.
+
+Core currently hosts `datio-webshell` and `datio-worker` only for the worker
+role. This UI is provisional and will be replaced by the shared components and
+layouts. Its adapter consumes the persisted contract; there are no planned,
+hardcoded sources or fixed per-minute ETA assumptions.
+
+Install `DatioCoreProvider` on every Datio platform and run its migrations.
+Test application builders additionally call `.with_config(datio_core::testing)`
+so `refresh_database()` includes the `datio` schema in its isolated search path.
+Core can be tested without any source-crate dependencies.
+
+Central assignment/transport, a generic connector execution engine and the
+Connect/Transform port remain separate work, not implicit side effects of
+registering a catalog entry.

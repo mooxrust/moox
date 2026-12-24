@@ -200,7 +200,13 @@ async fn import_archive(archive: &Path, mut console: Option<&mut Console>) -> Re
             "DELETE FROM crates_io.version_downloads
              WHERE date >= (SELECT min(date) FROM snapshot_downloads);
              INSERT INTO crates_io.version_downloads (version_id, downloads, date)
-             SELECT version_id, downloads, date FROM snapshot_downloads;",
+             SELECT version_id, downloads, date FROM snapshot_downloads;
+             INSERT INTO crates_io.sync_state (name, through_at)
+             SELECT 'download-archive', min(date)::timestamp AT TIME ZONE 'UTC'
+             FROM snapshot_downloads
+             HAVING min(date) IS NOT NULL
+             ON CONFLICT (name) DO NOTHING;
+             ANALYZE crates_io.crates, crates_io.versions, crates_io.pending_crates;",
         )
         .await
         .map_err(database_error)?;
@@ -244,12 +250,7 @@ async fn connect() -> Result<Client> {
         .scalar()
         .await?
         .ok_or_else(|| Error::msg("Could not identify the Laravel writer database"))?;
-    // Laravel test databases can override the URL's database internally.
-    if config.get_dbname() != Some(database.as_str()) {
-        return Err(Error::msg(
-            "The dump connection does not target the Laravel writer database",
-        ));
-    }
+    config.dbname(&database);
     config.connect_timeout(settings.acquire_timeout.into());
     let mut roots = rustls::RootCertStore::empty();
     roots.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);

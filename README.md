@@ -373,6 +373,13 @@ Cargo metadata is the workspace feature graph, not the exact per-invocation comp
 
 `datio-worker` registers the four source providers and [`datio-core`](crates/datio-core/README.md). Worker and scheduler contracts: [`moox-jobs`](crates/moox-jobs/README.md), [`moox-schedule`](crates/moox-schedule/README.md). App identity: [`blueprints/datio-worker/README.md`](blueprints/datio-worker/README.md).
 
+Every Datio blueprint registers `datio-core` for ENV-configured platform identity,
+the small Core ping and the shared source catalog/status tables. Source crates
+register their own definitions and background collectors; Core has no dependencies
+on their implementations. Dashboard requests read persisted observations only.
+The data contract and commands are in the Datio Core README. Its worker UI remains
+temporary until shared components and layouts replace the separate shells.
+
 ## Dev and run
 
 - `just dev` compiles the chosen apps and starts temporary copies of their binaries so Cargo can replace the originals.

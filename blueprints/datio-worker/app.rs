@@ -16,6 +16,7 @@ pub fn configure() -> ApplicationBuilder {
             providers.add(datio_source_npm::NpmProvider);
             providers.add(datio_core::DatioCoreProvider);
         })
+        .with_config(datio_core::testing)
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_routing(|routing, _| {

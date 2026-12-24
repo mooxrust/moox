@@ -15,3 +15,4 @@ command-group = "5"
 tempfile = "3"
 sha2 = "0.10"
 toml = "0.8"
+uuid = { version = "1", features = ["v4"] }

@@ -10,20 +10,29 @@ use crate::Settings;
 
 pub(crate) struct Api {
     client: client::Client,
+    archive: client::Client,
 }
 
 impl Api {
+    pub(crate) fn client(&self) -> &client::Client {
+        &self.client
+    }
+
     pub(crate) async fn after_bootstrap() -> Result<Option<Self>> {
         let config = laravel::config();
         let settings = config.section::<Settings>();
         if !settings.enabled || !settings.configured() || !has_snapshot().await? {
             return Ok(None);
         }
-        Ok(Some(Self {
-            client: client::Client::new()
+        let build = |timeout| {
+            client::Client::new()
                 .configure_transport(|builder| builder.redirect(reqwest::redirect::Policy::none()))
                 .user_agent(&settings.agent)
-                .timeout(20.seconds()),
+                .timeout(timeout)
+        };
+        Ok(Some(Self {
+            client: build(20.seconds()),
+            archive: build(2.minutes()),
         }))
     }
 
@@ -71,7 +80,7 @@ impl Api {
         day: laravel::time::civil::Date,
     ) -> Result<Option<client::Response>> {
         let response = self
-            .client
+            .archive
             .get(format!(
                 "https://static.crates.io/archive/version-downloads/{day}.csv"
             ))
@@ -104,7 +113,8 @@ pub(crate) async fn has_snapshot() -> Result<bool> {
 }
 
 async fn take_request_slot() -> Result<()> {
-    for _ in 0..15 {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
+    loop {
         let claimed = db::query!(
             "UPDATE crates_io.api_requests SET next_at = clock_timestamp() + interval '1 second'
              WHERE next_at <= clock_timestamp()"
@@ -114,11 +124,21 @@ async fn take_request_slot() -> Result<()> {
         if claimed.rows_affected() != 0 {
             return Ok(());
         }
-        tokio::time::sleep(Duration::from_millis(250)).await;
+        let wait_ms: i64 = db::query!(
+            "SELECT greatest(ceil(extract(epoch FROM next_at - clock_timestamp()) * 1000), 50)::bigint
+             FROM crates_io.api_requests"
+        )
+        .scalar()
+        .await?
+        .unwrap_or(100);
+        let wait = Duration::from_millis(u64::try_from(wait_ms).unwrap_or(100));
+        if tokio::time::Instant::now() + wait > deadline {
+            return Err(Error::msg(
+                "crates.io request capacity is temporarily unavailable",
+            ));
+        }
+        tokio::time::sleep(wait).await;
     }
-    Err(Error::msg(
-        "crates.io request capacity is temporarily unavailable",
-    ))
 }
 
 fn retry_after(value: &str) -> Option<i64> {

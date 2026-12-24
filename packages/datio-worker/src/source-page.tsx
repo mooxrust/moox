@@ -26,7 +26,7 @@ export function SourcePage({ sourceKey }: { sourceKey: string }) {
         <h1 className="text-xl font-semibold">{source.data.name}</h1>
         <p className="text-sm text-muted-foreground">
           {source.data.host} · {modeLabel(source.data.mode)} ·{" "}
-          {formatPercent(source.data.progress)} · {formatEta(source.data.eta_seconds)}
+          {source.data.mode === "unavailable" ? "—" : formatPercent(source.data.progress)} · {formatEta(source.data.eta_seconds)}
         </p>
       </div>
       <ul className="flex flex-col gap-2">
