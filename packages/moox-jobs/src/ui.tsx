@@ -73,10 +73,10 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty-state">{children}</p>;
 }
 
-export function RequestError({ error, retry }: { error: Error; retry: () => void }) {
+export function RequestError({ error, retry, children }: { error: Error; retry: () => void; children?: ReactNode }) {
   return (
     <div className="notice bad" role="alert">
-      {error.message}
+      <span>{error.message} {children}</span>
       <button className="btn" onClick={retry}>Try again</button>
     </div>
   );

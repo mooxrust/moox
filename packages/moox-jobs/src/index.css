@@ -127,7 +127,7 @@ th { font-size: 12px; color: var(--muted); background: var(--chrome); }
 .legend { flex-wrap: wrap; }
 .xax { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; margin-top: 8px; }
 .workers { max-height: 420px; overflow: auto; }
-.worker, .detail, .empty-state { padding: 12px 16px; }
+.worker, .empty-state { padding: 12px 16px; }
 .worker + .worker { border-top: 1px solid var(--border); }
 .facts { display: grid; grid-template-columns: 90px 1fr; gap: 4px 8px; margin: 8px 0 0; }
 .facts dt { color: var(--muted); }
@@ -150,13 +150,17 @@ th { font-size: 12px; color: var(--muted); background: var(--chrome); }
 .positive { color: var(--ok); }
 .negative, .danger { color: var(--bad); }
 .empty-state { color: var(--muted); }
+.num .actions { justify-content: flex-end; }
+.dialog-body h3 { margin: 12px 0 4px; font-size: 13px; }
+.dialog-body pre { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.stale-notice { margin-bottom: 16px; }
 .toolbar { padding: 0 16px 12px; }
 .toolbar input { height: 32px; width: min(320px, 100%); padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: inherit; }
 .pager { padding: 12px 16px; }
 .notice { display: flex; justify-content: space-between; gap: 12px; }
 .notice.bad, .toast.bad { color: var(--bad); }
 .toast { position: fixed; right: 16px; bottom: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
-dialog { border: 1px solid var(--border); border-radius: 12px; padding: 0; background: var(--card); color: inherit; width: min(480px, calc(100vw - 32px)); }
+dialog { margin: auto; border: 1px solid var(--border); border-radius: 12px; padding: 0; background: var(--card); color: inherit; width: min(480px, calc(100vw - 32px)); }
 .dialog-body { padding: 16px; }
 .dialog-body .actions { justify-content: flex-end; margin-top: 16px; }
 .settings { display: flex; flex-direction: column; gap: 16px; }

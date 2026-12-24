@@ -8,12 +8,7 @@ Index of the open [issues](work/README.md#issues), [plans](work/README.md#plans)
 
 ### Priority 1
 
-| Issue | Type | Scope | Ready |
-| --- | --- | --- | --- |
-| [Make individual failures and their error text reachable](work/issues/moox/jobs_failure-details_kn4kc.md) | bug | `moox/moox-jobs` | no |
-| [Page through failures without delay](work/issues/moox/jobs_failure-paging_n7583.md) | bug | `moox/moox-jobs` | no |
-| [Refresh recent runs, slow jobs and individual failures while the page is live](work/issues/moox/jobs_live-lists_u89iy.md) | bug | `moox/moox-jobs` | no |
-| [Keep the Jobs UI usable when a snapshot request fails](work/issues/moox/jobs_snapshot-error_x4uqj.md) | bug | `moox/moox-jobs` | no |
+None.
 
 ### Priority 2
 
