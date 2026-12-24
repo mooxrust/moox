@@ -2,7 +2,7 @@
 id: g9vfk
 title: Make just lint pass on main
 type: bug
-status: open
+status: active
 priority: 2
 scope: [repo/rust]
 affects: [datio/datio-core, moox/moox-jobs]
@@ -10,7 +10,7 @@ milestone:
 plan:
 parent:
 blocked_by: []
-assignee:
+assignee: alf_amp_repo_lint-green
 github:
 ---
 
