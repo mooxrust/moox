@@ -2,13 +2,13 @@
 id: oqnze
 title: Use separate Git worktrees for local agents
 type: task
-status: open
+status: active
 priority: 2
 scope: [repo/docs]
 affects: [repo/xtask]
 parent:
 blocked_by: []
-assignee:
+assignee: alf_codex_repo_add-issues
 github:
 ---
 
