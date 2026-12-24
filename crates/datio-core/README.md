@@ -116,11 +116,19 @@ Older concurrent attempts cannot overwrite newer attempts. A failed collection
 preserves the last good observation and writes separate collection-error fields;
 it does not rewrite source sync health. Disabled sources produce a disabled
 observation without querying their catalogs. The source-owned collectors also
-report the last failed source job. Such a failure degrades source health only
-while it is both less than 15 minutes old and not yet followed by a success: a
-source that runs hundreds of jobs a minute is not degraded because one of them
-failed and the next ones went through. Historical errors retain their timestamp
-in either case.
+report the last failed source job. Health follows repeated failures, not single
+ones: it takes two failures in the same queue within fifteen minutes, with
+nothing successful since the later one, before a source counts as degraded. A
+source that runs hundreds of jobs a minute drops one to a lagging mirror or a
+truncated response without being impaired. Historical errors retain their
+timestamp in either case, so a single failure stays readable in `last_error_at`
+without colouring the source.
+
+Two consequences are deliberate. A source whose jobs are few and large shows a
+real outage only with its second failure, which may be an hour later; for those
+sources the failed jobs themselves are the faster signal. And "nothing
+successful since" means each source's own leading run — `last_success_at`, which
+every collector fills from its own catalog, not from the job queue.
 
 Percentages require known completed and total units. ETAs require positive
 measured progress between two successful observations of the same running goal,

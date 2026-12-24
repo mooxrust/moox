@@ -129,7 +129,7 @@ async fn failed_collection_preserves_last_good_metrics_and_sync_health(
 }
 
 #[laravel::test(app=create)]
-async fn a_failed_job_degrades_a_source_only_until_it_succeeds_again(
+async fn source_health_follows_repeated_job_failures_not_single_ones(
     _app: Application,
 ) -> laravel::Result<()> {
     // The application owns `failed_jobs`, not this crate, so the test provides
@@ -150,19 +150,45 @@ async fn a_failed_job_degrades_a_source_only_until_it_succeeds_again(
     .statement()
     .await?;
 
+    // One failure is a moment, not a state, and is kept as history only.
+    let mut observation = Observation::new(Mode::Normal);
+    observation.observe_queue("sample").await?;
+    assert_eq!(observation.health, Health::Ok);
+    assert_eq!(observation.error_code, None);
+    assert!(observation.last_error_at.is_some());
+
+    db::query!(
+        "INSERT INTO failed_jobs (queue, failed_at)
+         VALUES ('sample', (now() AT TIME ZONE 'UTC') - interval '30 seconds')"
+    )
+    .statement()
+    .await?;
+
     let mut observation = Observation::new(Mode::Normal);
     observation.observe_queue("sample").await?;
     assert_eq!(observation.health, Health::Degraded);
     assert_eq!(observation.error_code.as_deref(), Some("job_failed"));
 
-    // The source has worked since that failure, so it describes the past. The
-    // history stays either way.
+    // The source has worked since those failures, so they describe the past.
     let mut observation = Observation::new(Mode::Normal);
     observation.last_success_at = Some(laravel::now().timestamp());
     observation.observe_queue("sample").await?;
     assert_eq!(observation.health, Health::Ok);
     assert_eq!(observation.error_code, None);
     assert!(observation.last_error_at.is_some());
+
+    // Failures spread wider than the window are not a run of failures either.
+    db::query!(
+        "UPDATE failed_jobs SET failed_at=(now() AT TIME ZONE 'UTC') - interval '20 minutes'
+         WHERE failed_at < (now() AT TIME ZONE 'UTC') - interval '45 seconds'"
+    )
+    .statement()
+    .await?;
+
+    let mut observation = Observation::new(Mode::Normal);
+    observation.observe_queue("sample").await?;
+    assert_eq!(observation.health, Health::Ok);
+    assert_eq!(observation.error_code, None);
     Ok(())
 }
 

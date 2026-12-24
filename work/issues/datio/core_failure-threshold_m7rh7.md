@@ -2,7 +2,7 @@
 id: m7rh7
 title: Degrade a source on repeated job failures instead of a single one
 type: bug
-status: active
+status: done
 priority: 3
 scope: [datio/datio-core]
 affects: []
@@ -28,6 +28,13 @@ but that field means each source's own leading run, not "a job succeeded": for
 Packagist it is `SyncChanges`, which runs every ten minutes. The
 [core README](../../../crates/datio-core/README.md) promised "not yet followed
 by a success" and the code could not deliver it.
+
+Resolved by reading the two most recent failures of the queue instead of only
+the latest, so the threshold needs no second table and `datio-core` keeps
+depending on nothing but Laravel's `failed_jobs`. A source is degraded when
+both failures lie within fifteen minutes and its leading run has not succeeded
+since. The condition against `last_success_at` stays as the faster release: one
+successful leading run clears the state immediately.
 
 ## Done when
 
