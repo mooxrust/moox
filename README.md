@@ -5,13 +5,13 @@
 This README is the operating entry for the repository for humans and AI alike. The central GitHub repository is [mooxrust/moox](https://github.com/mooxrust/moox). Nested contracts:
 
 - [`apps/README.md`](apps/README.md) — generated apps
-- [`blueprints/README.md`](blueprints/README.md) — app plans, domains, ports, databases
+- [`blueprints/README.md`](blueprints/README.md) — app definitions, domains, ports, databases
 - [`crates/README.md`](crates/README.md) — shared Rust and module metadata
 - [`packages/README.md`](packages/README.md) — frontend packages
 - [`crates/moox-jobs/README.md`](crates/moox-jobs/README.md) — queues, workers, jobs, status and control
 - [`crates/moox-schedule/README.md`](crates/moox-schedule/README.md) — scheduled tasks
-- [`work/README.md`](work/README.md) — milestones, plans and issues
-- [`STATUS.md`](STATUS.md) — generated index of open issues, plans and milestones
+- [`work/README.md`](work/README.md) — issues
+- [`STATUS.md`](STATUS.md) — generated index of open issues
 - [`AGENTS.md`](AGENTS.md) — AI-only execution instructions
 
 ## Project Status
@@ -31,16 +31,14 @@ These agreements bind everyone who works in this repository, humans and agents. 
 ### Language
 
 - Chat with maintainers may be in German.
-- Everything that ends up in this repository or on GitHub is written in English: documentation, plans, issues, milestones, code comments, commit messages and pull requests.
+- Everything that ends up in this repository or on GitHub is written in English: documentation, issues, code comments, commit messages and pull requests.
 - Translations of the product itself are exempt.
 
 ### One place for everything
 
 | Question | Place |
 | --- | --- |
-| Which result do we want, by when? | [`work/milestones/`](work/README.md#milestones) |
-| What do we build, and why this way? | [`work/plans/`](work/README.md#plans) |
-| What is to be done, how urgent, who works on it? | [`work/issues/`](work/README.md#issues), listed in [`STATUS.md`](STATUS.md) |
+| What are we building, why, with what priority and by whom? | [`work/issues/`](work/README.md#issues), listed in [`STATUS.md`](STATUS.md) |
 | How does it work today? | This README and the nested READMEs |
 | How do humans and AI work together? | This README and the work format in [`work/README.md`](work/README.md) |
 | How do agents execute those agreements? | [`AGENTS.md`](AGENTS.md) |
@@ -53,9 +51,9 @@ Chats and external documents are workspaces. What exists only there is not agree
 
 ### Approval
 
-- Code for a plan starts when the plan is `accepted`. Code for an issue starts when the issue is `ready` or a maintainer asks for it directly.
-- Only a human sets `accepted`, `ready` and `dropped`. Moving a plan to `accepted` is a change of its own.
-- When a plan is implemented, its contract moves into the README of the component.
+- Code for an issue starts when the issue is `ready` or a maintainer asks for it directly.
+- Only a human sets `ready` and `dropped`.
+- Document implemented behavior in the component README.
 
 ### Commit signing
 
@@ -66,16 +64,16 @@ Chats and external documents are workspaces. What exists only there is not agree
 
 ### Scope
 
-- All work has a [scope](work/README.md#scope) such as `datio/datio-worker`, taken from the [fixed list](work/scopes.md). Only a human approves new scopes. Without a plan or issue, name the scope before starting.
+- All work has a [scope](work/README.md#scope) such as `datio/datio-worker`, taken from the [fixed list](work/scopes.md). Only a human approves new scopes. Without an issue, name the scope before starting.
 - Reading is allowed everywhere. Change only what is in `scope` or `affects`.
 - If another scope must change, do not do it in passing. Report the files, the scope and the reason, and propose a separate issue in that scope.
 - If both changes are inseparable, a human extends `affects`.
-- Read only the plans that [matter for the scope](work/README.md#what-to-read).
+- Read only the issues that [matter for the scope](work/README.md#what-to-read).
 
 ### Parallel work
 
 - Moox Rust is developed concurrently by multiple harnesses and workers, locally and remotely. Local checkouts and GitHub can contain different, independently advancing work. Neither is automatically the latest overall state.
-- [Discover the workspace and unmerged work](work/README.md#see-unmerged-work) before starting. State the branch, commit and relevant access limitations when reporting findings. Distinguish verified local and remote facts, current implementation, agreed plans and proposals.
+- [Discover the workspace and unmerged work](work/README.md#see-unmerged-work) before starting. State the branch, commit and relevant access limitations when reporting findings. Distinguish verified local and remote facts, current implementation, agreed decisions and proposals.
 - [Claim an issue](work/README.md#claim-an-issue) on a published branch before writing code. One issue, one working branch, one merge. Publish new working branches immediately, even when work is not complete.
 - Never take over another worker's claim without a human. Preserve existing worktrees, branches, uncommitted changes and commits. Do not synchronize someone else's work or perform unauthorized merges, rebases, resets, stashes, force pushes or cleanup.
 - [Prioritize work](work/README.md#priorities) using the common P1–P7 definitions. Priority does not override ownership or approval.
@@ -115,7 +113,7 @@ Use the machine-readable release-impact values per affected component in the [PR
 
 Under `0.x`, the public API is not yet stable. As the Moox development convention, an impact of `patch` increments the patch version and `minor` or `major` increments the minor version; breaking changes remain explicitly labelled `major` in the PR and release notes. The explicit `stable` release action transitions a `0.x` component to `1.0.0` only after a human decides that its public contract is stable. `stable` is a release action, not a PR impact value; it is invalid for components already at `1.0.0` or later. From `1.0.0` onward, use the normal SemVer increments. Released versions are immutable.
 
-**Release workflow.** Human and AI workers use the same release process. The target command is `just release <component> <patch|minor|major|stable>` ([work issue](work/issues/repo/xtask_release_zfnzz.md)); it is not implemented yet and depends on [CI](work/issues/repo/all_ci_y2q33.md). It plans the version, checks the exact repository state and CI, prepares the changelog and release notes, and verifies the artifacts. It must not publish, tag a release or distribute artifacts without explicit human approval of the concrete release. A released version identifies the verified commit and artifacts.
+**Release workflow.** Human and AI workers use the same release process. The target command is `just release <component> <patch|minor|major|stable>` ([work issue](work/issues/repo/xtask_release_zfnzz.md)); it is not implemented yet and depends on [CI](work/issues/repo/all_ci_y2q33.md). It proposes the version, checks the exact repository state and CI, prepares the changelog and release notes, and verifies the artifacts. It must not publish, tag a release or distribute artifacts without explicit human approval of the concrete release. A released version identifies the verified commit and artifacts.
 
 **Release-note fragments.** Until a release, keep one small Markdown file per independently releasable component and change in the component's primary distribution directory under `changes/<unique-key>.md`, for example `crates/moox-jobs/changes/brac1-admin-area.md`. Use a stable unique key (the work issue ID plus a descriptive suffix where available). Each fragment has YAML front matter `impact: patch`, `minor` or `major` and a concise user/developer-facing description in its body; `major` entries include the affected contract, required action and migration guidance. A crate with a bundled frontend has one fragment location, not duplicate files. A PR records the component impact and links its fragments (or `none`); if a fragment is missing, include the note or explain the gap in the PR. Missing fragments alone do not block integration or require a release to merge; reconcile missing evidence before release and do not silently omit changes. Changes with impact `none` need no fragment.
 
@@ -132,7 +130,7 @@ Under `0.x`, the public API is not yet stable. As the Moox development conventio
 | Moox Rust | Laravel Rust based framework |
 | App | Executable Laravel Rust application. Development copies are generated under `apps/` |
 | Platform | A Moox app in this repository. Names such as Datio or Alf still denote Moox platforms |
-| Blueprint | Tracked plan for one generated app under `blueprints/` |
+| Blueprint | Tracked definition of one generated app under `blueprints/` |
 | Package | JavaScript / TypeScript package under `packages/` |
 | Crate | Rust crate under `crates/` |
 | Frontend | UI for website, admin or shell |
@@ -329,7 +327,7 @@ mooxrust/
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
 ├── rust-toolchain.toml
-├── work/                 # milestones, plans and issues
+├── work/                 # issues
 ├── xtask/
 ├── blueprints/
 ├── crates/

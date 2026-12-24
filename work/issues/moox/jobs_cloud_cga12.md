@@ -6,8 +6,6 @@ status: open
 priority: 6
 scope: [moox/moox-jobs]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

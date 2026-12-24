@@ -6,8 +6,6 @@ status: open
 priority: 2
 scope: [repo/xtask]
 affects: [repo/docs]
-milestone:
-plan: repo/docs_work-structure
 parent:
 blocked_by: []
 assignee:
@@ -23,4 +21,5 @@ github:
 ## Done when
 
 - A file outside the declared scopes fails the check with its path and scope.
-- Shared files are always allowed.
+- Shared files are always allowed. Map each other tracked file to one scope using the fixed registry. Test changes spanning crates, packages and blueprints.
+- Report unmapped files and document the limit of path checks. Interface changes can affect consumers even when their files are untouched.

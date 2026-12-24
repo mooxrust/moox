@@ -6,9 +6,7 @@ status: open
 priority: 4
 scope: [moox/moox-jobs]
 affects: []
-milestone:
-plan: moox/admin_consistency
-parent:
+parent: karc4
 blocked_by: []
 assignee:
 github:
@@ -20,7 +18,7 @@ github:
 
 Confirm dialogs and action toasts exist as a first slice. The remaining topics are modals, messages and toasts for all operator actions.
 
-The draft plan proposes shared confirmations and toasts. Decide on it first, so Jobs does not build its own set.
+[The shared UI proposal](admin_shared-ui_karc4.md) includes shared confirmations and toasts. Decide on it first, so Jobs does not build its own set.
 
 ## Done when
 

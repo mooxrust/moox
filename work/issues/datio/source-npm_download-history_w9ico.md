@@ -6,8 +6,6 @@ status: open
 priority: 5
 scope: [datio/datio-source-npm]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

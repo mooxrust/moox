@@ -6,9 +6,7 @@ status: open
 priority: 4
 scope: [moox/moox-jobs]
 affects: [moox/moox-admin]
-milestone:
-plan: moox/admin_consistency
-parent:
+parent: karc4
 blocked_by: []
 assignee:
 github:
@@ -20,7 +18,7 @@ github:
 
 Jobs runs as a standalone UI at `/jobs`. Registration in a shared Admin Panel and the shared shell are open.
 
-The draft plan describes the target and what changes in Jobs. This issue starts when that plan is accepted.
+Resolve the shared UI decisions in [karc4](admin_shared-ui_karc4.md) before implementing the Jobs integration.
 
 ## Done when
 

@@ -6,8 +6,6 @@ status: open
 priority: 4
 scope: [repo/docs]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

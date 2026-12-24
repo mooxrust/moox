@@ -6,8 +6,6 @@ status: open
 priority: 2
 scope: [repo/*]
 affects: []
-milestone:
-plan: repo/docs_work-structure
 parent:
 blocked_by: []
 assignee:
@@ -25,5 +23,6 @@ There is no CI. Nothing checks a pull request automatically. The commands exist:
 - Every pull request runs the checks.
 - Every applicable check reports its actual outcome on the pull request; any skipped or unavailable check is visible with its reason.
 - A failed check is visible on the pull request and is not reported as passing.
-- Include `just scope` once that separate capability is implemented.
+- Report validation failures for missing issue references and dependency cycles through `just work-check`.
+- Include [`just scope`](xtask_scope-check_f7flg.md) once that separate capability is implemented.
 - The PR review template and machine-readable release-impact field remain distinct from CI results and native human approvals.

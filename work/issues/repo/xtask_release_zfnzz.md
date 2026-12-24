@@ -6,8 +6,6 @@ status: open
 priority: 4
 scope: [repo/xtask]
 affects: [repo/docs]
-milestone:
-plan:
 parent:
 blocked_by: [y2q33]
 assignee:
@@ -27,5 +25,5 @@ The [CI issue](all_ci_y2q33.md) is a prerequisite and supplies automated checks;
 - The command selects a named component, reads its versions and existing release state, validates the requested SemVer release action, and presents an exact proposed version and tag without modifying or publishing an existing release. The `stable` action requires an explicit human stability decision, selects exactly `1.0.0` from `0.x`, and rejects use on already stable components.
 - The preparation step checks the selected commit, working tree, component dependencies, release-impact evidence, required CI and release artifacts. It fails clearly on incompatible or incomplete evidence and records unverified checks.
 - The component changelog and release notes are generated from the reviewed per-change fragments, reconciling gaps against merged PR evidence; breaking changes include migration guidance. Consume only fragments included in the approved release change and retain future fragments. Missing notes do not block ordinary integration but must be reconciled before release. Composed platforms identify the exact component versions.
-- The release plan shows the intended version, commit, tag, artifact destinations and checks. Publication is a separate, explicitly human-approved action. It cannot overwrite an existing version or silently publish on a failed or unavailable check.
+- The release preview shows the intended version, commit, tag, artifact destinations and checks. Publication is a separate, explicitly human-approved action. It cannot overwrite an existing version or silently publish on a failed or unavailable check.
 - Tests cover version transitions including 0.x, explicit stabilization to 1.0.0 and invalid stabilization requests, unchanged components, breaking changes, fragment discovery and consumption, missing evidence, dry runs, repeated invocations and interrupted releases. Document the command in the root README once implemented.

@@ -6,8 +6,6 @@ status: open
 priority: 2
 scope: [repo/npm]
 affects: [moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-worker, datio/datio-webshell]
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

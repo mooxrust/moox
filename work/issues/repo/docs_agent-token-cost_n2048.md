@@ -6,8 +6,6 @@ status: open
 priority: 4
 scope: [repo/docs]
 affects: [repo/xtask]
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

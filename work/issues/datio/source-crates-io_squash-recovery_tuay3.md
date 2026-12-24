@@ -6,8 +6,6 @@ status: open
 priority: 4
 scope: [datio/datio-source-crates-io]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

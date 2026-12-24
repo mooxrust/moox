@@ -6,8 +6,6 @@ status: open
 priority: 2
 scope: [moox/moox-user]
 affects: [moox/moox-admin, moox/moox-permission]
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

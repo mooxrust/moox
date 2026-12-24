@@ -2,7 +2,7 @@
 id: qhnc9
 title: Consolidate work tracking into issues
 type: task
-status: active
+status: done
 priority: 4
 scope: [repo/xtask, repo/docs]
 affects: [moox/*, datio/*]

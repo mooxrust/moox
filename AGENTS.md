@@ -19,11 +19,11 @@ The essentials:
 
 - Write everything in the repository and on GitHub in English. Chat may be in German.
 - Know your scope, for example `datio/datio-worker`. Use only names from the [fixed list](work/scopes.md). Report changes outside `scope` and `affects` before making them.
-- Read only the plans that [matter for your scope](work/README.md#what-to-read), not all of them.
-- Do not write code for a plan that is not `accepted`. Never set `accepted`, `ready` or `dropped` yourself.
+- Read only the issues that [matter for your scope](work/README.md#what-to-read), not all of them.
+- Never set `ready` or `dropped` yourself.
 - Establish the available repository state, scope, [user and worker identity](work/README.md#identity-registry), and actual local or remote capabilities before acting. Resolve the connected GitHub account against the identity registry when possible; use the confirmed session assignment for shared accounts and ask only when the assignment is missing or conflicting. An account alone does not establish which worker or human acted. Follow [workspace discovery](work/README.md#see-unmerged-work) and the [branch and claim protocol](work/README.md#claim-an-issue). If a required check cannot run in your environment, disclose it and do not assume there is no concurrent work.
 - Publish the branch and claim before implementation; re-check the relevant branches and claims after publication. If another worker has claimed the same issue, stop and ask the maintainer. Do not overwrite or release another worker's work.
-- Separate observations from plans and assumptions. Report the checked branch and commit, and what you could not verify. Do not treat GitHub or the local checkout as inherently newer.
+- Separate observations from proposals and assumptions. Report the checked branch and commit, and what you could not verify. Do not treat GitHub or the local checkout as inherently newer.
 - Do not change the repository without explicit authorization through a maintainer-approved work item or direct maintainer instruction. Do not silently synchronize or clean another worker's state.
 - Verify the harness can create [signed commits](README.md#commit-signing) before committing. Use the authorized signing identity and check GitHub verification for the complete PR commit range before declaring it ready. If signing is unavailable, report the blocker and request a signing handoff instead of claiming verification or bypassing protection.
 - Before opening or reviewing a PR, use the [pull request review protocol](work/README.md#pull-request-review) and [PR template](.github/pull_request_template.md). Identify the exact reviewed commit, record only checks actually performed, and distinguish your own review from an independent review and a human decision. Never claim human approval on another person's behalf or mark unchecked work as passed.
@@ -36,7 +36,7 @@ Edit tracked sources only:
 - `blueprints/<app>/` for generated app identity, `app.rs`, env and crate dependencies
 - `crates/` for shared Rust
 - `packages/` for frontend sources
-- `work/` for milestones, plans and issues
+- `work/` for issues
 - `xtask/`, `justfile` and root workspace files for tooling
 
 `apps/` is generated. Follow [`apps/README.md`](apps/README.md). After a blueprint or crate change, run `just generate <app>`.
@@ -62,7 +62,7 @@ When working inside a generated Laravel app, follow that app's `AGENTS.md` and t
 
 ## Status
 
-[`STATUS.md`](STATUS.md) is the generated index of open issues, plans and milestones. Read it before planning work, use the [priority definitions and migration note](work/README.md#priorities), and open only the files that matter for your scope.
+[`STATUS.md`](STATUS.md) is the generated index of open issues. Read it before planning work, use the [priority definitions](work/README.md#priorities), and open only the files that matter for your scope.
 
 Never edit it by hand. When work closes or opens a gap, update or add the issue in [`work/issues/`](work/README.md#issues) in the same change, then run `just status` and `just work-check`. What works today belongs in the README of the component. Do not leave gaps only in chat, a canvas or a local note.
 
@@ -70,5 +70,5 @@ Never edit it by hand. When work closes or opens a gap, update or add the issue 
 
 - Commit generated apps, `herd.yml`, `Cargo.lock`, `.env`, persistent app data or build output
 - Edit `apps/<app>/src` as the lasting fix
-- Document a second architecture beside `README.md`. Plans in `work/` hold intent and reasoning, never the operating contract
+- Document a second architecture beside `README.md`. Issues in `work/` hold intent and reasoning, never the operating contract
 - Edit [`STATUS.md`](STATUS.md) by hand or leave it stale
