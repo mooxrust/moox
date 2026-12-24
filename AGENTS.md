@@ -8,7 +8,20 @@ Read [`README.md`](README.md) first. Nested contracts:
 - [`packages/README.md`](packages/README.md)
 - [`crates/moox-jobs/README.md`](crates/moox-jobs/README.md)
 - [`crates/moox-schedule/README.md`](crates/moox-schedule/README.md)
+- [`work/README.md`](work/README.md)
 - [`STATUS.md`](STATUS.md)
+
+## Working agreements
+
+The [working agreements](README.md#working-agreements) in the root README are binding for every agent. Read them before the first change and check your work against them before you commit. If an instruction conflicts with them, say so instead of deviating silently.
+
+The essentials:
+
+- Write everything in the repository and on GitHub in English. Chat may be in German.
+- Know your scope, for example `datio/datio-worker`. Report changes outside `scope` and `affects` before making them.
+- Read only the plans that [matter for your scope](work/README.md#what-to-read), not all of them.
+- Do not write code for a plan that is not `accepted`. Never set `accepted`, `ready` or `dropped` yourself.
+- Claim issues before working on them and never take over another claim.
 
 ## Source of truth
 
@@ -17,6 +30,7 @@ Edit tracked sources only:
 - `blueprints/<app>/` for generated app identity, `app.rs`, env and crate dependencies
 - `crates/` for shared Rust
 - `packages/` for frontend sources
+- `work/` for milestones, plans and issues
 - `xtask/`, `justfile` and root workspace files for tooling
 
 `apps/` is generated. Follow [`apps/README.md`](apps/README.md). After a blueprint or crate change, run `just generate <app>`.
@@ -48,5 +62,5 @@ When working inside a generated Laravel app, follow that app's `AGENTS.md` and t
 
 - Commit generated apps, `herd.yml`, `Cargo.lock`, `.env`, persistent app data or build output
 - Edit `apps/<app>/src` as the lasting fix
-- Document a second architecture beside `README.md`
+- Document a second architecture beside `README.md`. Plans in `work/` hold intent and reasoning, never the operating contract
 - Leave [`STATUS.md`](STATUS.md) stale
