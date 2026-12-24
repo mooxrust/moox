@@ -5,11 +5,7 @@ use laravel::{
     time::ToSpan,
 };
 
-use crate::{
-    Settings,
-    sources,
-    store,
-};
+use crate::{Settings, sources, store};
 
 #[derive(Queueable)]
 pub struct CollectSource {
@@ -57,16 +53,16 @@ pub async fn refresh_source(key: &str) -> Result<()> {
         ));
     }
     let collect = async {
-            if config.app.env == laravel::config::app::Environment::Testing {
-                (driver.collect)().await
-            } else {
-                laravel::db::using_connection("datio-collector", (driver.collect)()).await
-            }
+        if config.app.env == laravel::config::app::Environment::Testing {
+            (driver.collect)().await
+        } else {
+            laravel::db::using_connection("datio-collector", (driver.collect)()).await
+        }
     };
     let result = laravel::task::timeout(240.seconds(), collect)
-            .await
-            .map_err(|error| Error::msg(error.to_string()))
-            .and_then(|result| result);
+        .await
+        .map_err(|error| Error::msg(error.to_string()))
+        .and_then(|result| result);
     match result {
         Ok(observation) => {
             if let Err(error) = store::save(&driver.definition.id, attempted_at, observation).await
@@ -101,7 +97,8 @@ pub async fn import(
             store::upsert_definition(&definition).await?;
         }
         Ok(())
-    }).await
+    })
+    .await
 }
 
 #[command("datio:status:dispatch")]
