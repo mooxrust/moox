@@ -2,7 +2,7 @@
 id: g9vfk
 title: Make just lint pass on main
 type: bug
-status: active
+status: done
 priority: 2
 scope: [repo/rust]
 affects: [datio/datio-core, moox/moox-jobs]
@@ -26,6 +26,10 @@ github:
 `rust-toolchain.toml` pins the moving `stable` channel, so new Clippy lints can break `just lint` without a code change. Pinning a version would make the lint result reproducible, at the cost of manual upgrades.
 
 Proposed classification: P2, because the quality gate cannot pass and future CI would fail from the start.
+
+## Decision
+
+On 2026-12-24 Alf (maintainer) decided to pin Rust: `rust-toolchain.toml` uses `channel = "1.101.0"`. Upgrades are deliberate changes that bump the version and keep `just lint` passing. Laravel Rust requires at least Rust 1.99.
 
 ## Done when
 
