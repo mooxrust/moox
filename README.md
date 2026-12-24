@@ -1,6 +1,6 @@
 # Moox Rust
 
-[Moox PHP](https://github.com/mooxphp/moox/) is a Laravel PHP and Filament framework with nearly 100 packages. Moox Rust is a greenfield reimplementation on Laravel Rust. It starts as an AI-driven software factory: humans and Moox AI use the same `just` and `xtask` commands.
+[Moox PHP](https://github.com/mooxphp/moox/) is a Laravel PHP and Filament framework with nearly 100 packages. Moox Rust is a greenfield reimplementation on Laravel Rust. This monorepo is the development workspace. Installed Moox apps run directly on Laravel Rust without the repository, `just` or `xtask`.
 
 This README is the operating entry for the repository. Nested contracts:
 
@@ -8,7 +8,6 @@ This README is the operating entry for the repository. Nested contracts:
 - [`blueprints/README.md`](blueprints/README.md) — app plans, domains, ports, databases
 - [`crates/README.md`](crates/README.md) — shared Rust and module metadata
 - [`packages/README.md`](packages/README.md) — frontend packages
-- [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md) — process, validation and readiness
 - [`crates/moox-jobs/README.md`](crates/moox-jobs/README.md) — queues, workers, jobs, status and control
 - [`crates/moox-schedule/README.md`](crates/moox-schedule/README.md) — scheduled tasks
 - [`STATUS.md`](STATUS.md) — current gaps
@@ -27,7 +26,7 @@ Current gaps live in [`STATUS.md`](STATUS.md).
 | Laraverse | Brand for Laravel package search |
 | Moox PHP | Laravel PHP based framework |
 | Moox Rust | Laravel Rust based framework |
-| App | Generated, executable Rust application under `apps/` |
+| App | Executable Laravel Rust application. Development copies are generated under `apps/` |
 | Platform | A Moox app in this repository. Names such as Datio or Alf still denote Moox platforms |
 | Blueprint | Tracked plan for one generated app under `blueprints/` |
 | Package | JavaScript / TypeScript package under `packages/` |
@@ -37,8 +36,6 @@ Current gaps live in [`STATUS.md`](STATUS.md).
 | Website | Package for website islands and assets |
 | Shell | Host package that loads admin frontends |
 | Suite | Apps that share a hyphen prefix, for example `datio-*` |
-| Candidate | Next release copy under `apps/<app>/build/candidate/`. `just build` writes it, `just validate` checks it, `just deploy` later promotes it |
-| Live | Currently promoted release under `apps/<app>/live/` |
 | Resource | Migration, model, table, form and blocks |
 | Block | Editor block with a website representation |
 | Theme | Website templates, styles and assets |
@@ -201,7 +198,6 @@ Core crates ship with every Moox platform and stay independently usable. Nested 
 
 | Crate | Purpose |
 | --- | --- |
-| [`moox-runtime`](crates/moox-runtime/README.md) | Process entry, `--moox-validate`, readiness and `APP_BASE_PATH` |
 | [`moox-jobs`](crates/moox-jobs/README.md) | Queues, workers, jobs, status and control. Database and Redis are implemented. The standalone Jobs UI is at `/jobs`. SQS and Cloud are not yet |
 | [`moox-schedule`](crates/moox-schedule/README.md) | Scheduled tasks from the UI and from the database |
 
@@ -234,7 +230,7 @@ App names, domains and ports live in [`blueprints/README.md`](blueprints/README.
 
 | Tool | Managed by | Purpose |
 | --- | --- | --- |
-| xtask | Cargo workspace, monorepo only | Generate, build, develop, validate, deploy. Not part of a Moox installation |
+| xtask | Cargo workspace, monorepo only | Implements complex `just` commands for generation, builds, local development and cleanup |
 | Vite+ | pnpm | Frontend bundling and HMR |
 | TypeScript | pnpm | Type checking |
 | [@shadcn/lint](https://github.com/shadcn-ui/lint) | pnpm | Agent-first lint rules for Tailwind design systems |
@@ -248,13 +244,13 @@ Install these globally:
 | Rust, Cargo, rustup, rustfmt, Clippy | Rust toolchain |
 | Node.js 24+ and pnpm | Frontend workspace |
 | just | Command interface |
-| Git | Source identity and ignore rules |
+| Git | Version control |
 | Laravel CLI | `laravel new --rust` during generate |
 | PostgreSQL | App databases; generate creates missing databases with `psql -U postgres` |
 
-Laravel Herd is optional on macOS for local HTTPS development. Linux and the core build/deploy workflow do not depend on Herd. Redis is expected by the generated Laravel skeletons.
+Laravel Herd is optional on macOS for local HTTPS development. Builds do not depend on Herd. Redis is expected by the generated Laravel skeletons.
 
-## Installation
+## Development prerequisites
 
 ### macOS
 
@@ -286,8 +282,6 @@ cargo install just --locked
 Install Node.js 24 or newer, then `npm install -g pnpm`, and the Laravel CLI.
 
 ### Windows
-
-Build, generate and local run are retained. Self-deployment is not supported.
 
 ```powershell
 winget install Rustlang.Rustup
@@ -321,9 +315,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | `just setup` | Generate lockfile, apps and pnpm dependencies |
 | `just generate [target]` | Create missing apps and refresh overlays |
 | `just rebuild [target]` | Recreate generated apps from the current skeleton |
-| `just build [target]` | Build release candidates |
-| `just validate [target]` | Run quality gates and candidate smoke tests |
-| `just deploy [target]` | Schedule validated deployments on macOS or Linux |
+| `just build [target]` | Build frontend assets and compile the selected apps in release mode |
 | `just dev [target]` | Watch sources and run selected apps |
 | `just run [target]` | Build and run selected apps in release mode |
 | `just check` | `cargo check` and package typecheck scripts |
@@ -349,23 +341,15 @@ An exact app name takes precedence over a suite. Otherwise a suite selects names
 
 ## Build
 
-`build` resolves the selected apps with Cargo metadata, follows local crate dependencies, builds the enabled frontend packages described in [`crates/README.md`](crates/README.md), then compiles each binary. A successful release build stages the executable and runtime files in `apps/<app>/build/candidate/`. The live release is never built in place.
+`just build` resolves the selected apps with Cargo metadata, follows local crate dependencies, builds the enabled frontend packages described in [`crates/README.md`](crates/README.md), then compiles each binary with `cargo build --release`. Binaries go to Cargo's release directory, normally `target/release/`. This command does not install or start an app.
 
-xtask writes `modules.json` into the build output and sets:
+`xtask` writes `apps/<app>/build/modules.json` and sets these variables for build tools and frontend development servers:
 
 | Variable | Meaning |
 | --- | --- |
 | `MOOX_APP` | Selected application Cargo package name |
 | `MOOX_MODULES_FILE` | Absolute path to the generated module manifest |
 | `MOOX_BUILD_DIR` | App-specific generated output directory |
-| `MOOX_RELEASE_DIR` | Candidate or live release directory at runtime |
-| `MOOX_DATA_DIR` | Persistent app data, or disposable validation data |
-| `MOOX_MODE` | `production` or `validation` where applicable |
-| `MOOX_WORKSPACE_DIR` | Repository root for later Moox AI build commands |
-| `MOOX_READY_FILE` | Production readiness marker |
-| `MOOX_RUNTIME_ENV_FILE` | Optional production `runtime.env` outside the release |
-
-xtask stages `public/`, `resources/`, `lang/`, `database/` and `storage/` into the candidate. Generated apps read runtime files from `APP_BASE_PATH`; see [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md).
 
 Cargo metadata is the workspace feature graph, not the exact per-invocation compile graph. Optional features unified through another workspace member can select extra modules. The current contract is the local-path monorepo. Remaining composition gaps are listed in [`STATUS.md`](STATUS.md).
 
@@ -407,77 +391,6 @@ app_server:
 
 Herd replaces `{{port}}` and serves the `.test` domain. Linux keeps `just dev`.
 
-## Self-evolving architecture
-
-```text
-Developer / Moox AI
-         │
-         ▼
-       xtask
-         │
-         ├── build    → isolated release candidate
-         ├── validate → quality gates + candidate smoke test
-         └── deploy   → independent job → live app
-```
-
-```sh
-just build moox
-just validate moox
-just deploy moox
-```
-
-No tag, package publication or commit is required. The source fingerprint includes tracked and non-ignored untracked files. Generated apps, `Cargo.lock`, runtime secrets, databases and caches stay out of Git. Git submodules and symlinked source entries are unsupported.
-
-| Stage | Responsibility |
-| --- | --- |
-| Build | Build frontends, compile the app, stage the candidate, record source and release fingerprints, invalidate previous validation |
-| Validate | Require an unchanged source fingerprint, run fmt, release Clippy and tests for the app, its local crates and xtask, run declared package typecheck/lint/test scripts, boot the candidate, record validation |
-| Deploy | Require a matching validation receipt, queue a launchd or systemd user job, recheck the fingerprint, swap `live/`, wait for readiness |
-
-A validated candidate can be deployed after the mutable source tree has moved on. Do not edit sources during build or validation. This is a local consistency check, not a hermetic build or a security boundary.
-
-```text
-apps/moox/
-├── Cargo.toml
-├── src/
-├── herd.yml
-├── build/
-│   ├── candidate/
-│   ├── candidate.json
-│   └── validated.json
-├── live/
-├── rollback/
-├── data/
-├── .runtime/
-└── runtime.env
-```
-
-### Validation and readiness
-
-xtask starts the candidate with `--moox-validate`, a 60-second timeout, a cleared environment, `MOOX_MODE=validation`, `MOOX_RELEASE_DIR` and a disposable `MOOX_DATA_DIR`. The app-side contract lives in [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md).
-
-Live readiness is a separate gate. xtask waits up to 45 seconds for a marker that matches the current managed PID and stays stable for two seconds.
-
-### Deploy
-
-Self-deployment uses launchd on macOS and systemd user services on Linux. Windows self-deployment is not supported. The app folder, Cargo package and binary name must match. Services run as the repository owner. This deploy path is monorepo `xtask`. An installed platform keeps its queue worker and scheduler alive without `xtask`; see [`moox-jobs`](crates/moox-jobs/README.md) and [`moox-schedule`](crates/moox-schedule/README.md).
-
-On macOS, run from a logged-in GUI session. xtask writes `.xtask/launchd/com.moox.app.<app>.plist` and a one-shot deploy agent. Inspect with:
-
-```sh
-cat .xtask/deploy-moox.json
-launchctl print "gui/$(id -u)/com.moox.app.moox"
-tail -n 100 .xtask/deploy-moox.log
-```
-
-On Linux, install `xtask/systemd/moox-app@.service` after replacing `/ABSOLUTE/PATH/moox`, then `systemctl --user daemon-reload`.
-
-Deployment is asynchronous. A successful CLI exit means the job was accepted. Stop `just dev` or `just run` for the same target first. Suite deploys promote apps independently.
-
-The previous release stays in `live/` through build and validation. The worker then moves it to `rollback/`, starts the candidate and restores the old release if readiness fails. There is a short cutover interruption. Leftover `rollback/` blocks the next deploy until it is inspected. Database migrations stay manual; both releases must support the current schema during cutover.
-
-`xtask/integration/fixture/` is a disposable deploy drill. Copy it to `apps/deploy-fixture` only for that exercise, then remove it and regenerate the lockfile.
-
 ## Cleanup
 
-Stop development processes first. `just clean` removes app build directories, package `dist/` directories and crate dist directories, then runs `cargo clean`. Persistent data, live releases, rollback directories and the deployment journal stay in place.
+Stop development processes first. `just clean` removes app build directories, package `dist/` directories and crate dist directories, then runs `cargo clean`. Persistent app data stays in place.

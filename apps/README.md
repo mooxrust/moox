@@ -13,8 +13,10 @@ just build
 just build <app>
 ```
 
-`generate` creates missing apps and refreshes blueprint overlays. `rebuild` removes the generated skeleton and creates it again. `build` compiles the selected apps and stages a release candidate. Without a target, each command uses `all`. Both generate and rebuild keep durable runtime files such as `.env`, `data/`, `live/`, `storage/` and `.runtime/`. An existing `.env` keeps its current values. Generate adds only keys that are missing from the blueprint `env.example`.
+`generate` creates missing apps and refreshes blueprint overlays. `rebuild` removes the generated skeleton and creates it again. `build` builds the selected frontends and compiles the app binaries in release mode. Without a target, each command uses `all`. Both generate and rebuild preserve `.env`, `data/` and `storage/`. An existing `.env` keeps its current values. Generate adds only keys that are missing from the blueprint `env.example`.
 
-`build`, `validate`, `dev` and `run` generate a missing app first. After a blueprint change, run `just generate <app>` before relying on the generated tree. The command index is in the [root README](../README.md#commands).
+`build`, `dev` and `run` generate a missing app first. After a blueprint change, run `just generate <app>` before relying on the generated tree. The command index is in the [root README](../README.md#commands).
+
+Cargo loads every workspace manifest before it can start `xtask`. If a removed crate blocks generation after a branch change, remove its obsolete dependency table from each affected `apps/<app>/Cargo.toml` and run `just generate` for all apps. Keep the app directories and their data in place.
 
 Do not edit generated app trees as the source of truth. Change the blueprint or a crate, then generate again.

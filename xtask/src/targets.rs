@@ -60,7 +60,6 @@ pub struct App {
     pub binary: String,
     pub root: PathBuf,
     pub dependency_dirs: BTreeSet<PathBuf>,
-    pub quality_packages: BTreeSet<String>,
     pub modules: Vec<Module>,
 }
 
@@ -322,7 +321,6 @@ pub fn resolve(target: &str) -> Result<Workspace> {
         let ids = dependencies(&metadata, &package.id, true)?;
         let watched_ids = dependencies(&metadata, &package.id, false)?;
         let mut dependency_dirs = BTreeSet::new();
-        let mut quality_packages = BTreeSet::from([name.clone()]);
         let mut modules = Vec::new();
 
         for dependency in &metadata.packages {
@@ -332,7 +330,6 @@ pub fn resolve(target: &str) -> Result<Workspace> {
             let dir = package_root(dependency)?;
             if is_direct_child(&dir, &root.join("crates")) {
                 dependency_dirs.insert(dir.clone());
-                quality_packages.insert(dependency.name.to_string());
                 if ids.contains(&dependency.id)
                     && let Some(module) = module(dependency, dir, &root)?
                 {
@@ -348,7 +345,6 @@ pub fn resolve(target: &str) -> Result<Workspace> {
             binary: binary_name(package)?,
             root: package_root(package)?,
             dependency_dirs,
-            quality_packages,
             modules,
         });
     }

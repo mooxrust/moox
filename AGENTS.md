@@ -6,7 +6,6 @@ Read [`README.md`](README.md) first. Nested contracts:
 - [`blueprints/README.md`](blueprints/README.md)
 - [`crates/README.md`](crates/README.md)
 - [`packages/README.md`](packages/README.md)
-- [`crates/moox-runtime/README.md`](crates/moox-runtime/README.md)
 - [`crates/moox-jobs/README.md`](crates/moox-jobs/README.md)
 - [`crates/moox-schedule/README.md`](crates/moox-schedule/README.md)
 - [`STATUS.md`](STATUS.md)
@@ -32,11 +31,11 @@ Use `just` from the repository root. The command index and target rules are in t
 
 ## App and crate rules
 
-- Generated apps start through `moox_runtime::run(app::configure)`.
+- Generated apps start with Laravel Rust's `app::configure().run()`.
+- Keep `just` and `xtask` in the development workspace. Installed apps must run independently of the monorepo.
 - Put composition in blueprint `app.rs`. Laravel Rust does not auto-register crate providers.
 - Name UI packages in `[package.metadata.moox]` as described in [`crates/README.md`](crates/README.md).
 - Keep frontend sources in `packages/<name>`, not inside crates.
-- Keep app routes and providers out of [`moox-runtime`](crates/moox-runtime/README.md).
 - [`moox-test`](crates/moox-test/README.md) is the current fullstack reference.
 
 When working inside a generated Laravel app, follow that app's `AGENTS.md` and the version-matched Laravel Rust docs. Change the blueprint if the generated file would be overwritten.
@@ -47,7 +46,7 @@ When working inside a generated Laravel app, follow that app's `AGENTS.md` and t
 
 ## Do not
 
-- Commit generated apps, `herd.yml`, `Cargo.lock`, `.env`, `live/`, `data/` or build output
+- Commit generated apps, `herd.yml`, `Cargo.lock`, `.env`, persistent app data or build output
 - Edit `apps/<app>/src` as the lasting fix
 - Document a second architecture beside `README.md`
 - Leave [`STATUS.md`](STATUS.md) stale

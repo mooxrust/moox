@@ -27,7 +27,7 @@ struct Blueprint {
 
 pub fn execute(target: &str, rebuild: bool) -> Result<()> {
     let root = targets::root()?;
-    let _lock = crate::release::lock(&root, false)?;
+    let _lock = crate::lock_workspace(&root)?;
     let blueprints = select(&root, target)?;
     for blueprint in &blueprints {
         generate_one(&root, blueprint, rebuild)?;
@@ -215,7 +215,7 @@ fn overlay_seeders(blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
 fn write_main(app_dir: &Path) -> Result<()> {
     fs::write(
         app_dir.join("src/main.rs"),
-        "use std::process::ExitCode;\n\n#[global_allocator]\nstatic GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;\n\nfn main() -> ExitCode {\n    moox_runtime::run(app::configure)\n}\n",
+        "use std::process::ExitCode;\n\n#[global_allocator]\nstatic GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;\n\nfn main() -> ExitCode {\n    app::configure().run()\n}\n",
     )?;
     Ok(())
 }
@@ -297,6 +297,7 @@ fn merge_cargo_toml(blueprint_manifest: &Path, app_manifest: &Path) -> Result<()
         .and_then(Value::as_table)
         .cloned()
         .context("Generated Cargo.toml is missing [dependencies]")?;
+    dependencies.retain(|_, dependency| dependency.get("path").is_none());
     if let Some(blueprint_deps) = blueprint.get("dependencies").and_then(Value::as_table) {
         for (name, value) in blueprint_deps {
             if name == "laravel-rust" {
@@ -306,10 +307,6 @@ fn merge_cargo_toml(blueprint_manifest: &Path, app_manifest: &Path) -> Result<()
         }
     }
     disable_inertia(&mut dependencies)?;
-    dependencies.insert(
-        "moox-runtime".into(),
-        toml::from_str("path = \"../../crates/moox-runtime\"")?,
-    );
 
     let lib = generated
         .get("lib")
@@ -703,8 +700,37 @@ fn remove_if_exists(path: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{disable_inertia, herd_dev_script, overlay_env, parse_env};
+    use super::{disable_inertia, herd_dev_script, merge_cargo_toml, overlay_env, parse_env};
+    use std::fs;
     use toml::Value;
+
+    #[test]
+    fn blueprint_replaces_local_dependencies_and_keeps_framework_version() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let app = dir.path().join("Cargo.toml");
+        let blueprint = dir.path().join("blueprint.toml");
+        fs::write(
+            &app,
+            "[package]\nname = 'test'\n[dependencies]\nlaravel-rust = { version = '0.5' }\nold = { path = '../../crates/old' }\n",
+        )?;
+        fs::write(
+            &blueprint,
+            "[dependencies]\nlaravel-rust = { version = '0.4' }\ncurrent = { path = '../../crates/current' }\n",
+        )?;
+        merge_cargo_toml(&blueprint, &app)?;
+        let manifest: Value = toml::from_str(&fs::read_to_string(app)?)?;
+        let dependencies = &manifest["dependencies"];
+        assert!(dependencies.get("old").is_none());
+        assert_eq!(
+            dependencies["current"]["path"].as_str(),
+            Some("../../crates/current")
+        );
+        assert_eq!(
+            dependencies["laravel-rust"]["version"].as_str(),
+            Some("0.5")
+        );
+        Ok(())
+    }
 
     #[test]
     fn overlay_keeps_existing_env_values_and_adds_missing_keys() {

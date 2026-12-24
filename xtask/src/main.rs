@@ -2,15 +2,17 @@
 
 mod build;
 mod clean;
-mod deploy;
 mod dev;
 mod generate;
-mod release;
 mod run;
 mod targets;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
+use std::{
+    fs::{self, File, OpenOptions},
+    path::Path,
+};
 
 #[derive(Parser)]
 #[command(name = "xtask", about = "moox build and development tooling")]
@@ -36,19 +38,6 @@ enum Command {
         #[arg(default_value = "all")]
         target: String,
     },
-    /// Run quality gates and validate existing build candidates.
-    Validate {
-        #[arg(default_value = "all")]
-        target: String,
-    },
-    /// Schedule validated candidates for deployment (macOS/launchd or Linux/systemd).
-    Deploy {
-        #[arg(default_value = "all")]
-        target: String,
-    },
-    /// Internal detached deployment worker.
-    #[command(hide = true)]
-    Promote { app: String, fingerprint: String },
     /// Develop selected apps, watching source files.
     Dev {
         #[arg(default_value = "all")]
@@ -67,6 +56,20 @@ enum Command {
     CleanAll,
 }
 
+fn lock_workspace(root: &Path) -> Result<File> {
+    let dir = root.join(".xtask");
+    fs::create_dir_all(&dir)?;
+    let lock = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(dir.join("workspace.lock"))?;
+    lock.try_lock()
+        .map_err(|error| anyhow::anyhow!("Cannot lock xtask workspace: {error}"))?;
+    Ok(lock)
+}
+
 fn main() -> Result<()> {
     match Cli::parse().command {
         Command::Generate { target } => generate::execute(&target, false),
@@ -75,12 +78,6 @@ fn main() -> Result<()> {
             generate::ensure(&target)?;
             build::execute(&target)
         }
-        Command::Validate { target } => {
-            generate::ensure(&target)?;
-            release::validate(&target)
-        }
-        Command::Deploy { target } => deploy::execute(&target),
-        Command::Promote { app, fingerprint } => deploy::promote(&app, &fingerprint),
         Command::Dev { target } => {
             generate::ensure(&target)?;
             dev::execute(&target)
@@ -90,12 +87,12 @@ fn main() -> Result<()> {
             run::execute(&target)
         }
         Command::Clean => {
-            let _lock = release::lock(&targets::root()?, false)?;
+            let _lock = lock_workspace(&targets::root()?)?;
             clean::artifacts()
         }
         Command::CleanCache => clean::cache(),
         Command::CleanAll => {
-            let _lock = release::lock(&targets::root()?, false)?;
+            let _lock = lock_workspace(&targets::root()?)?;
             clean::all()
         }
     }

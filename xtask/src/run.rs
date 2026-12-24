@@ -81,11 +81,7 @@ impl Processes {
             );
             fs::copy(&build.executable, &executable)?;
             let mut command = Command::new(executable);
-            command
-                .current_dir(&build.app.root)
-                .env("MOOX_APP", &build.app.name)
-                .env("MOOX_MODULES_FILE", dir.join("modules.json"))
-                .env("MOOX_BUILD_DIR", &dir);
+            command.current_dir(&build.app.root);
             processes.spawn(build.app.name, &mut command, Some(snapshot))?;
         }
         Ok(processes)

@@ -35,14 +35,6 @@ rebuild target="all":
 build target="all":
     cargo run -p xtask -- build "{{target}}"
 
-# Validate existing release candidates.
-validate target="all":
-    cargo run -p xtask -- validate "{{target}}"
-
-# Schedule deployment of validated candidates (macOS/launchd or Linux/systemd).
-deploy target="all":
-    cargo run -p xtask -- deploy "{{target}}"
-
 # Develop all apps, a suite or an individual app.
 dev target="all":
     cargo run -p xtask -- dev "{{target}}"

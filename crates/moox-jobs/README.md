@@ -72,7 +72,7 @@ Shared hosting is implemented in this crate: `MOOX_JOBS_TICK_ENABLED`, `MOOX_JOB
 
 UI and API control pause, continue, retry, restart and failed jobs. They do not fork a long-running worker. CLI, OS or the tick URL execute the work.
 
-`xtask` belongs to the monorepo. It generates, builds, validates and deploys apps in this repository. A Moox installation does not include `xtask`. OS-native worker units for an installed platform cannot depend on `xtask`.
+`xtask` belongs to the monorepo. A Moox installation does not include `xtask`. OS-native worker units for an installed platform cannot depend on `xtask`.
 
 Herd serves the local web app. Herd idle-stop is not a worker operating mode.
 

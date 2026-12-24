@@ -1,7 +1,4 @@
-use crate::{
-    release,
-    targets::{App, Frontend, Workspace},
-};
+use crate::targets::{self, App, Frontend, Workspace};
 use anyhow::{Context, Result, ensure};
 use cargo_metadata::Message;
 use serde_json::json;
@@ -58,11 +55,9 @@ pub fn frontend_command(
 }
 
 pub fn execute(target: &str) -> Result<()> {
-    release::build(target)
-}
-
-pub fn module_manifest(app: &App) -> Result<PathBuf> {
-    module_manifest_in(app, &app.root.join("build"))
+    let workspace = targets::resolve(target)?;
+    build_apps(&workspace, Profile::Release)?;
+    Ok(())
 }
 
 fn frontend_manifest(frontend: &Frontend) -> serde_json::Value {
@@ -74,8 +69,9 @@ fn frontend_manifest(frontend: &Frontend) -> serde_json::Value {
     })
 }
 
-fn module_manifest_in(app: &App, build_dir: &Path) -> Result<PathBuf> {
-    fs::create_dir_all(build_dir)?;
+pub fn module_manifest(app: &App) -> Result<PathBuf> {
+    let build_dir = app.root.join("build");
+    fs::create_dir_all(&build_dir)?;
     let path = build_dir.join("modules.json");
     let modules: Vec<_> = app
         .modules
@@ -103,27 +99,28 @@ fn module_manifest_in(app: &App, build_dir: &Path) -> Result<PathBuf> {
 }
 
 pub fn build_apps(workspace: &Workspace, profile: Profile) -> Result<Vec<BuiltApp>> {
-    let _lock = release::lock(&workspace.root, false)?;
+    let _lock = crate::lock_workspace(&workspace.root)?;
     workspace
         .apps
         .iter()
-        .map(|app| build_app(&workspace.root, app, profile, &app.root.join("build")))
+        .map(|app| build_app(&workspace.root, app, profile))
         .collect()
 }
 
-pub fn build_app(root: &Path, app: &App, profile: Profile, output: &Path) -> Result<BuiltApp> {
+fn build_app(root: &Path, app: &App, profile: Profile) -> Result<BuiltApp> {
     println!("Building {}", app.name);
-    let manifest = module_manifest_in(app, output)?;
+    let manifest = module_manifest(app)?;
+    let output = app.root.join("build");
     if let Some(mut command) = frontend_command(root, &app.frontend_dirs(), "build", false)? {
         command
             .env("MOOX_APP", &app.name)
             .env("MOOX_MODULES_FILE", &manifest)
-            .env("MOOX_BUILD_DIR", output);
+            .env("MOOX_BUILD_DIR", &output);
         let status = command.status().context("Failed to start pnpm")?;
         ensure!(status.success(), "Frontend build failed for {}", app.name);
     }
     install_frontends(app)?;
-    let executable = cargo_build(root, app, &manifest, profile, output)?;
+    let executable = cargo_build(root, app, &manifest, profile, &output)?;
     Ok(BuiltApp {
         app: app.clone(),
         executable,
@@ -154,7 +151,7 @@ fn replace_dir(source: &Path, destination: &Path) -> Result<()> {
     copy_dir(source, destination)
 }
 
-pub(crate) fn copy_dir(source: &Path, destination: &Path) -> Result<()> {
+fn copy_dir(source: &Path, destination: &Path) -> Result<()> {
     fs::create_dir_all(destination)?;
     for entry in fs::read_dir(source).with_context(|| format!("Read {}", source.display()))? {
         let entry = entry?;

@@ -6,13 +6,13 @@ Each blueprint contains:
 
 | File | Purpose |
 | --- | --- |
-| `Cargo.toml` | Package name and app-specific crate dependencies. The generator keeps the `laravel-rust` version from the fresh skeleton, merges these dependencies and injects `moox-runtime`. |
+| `Cargo.toml` | Package name and app-specific crate dependencies. Generate keeps the skeleton's `laravel-rust` version and takes local path dependencies from the blueprint. |
 | `env.example` | App name, URL, database and any other defaults that differ from the Laravel skeleton. Generate copies it to `.env` only when that file is missing. An existing `.env` keeps its values. |
 | `README.md` | What this app is for. |
 | `app.rs` | Application bootstrap copied to `src/app.rs`. Laravel Rust does not auto-register package service providers, so this file is the explicit composition root. |
 | `database/seeders/` | Optional. Generate copies this directory over the skeleton seeders. |
 
-`lib.rs` stays with the Laravel skeleton. Generate writes `src/main.rs` so every app starts through [`moox-runtime`](../crates/moox-runtime/README.md). That crate owns `--moox-validate`, readiness and `APP_BASE_PATH`. It does not depend on `xtask`.
+`lib.rs` stays with the Laravel skeleton. Generate writes `src/main.rs` with the native Laravel Rust entry point `app::configure().run()`.
 
 A TOML-only composition file could generate `app.rs` later. Until crates exist, an explicit `app.rs` is the smaller and clearer contract.
 
