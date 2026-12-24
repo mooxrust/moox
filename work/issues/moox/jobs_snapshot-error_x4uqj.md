@@ -2,7 +2,7 @@
 id: x4uqj
 title: Keep the Jobs UI usable when a snapshot request fails
 type: bug
-status: open
+status: active
 priority: 1
 scope: [moox/moox-jobs]
 affects: []
@@ -10,7 +10,7 @@ milestone:
 plan:
 parent:
 blocked_by: []
-assignee:
+assignee: claude/project-thread-jbi3o8
 github:
 ---
 

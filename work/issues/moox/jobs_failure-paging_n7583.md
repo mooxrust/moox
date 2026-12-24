@@ -2,7 +2,7 @@
 id: n7583
 title: Page through failures without delay
 type: bug
-status: open
+status: active
 priority: 1
 scope: [moox/moox-jobs]
 affects: []
@@ -10,7 +10,7 @@ milestone:
 plan:
 parent:
 blocked_by: []
-assignee:
+assignee: claude/project-thread-jbi3o8
 github:
 ---
 
