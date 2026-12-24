@@ -75,7 +75,7 @@ None.
 | --- | --- | --- | --- |
 | [Reduce the cost of the status collectors](work/issues/datio/source_collector-cost_p65c7.md) | task | `datio/datio-source-*` | no |
 | [Port Moox Connect and Transform to Rust](work/issues/inbox/connect-transform_l6ddy.md) | feature |  | no |
-| [Decide whether Moox AI becomes a component](work/issues/inbox/moox-ai_m6y7g.md) | task |  | no |
+| [Decide whether Moox AI becomes a component](work/issues/inbox/moox-ai_m6y7g.md) | task | `repo/docs` | yes |
 | [Support Laravel Cloud managed queues as a queue mode](work/issues/moox/jobs_cloud_cga12.md) | feature | `moox/moox-jobs` | no |
 | [Support Amazon SQS as a queue mode](work/issues/moox/jobs_sqs_j6kbi.md) | feature | `moox/moox-jobs` | no |
 | [Design issue synchronization with GitHub](work/issues/repo/docs_github-sync_zss1b.md) | task | `repo/docs` | no |

@@ -2,13 +2,13 @@
 id: m6y7g
 title: Decide whether Moox AI becomes a component
 type: task
-status: open
+status: active
 priority: 6
-scope: []
+scope: [repo/docs]
 affects: []
 parent:
 blocked_by: []
-assignee:
+assignee: alf_codex_repo_add-issues
 github:
 ---
 
