@@ -1,0 +1,96 @@
+# Scopes
+
+This is the fixed list of scopes. Plans and issues use only names from this list, plus the wildcards below. A missing scope is added here first, in a change that a human approves. How scopes are used is defined in [`README.md`](README.md#scope).
+
+The second part of a scope is the directory name of the crate, package or blueprint. Groups only order this list. They are not part of the name, because a component such as Moox Jobs is used by many apps.
+
+| State | Meaning |
+| --- | --- |
+| exists | Has tracked files |
+| planned | Named and reserved, no files yet |
+| unclear | Named, need not confirmed |
+
+Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-source-*` covers all Datio sources.
+
+## Monorepo
+
+| Scope | Covers | State |
+| --- | --- | --- |
+| `repo/rust` | Rust workspace: `Cargo.toml`, `rust-toolchain.toml` | exists |
+| `repo/npm` | npm workspace: `package.json`, `pnpm-workspace.yaml` | exists |
+| `repo/xtask` | `xtask/`, `justfile`, `.gitignore` | exists |
+| `repo/docs` | `README.md`, `AGENTS.md`, `CLAUDE.md` and the index READMEs in `apps/`, `blueprints/`, `crates/` and `packages/` | exists |
+
+## Moox
+
+### Moox App
+
+| Scope | Name | Purpose | State |
+| --- | --- | --- | --- |
+| `moox/moox` | Moox App | The app that composes the components below | exists |
+| `moox/moox-core` | Moox Core | Not needed yet | unclear |
+| `moox/moox-jobs` | Moox Jobs | Queues, workers, jobs, status and control | exists |
+| `moox/moox-schedule` | Moox Schedule | Scheduled tasks | exists |
+| `moox/moox-admin` | Moox Admin | Admin shell, components (shadcn/ui), layouts, admin themes | planned |
+| `moox/moox-user` | Moox User | Users | planned |
+| `moox/moox-permission` | Moox Permission | Permissions, based on Spatie Permission | planned |
+| `moox/moox-taxonomies` | Moox Taxonomies | Taxonomies | planned |
+| `moox/moox-pages` | Moox Pages | CMS | planned |
+| `moox/moox-blocks` | Moox Blocks | Gutenberg | planned |
+| `moox/moox-web` | Moox Web | Website routing, themes, localization | planned |
+| `moox/moox-theme` | Moox Theme | Website shell, components (Basecoat), layouts | planned |
+| `moox/moox-cookie` | Moox Cookie | Cookies | planned |
+| `moox/moox-commerce` | Moox Commerce | Shop, cart | planned |
+| `moox/moox-products` | Moox Products | PIM | planned |
+| `moox/moox-plugins` | Moox Plugins | Package manager | planned |
+| `moox/moox-order` | Moox Order | Orders | planned |
+| `moox/moox-delivery` | Moox Delivery | Delivery | planned |
+| `moox/moox-invoice` | Moox Invoice | Invoices | planned |
+| `moox/moox-billing` | Moox Billing | E-billing, as a package or SaaS | planned |
+
+### Moox platforms and services
+
+| Scope | Name | Purpose | State |
+| --- | --- | --- | --- |
+| `moox/moox-website` | Moox Website | Website of Moox | planned |
+| `moox/moox-demo` | Moox Demo | Demo | planned |
+| `moox/moox-hub` | Moox Hub | Plugins and themes | planned |
+| `moox/moox-registry` | Moox Package Registry | Package registry, part of Moox Hub | planned |
+| `moox/moox-central` | Moox Central | Run many Moox apps, for resellers, agencies and companies | planned |
+| `moox/moox-devops` | Moox Devops | Monitor and deploy many Moox apps | planned |
+| `moox/moox-build` | Moox Build | Generate Moox apps | planned |
+| `moox/moox-builder` | Moox Builder | Develop and distribute plugins, part of Moox Build | planned |
+| `moox/moox-designer` | Moox Designer | Develop and distribute themes, part of Moox Build | planned |
+| `moox/moox-cloud` | Moox Cloud | Managed Moox on Laravel Cloud | planned |
+
+### Development
+
+| Scope | Name | Purpose | State |
+| --- | --- | --- | --- |
+| `moox/moox-test` | Moox Test | Fullstack reference | exists |
+| `moox/moox-webshell` | Moox Webshell | Current admin host, to be replaced by Moox Admin according to a [draft plan](plans/moox/admin_consistency.md) | exists |
+
+## Datio
+
+| Scope | Name | Purpose | State |
+| --- | --- | --- | --- |
+| `datio/datio-worker` | Datio Worker | Runs the sources, worker dashboard | exists |
+| `datio/datio-source-crates-io` | Source crates.io | Schema and jobs, part of Datio Worker | exists |
+| `datio/datio-source-go` | Source Go | Schema and jobs, part of Datio Worker | exists |
+| `datio/datio-source-npm` | Source npm | Schema and jobs, part of Datio Worker | exists |
+| `datio/datio-source-packagist` | Source Packagist | Schema and jobs, part of Datio Worker | exists |
+| `datio/datio-sync` | Datio Sync | Derives source modes from data | exists |
+| `datio/datio-webshell` | Datio Webshell | Current worker host, to be replaced by Moox Admin according to a [draft plan](plans/moox/admin_consistency.md) | exists |
+| `datio/datio-central` | Datio Central | Central platform | exists |
+| `datio/datio-core` | Datio Core | Identity, source catalog and status, used by every Datio app | exists |
+| `datio/datio-api` | Datio Rest | REST API | exists |
+| `datio/datio-web` | Datio Web | App at `datio.test` | exists |
+| `datio/datio-one` | Datio One | Purpose not described yet | planned |
+| `datio/datio-hub` | Datio Hub | Purpose not described yet | planned |
+
+## Others
+
+| Scope | Name | Purpose | State |
+| --- | --- | --- | --- |
+| `laraverse/laraverse` | Laraverse | Laravel package search | exists |
+| `alf/alf-mx` | Alf | Personal platform | exists |
