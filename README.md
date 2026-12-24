@@ -74,6 +74,7 @@ Chats and external documents are workspaces. What exists only there is not agree
 
 - Moox Rust is developed concurrently by multiple harnesses and workers, locally and remotely. Local checkouts and GitHub can contain different, independently advancing work. Neither is automatically the latest overall state.
 - [Discover the workspace and unmerged work](work/README.md#see-unmerged-work) before starting. State the branch, commit and relevant access limitations when reporting findings. Distinguish verified local and remote facts, current implementation, agreed decisions and proposals.
+- Every local agent must use a [dedicated Git worktree](work/README.md#local-agent-worktrees) and its own working branch, even when working alone. Keep the primary checkout free for the maintainer. Concurrent sessions of the same agent need separate worktrees and branches.
 - [Claim an issue](work/README.md#claim-an-issue) on a published branch before writing code. One issue, one working branch, one merge. Publish new working branches immediately, even when work is not complete.
 - Never take over another worker's claim without a human. Preserve existing worktrees, branches, uncommitted changes and commits. Do not synchronize someone else's work or perform unauthorized merges, rebases, resets, stashes, force pushes or cleanup.
 - [Prioritize work](work/README.md#priorities) using the common P1–P7 definitions. Priority does not override ownership or approval.

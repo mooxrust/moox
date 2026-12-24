@@ -156,6 +156,22 @@ git log --all --not origin/main --source --name-status --format='%h %S %an, %ar:
 
 Fetching updates remote-tracking references; it does not integrate work into the current branch. Inspect other relevant branch heads, work items, commits and diffs before changing the same scope. Do not automatically pull, merge, rebase, reset or stash to make states look identical. In a GitHub-only environment, inspect the available remote branches, commits and work files instead and state that local-only work and uncommitted files are invisible. Commit new issues and claims immediately and publish them as soon as possible. `STATUS.md` is an index of the checked-out state, not the live state of every worker.
 
+### Local agent worktrees
+
+Follow the [parallel work agreement](../README.md#parallel-work). After discovery, use `git worktree list` and `git branch -vv` to check the path and branch. Resume only a worktree assigned to your session. If the branch is already checked out elsewhere, resolve ownership before continuing. Never force a second checkout.
+
+For a new branch, set `branch` to the [worker branch name](#branch-names) and `base` to the verified base commit. From the repository root, create a sibling worktree as part of the [claim procedure](#claim-an-issue).
+
+```sh
+git worktree add -b "$branch" "../$branch" "$base"
+cd "../$branch"
+git push -u origin "$branch"
+```
+
+Publish the claim and check for competing claims before implementation. Run edits and checks from the assigned worktree. Keep generated apps, local environment files and dependencies there. For a fresh development environment, use `just setup` only after checking the [app settings](../blueprints/README.md). Worktrees share host services. Reserve distinct ports, domains and databases or use an isolated runtime before generating apps, migrating or running checks that use those resources. Check command defaults for shared database targets.
+
+After merge, stop your processes and inspect `git status --short --branch` and any ignored local data worth keeping. Preserve unpublished commits, changes and local data. From outside the clean worktree, run `git worktree remove "<path>"` for your own finished worktree before deleting its branch. If removal fails, investigate without forcing it. Leave other sessions and their claims intact.
+
 ### Worker coordination
 
 The registry below describes the current factory configuration and preferred tasks, not exclusive assignments. Verify capabilities in the actual session. A local designation does not guarantee that each session can read local files or access the browser.
