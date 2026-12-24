@@ -2,7 +2,7 @@
 id: v9mas
 title: Add a license
 type: task
-status: active
+status: done
 priority: 2
 scope: [repo/*]
 affects: [moox/*, datio/*]
