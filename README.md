@@ -2,7 +2,7 @@
 
 [Moox PHP](https://github.com/mooxphp/moox/) is a Laravel PHP and Filament framework with nearly 100 packages. Moox Rust is a greenfield reimplementation on Laravel Rust. This monorepo is the development workspace. Installed Moox apps run directly on Laravel Rust without the repository, `just` or `xtask`.
 
-This README is the operating entry for the repository. Nested contracts:
+This README is the operating entry for the repository for humans and AI alike. The central GitHub repository is [mooxrust/moox](https://github.com/mooxrust/moox). Nested contracts:
 
 - [`apps/README.md`](apps/README.md) — generated apps
 - [`blueprints/README.md`](blueprints/README.md) — app plans, domains, ports, databases
@@ -12,7 +12,7 @@ This README is the operating entry for the repository. Nested contracts:
 - [`crates/moox-schedule/README.md`](crates/moox-schedule/README.md) — scheduled tasks
 - [`work/README.md`](work/README.md) — milestones, plans and issues
 - [`STATUS.md`](STATUS.md) — generated index of open issues, plans and milestones
-- [`AGENTS.md`](AGENTS.md) — agent entry
+- [`AGENTS.md`](AGENTS.md) — AI-only execution instructions
 
 ## Project Status
 
@@ -42,9 +42,12 @@ These agreements bind everyone who works in this repository, humans and agents. 
 | What do we build, and why this way? | [`work/plans/`](work/README.md#plans) |
 | What is to be done, how urgent, who works on it? | [`work/issues/`](work/README.md#issues), listed in [`STATUS.md`](STATUS.md) |
 | How does it work today? | This README and the nested READMEs |
-| How do agents work here? | [`AGENTS.md`](AGENTS.md) |
+| How do humans and AI work together? | This README and the work format in [`work/README.md`](work/README.md) |
+| How do agents execute those agreements? | [`AGENTS.md`](AGENTS.md) |
 
-Chats and external documents are workspaces. What exists only there is not agreed.
+A README is for humans and AI. An AGENTS.md is for AI only: it provides execution instructions, not a second set of shared agreements or a second architecture. This applies to nested documents as well. Each rule has one authoritative location; other documents link to it instead of repeating it. Harness-specific instructions must point to the repository rather than hold independent copies.
+
+Chats and external documents are workspaces. What exists only there is not agreed. Common rule changes require explicit maintainer approval, must be versioned and published, and must be communicated promptly by the responsible maintainer to active workers. Workers re-read the agreed rules at the start of work and before relevant changes. If rule versions conflict, report the difference and ask the maintainer; do not silently choose or overwrite one.
 
 ### Approval
 
@@ -62,9 +65,13 @@ Chats and external documents are workspaces. What exists only there is not agree
 
 ### Parallel work
 
-- [Claim an issue](work/README.md#claim-an-issue) with a pushed branch before writing code. One issue, one branch, one merge.
-- [Check unmerged work](work/README.md#see-unmerged-work) before starting.
-- Never take over the claim of someone else without a human.
+- Moox Rust is developed concurrently by multiple harnesses and workers, locally and remotely. Local checkouts and GitHub can contain different, independently advancing work. Neither is automatically the latest overall state.
+- [Discover the workspace and unmerged work](work/README.md#see-unmerged-work) before starting. State the branch, commit and relevant access limitations when reporting findings. Distinguish verified local and remote facts, current implementation, agreed plans and proposals.
+- [Claim an issue](work/README.md#claim-an-issue) on a published branch before writing code. One issue, one working branch, one merge. Publish new working branches immediately, even when work is not complete.
+- Never take over another worker's claim without a human. Preserve existing worktrees, branches, uncommitted changes and commits. Do not synchronize someone else's work or perform unauthorized merges, rebases, resets, stashes, force pushes or cleanup.
+- [Prioritize work](work/README.md#priorities) using the common P1–P7 definitions. Priority does not override ownership or approval.
+- Coordinate tasks, claims, blockers and handoffs through [`work/`](work/README.md#worker-coordination). Git commits, branches and pull requests describe implementation history; a product changelog describes changes for users and developers, not live worker coordination.
+- The worker orchestration and independent review workflow (who implements, who reviews and how results are integrated) remains to be designed and approved. Do not infer mandatory assignments or a review gate from preferred worker capabilities.
 
 ### Public repository
 
@@ -93,6 +100,10 @@ Chats and external documents are workspaces. What exists only there is not agree
 | Resource | Migration, model, table, form and blocks |
 | Block | Editor block with a website representation |
 | Theme | Website templates, styles and assets |
+| Harness | The environment and tools through which an AI worker operates |
+| Model | The AI model used by a worker |
+| Worker | A concrete working instance identified by a user and worker label |
+| Execution environment | Where an instance performs its work and what repository, runtime and browser access it actually has |
 
 ## Conventions
 
@@ -107,6 +118,8 @@ Shared product behaviour such as REST, transport, authentication and UI infrastr
 Public websites follow:
 
 > HTML First. Progressive Enhancement. Islands where needed.
+
+The agreed admin routing target is `/admin` as the common namespace. Administrative areas use `/admin/<area>`, for example `/admin/jobs`, `/admin/schedule` and `/admin/users`. A component must still be usable independently where its contract requires it; a standalone UI does not imply a separate admin namespace in a composed platform. The current standalone Jobs UI remains at `/jobs` until its [admin registration issue](work/issues/moox/jobs_admin-area_brac1.md) is implemented. Datio's `/queues` must migrate to `/admin/jobs` as part of the [shared admin migration](work/issues/datio/webshell_shared-shell_xxau2.md). These are target contracts, not claims that the routes have already changed.
 
 Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the admin shell as a static SPA. Websites use MiniJinja, Tailwind CSS, Unpoly, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The website asset toolchain remains open.
 
