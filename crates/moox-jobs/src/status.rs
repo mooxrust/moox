@@ -7,10 +7,10 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 
 use crate::config::{self, Profile};
-use crate::profile;
 use crate::failures::{self, Group};
 use crate::metrics::{Rates, Sampler};
 use crate::mode::Mode;
+use crate::profile;
 use crate::store::{self, WorkerRecord};
 use crate::{control, recorder::RunRecord};
 

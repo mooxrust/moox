@@ -119,13 +119,13 @@ export function Queues({ full = false }: { full?: boolean }) {
 
 export function Workers({ full = false }: { full?: boolean }) {
   const { data: { overview: { workers } }, act, busy } = useDashboard();
-  const recent = workers.filter((w) => w.alive || Date.now() - Date.parse(w.last_seen_at) < 3_600_000);
-  const visible = full ? recent : recent.filter((w) => w.alive);
-  const alive = recent.filter((w) => w.alive).length;
-  const sorted = [...(visible.length ? visible : recent)].sort((a, b) => Date.parse(b.last_seen_at) - Date.parse(a.last_seen_at));
+  const aliveWorkers = workers.filter((worker) => worker.alive);
+  const visible = full ? workers : aliveWorkers;
+  const sorted = [...visible].sort((a, b) => Date.parse(b.last_seen_at) - Date.parse(a.last_seen_at));
   const empty = "No worker heartbeat yet.";
+  const stale = workers.length - aliveWorkers.length;
   return (
-    <Panel title="Workers" meta={`${alive} of ${recent.length} alive · heartbeat`}
+    <Panel title="Workers" className={full ? "" : "workers-panel"} meta={stale > 0 ? `${aliveWorkers.length} alive · ${stale} recently stopped` : `${aliveWorkers.length} alive · heartbeat`}
       tools={full
         ? <button className="btn small" disabled={busy} onClick={() => act({ kind: "restart" })}><Icon name="retry" />Restart</button>
         : <Link href="#workers">All workers</Link>}>
@@ -138,21 +138,23 @@ export function Workers({ full = false }: { full?: boolean }) {
           { label: "Last heartbeat", cell: (w) => dateTime(w.last_seen_at) },
           { label: "Status", cell: (w) => <Badge tone={w.alive ? "ok" : "bad"}>{w.alive ? "Alive" : "Stale"}</Badge> },
         ]} />
-      ) : !visible.length ? <Empty>{empty}</Empty> : (
-        sorted.slice(0, 4).map((w) => (
-          <div key={w.id} className="worker">
-            <div className="spread">
-              <span className="mono clip" title={w.id}>{w.host}:{w.pid}</span>
-              <Badge tone={w.alive ? "ok" : "bad"}>{w.alive ? "Alive" : "Stale"}</Badge>
+      ) : !sorted.length ? <Empty>{empty}</Empty> : (
+        <div className="workers">
+          {sorted.map((w) => (
+            <div key={w.id} className="worker">
+              <div className="spread">
+                <span className="mono clip" title={w.id}>{w.host}:{w.pid}</span>
+                <Badge tone={w.alive ? "ok" : "bad"}>{w.alive ? "Alive" : "Stale"}</Badge>
+              </div>
+              <dl className="facts">
+                <dt>Connection</dt><dd>{w.connection}</dd>
+                <dt>Queues</dt><dd>{w.queues}</dd>
+                <dt>Started</dt><dd>{dateTime(w.started_at)}</dd>
+                <dt>Heartbeat</dt><dd>{dateTime(w.last_seen_at)}</dd>
+              </dl>
             </div>
-            <dl className="facts">
-              <dt>Connection</dt><dd>{w.connection}</dd>
-              <dt>Queues</dt><dd>{w.queues}</dd>
-              <dt>Started</dt><dd>{dateTime(w.started_at)}</dd>
-              <dt>Heartbeat</dt><dd>{dateTime(w.last_seen_at)}</dd>
-            </dl>
-          </div>
-        ))
+          ))}
+        </div>
       )}
     </Panel>
   );
@@ -166,11 +168,11 @@ export function Monitoring({ full = false }: { full?: boolean }) {
     <div className="pair monitoring">
       <Panel title="Monitoring health" tools={health.stale ? <Badge tone="bad">Stale</Badge>
         : health.dropped ? <Badge tone="warn">Loss detected</Badge> : <Badge tone="ok">Current</Badge>}>
-        <dl>
-          <div className="spread"><dt>Dropped events</dt><dd className={health.dropped ? "danger" : ""}>{formatCount(health.dropped)}</dd></div>
-          <div className="spread"><dt>Buffered events</dt><dd>{formatCount(health.buffered)}</dd></div>
-          <div className="spread"><dt>Flush latency</dt><dd>{duration(health.flush_ms)}</dd></div>
-          <div className="spread"><dt>Sampled</dt><dd>{dateTime(health.sampled_at)}</dd></div>
+        <dl className="health-metrics">
+          <div><dt>Dropped events</dt><dd className={health.dropped ? "danger" : ""}>{formatCount(health.dropped)}</dd></div>
+          <div><dt>Buffered events</dt><dd>{formatCount(health.buffered)}</dd></div>
+          <div><dt>Flush latency</dt><dd>{duration(health.flush_ms)}</dd></div>
+          <div><dt>Sampled</dt><dd>{dateTime(health.sampled_at)}</dd></div>
         </dl>
       </Panel>
       <Panel title="Incident history" meta={quantity(incidents.length, "incident")}

@@ -7,7 +7,7 @@ Generated Laravel Rust application `datio-worker`.
 - Development database: `datio_worker`
 - Live database after cutover: `worker`
 
-The generated `.env` starts on `datio_worker`. After cutover it points at the existing `worker` database. `worker.test` can later move to this app.
+The generated `.env` starts on `datio_worker`. After cutover it points at the existing `worker` database. Generate keeps that live `.env`. `worker.test` can later move to this app.
 
 ## Processes
 
@@ -20,4 +20,4 @@ just queue-worker datio-worker
 just scheduler datio-worker
 ```
 
-`just queue-worker` starts one platform worker through `moox-jobs:work`. `APP_ENV=production` is set so the scheduler, not local ticks, dispatches the recurring jobs.
+`just queue-worker` starts one platform worker through `moox-jobs:work`. `APP_ENV=production` is set so the scheduler, not local ticks, dispatches the recurring jobs. Live Datio currently keeps that worker alive as the launchd agent `com.moox.jobs.datio-worker`.

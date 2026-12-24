@@ -13,7 +13,7 @@ just build
 just build <app>
 ```
 
-`generate` creates missing apps and refreshes blueprint overlays. `rebuild` removes the generated skeleton and creates it again. `build` compiles the selected apps and stages a release candidate. Without a target, each command uses `all`. Both generate and rebuild keep durable runtime files such as `.env`, `data/`, `live/`, `storage/` and `.runtime/`.
+`generate` creates missing apps and refreshes blueprint overlays. `rebuild` removes the generated skeleton and creates it again. `build` compiles the selected apps and stages a release candidate. Without a target, each command uses `all`. Both generate and rebuild keep durable runtime files such as `.env`, `data/`, `live/`, `storage/` and `.runtime/`. An existing `.env` keeps its current values. Generate adds only keys that are missing from the blueprint `env.example`.
 
 `build`, `validate`, `dev` and `run` generate a missing app first. After a blueprint change, run `just generate <app>` before relying on the generated tree. The command index is in the [root README](../README.md#commands).
 

@@ -21,7 +21,10 @@ function describe(action: Action) {
     case "forget":
       return { title: "Forget failure", detail: `Permanently delete the failure record for ${action.job.name} · ${action.job.job_id}.` };
     case "restart":
-      return { title: "Request restart", detail: "Signal workers to exit after the current job. A process manager must start them again." };
+      return {
+        title: "Request restart",
+        detail: "Workers finish the current job and then exit. Supervised workers such as moox-jobs:work start again. Unsupervised queue:work processes stay stopped until they are started again.",
+      };
     case "pause":
       return { title: action.queue ? "Pause queue" : "Pause all", detail: `Stop taking new work from ${action.queue ?? "all queues"}.` };
     case "continue":

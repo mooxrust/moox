@@ -18,6 +18,7 @@ pub const HEALTH: &str = "moox_jobs_health";
 pub const PROFILE: &str = "moox_jobs_profile";
 const REDIS_WORKERS: &str = "moox:jobs:workers";
 const ALIVE_FOR: i64 = 60;
+const SHOW_FOR: i64 = 300;
 pub const RUN_LIMIT: u64 = 1000;
 const PAGE: u64 = 25;
 const HISTORY_SECONDS: i64 = 7 * 24 * 60 * 60;
@@ -416,7 +417,9 @@ async fn write_database_worker(worker: &WorkerRecord) -> laravel::Result<()> {
 }
 
 async fn database_workers() -> laravel::Result<Vec<WorkerRecord>> {
+    let since = laravel::now().minus(SHOW_FOR.seconds()).timestamp();
     let rows: Vec<WorkerRecord> = db::table(WORKERS)
+        .filter(col("last_seen_at").ge(since))
         .order_by(col("last_seen_at").desc())
         .limit(50)
         .get()
@@ -574,7 +577,7 @@ async fn write_redis_worker(worker: &WorkerRecord) -> laravel::Result<()> {
     Ok(())
 }
 
-async fn redis_workers() -> laravel::Result<Vec<WorkerRecord>> {
+async fn redis_worker_records() -> laravel::Result<Vec<WorkerRecord>> {
     let rows = redis::hgetall(REDIS_WORKERS).await?;
     let mut workers = Vec::new();
     for payload in rows.into_values() {
@@ -582,6 +585,13 @@ async fn redis_workers() -> laravel::Result<Vec<WorkerRecord>> {
             workers.push(worker);
         }
     }
+    Ok(workers)
+}
+
+async fn redis_workers() -> laravel::Result<Vec<WorkerRecord>> {
+    let mut workers = redis_worker_records().await?;
+    let since = laravel::now().timestamp().as_second() - SHOW_FOR;
+    workers.retain(|worker| worker.last_seen_at.as_second() >= since);
     workers.sort_by_key(|worker| std::cmp::Reverse(worker.last_seen_at));
     workers.truncate(50);
     Ok(workers)
@@ -721,7 +731,7 @@ async fn prune_redis() -> laravel::Result<(u64, u64)> {
         removed_runs += trim_redis_runs(&connection, &queue, oldest).await?;
     }
     prune_redis_minutes(&connection).await?;
-    let workers = redis_workers().await?;
+    let workers = redis_worker_records().await?;
     let stale_before = laravel::now().minus(1_i64.days()).timestamp().as_second();
     let mut removed_workers = 0_u64;
     for worker in workers {

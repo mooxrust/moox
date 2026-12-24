@@ -11,24 +11,35 @@ import {
 import { dateTime, duration, formatCount } from "./format";
 import { Badge, Empty, Pagination, Panel, RequestError, Table, useDashboard } from "./ui";
 
-
 function hashQuery() {
   return new URLSearchParams(location.hash.split("?")[1] ?? "");
 }
 
-function pageFromHash() {
-  return Math.max(1, Number(hashQuery().get("page") ?? "1") || 1);
+function pageOf(query: URLSearchParams, key: string) {
+  return Math.max(1, Number(query.get(key) ?? "1") || 1);
+}
+
+function jobsHref(page: number, jobId: string, slow: boolean) {
+  const params = hashQuery();
+  if (jobId) params.set("job_id", jobId);
+  else params.delete("job_id");
+  const key = slow ? "slow" : "page";
+  if (page > 1) params.set(key, String(page));
+  else params.delete(key);
+  const query = params.toString();
+  return query ? `#jobs?${query}` : "#jobs";
 }
 
 export function Runs({ slow = false }: { slow?: boolean }) {
   const { data: { profile } } = useDashboard();
-  const [jobId, setJobId] = useState(() => hashQuery().get("job_id") ?? "");
-  const page = pageFromHash();
+  const [query, setQuery] = useState(hashQuery);
   useEffect(() => {
-    const sync = () => setJobId(hashQuery().get("job_id") ?? "");
+    const sync = () => setQuery(hashQuery());
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
+  const jobId = query.get("job_id") ?? "";
+  const page = pageOf(query, slow ? "slow" : "page");
   const runs = useQuery({
     queryKey: ["jobs", "runs", page, jobId, slow],
     queryFn: ({ signal }) => fetchRuns(page, jobId, slow, signal),
@@ -38,19 +49,7 @@ export function Runs({ slow = false }: { slow?: boolean }) {
     return <Empty>Individual runs are disabled at this verbosity.</Empty>;
   }
   return (
-    <Panel title={slow ? "Slow jobs" : "Recent runs"} meta="Last 24 hours, capped per queue">
-      <form className="toolbar" onSubmit={(event) => event.preventDefault()}>
-        <input
-          value={jobId}
-          onChange={(event) => {
-            const next = event.target.value.trim();
-            setJobId(next);
-            location.hash = next ? `jobs?job_id=${encodeURIComponent(next)}` : "jobs";
-          }}
-          placeholder="Find job by ID"
-          aria-label="Find job by ID"
-        />
-      </form>
+    <Panel title={slow ? "Slow jobs" : "Recent runs"} meta={jobId ? `Job ${jobId}` : "Last 24 hours, capped per queue"}>
       {runs.isError ? <RequestError error={runs.error} retry={() => void runs.refetch()} /> : null}
       <Table
         rows={runs.data?.runs ?? []}
@@ -65,14 +64,14 @@ export function Runs({ slow = false }: { slow?: boolean }) {
           { label: "Finished", cell: (run) => dateTime(run.finished_at) },
         ]}
       />
-      <Pagination page={page} more={runs.data?.more ?? false} href={(next) => `#jobs?page=${next}`} />
+      <Pagination page={page} more={runs.data?.more ?? false} href={(next) => jobsHref(next, jobId, slow)} />
     </Panel>
   );
 }
 
 export function Failures({ grouped }: { grouped: boolean }) {
   const { data: { profile, groups, overview, failed_jobs }, act } = useDashboard();
-  const page = pageFromHash();
+  const page = pageOf(hashQuery(), "page");
   const [open, setOpen] = useState<FailedJob | null>(null);
   const list = useQuery({
     queryKey: ["jobs", "failed", page],
@@ -98,7 +97,7 @@ export function Failures({ grouped }: { grouped: boolean }) {
             { label: "Queue", cell: (group) => group.queue },
             { label: "Events", numeric: true, cell: (group) => formatCount(group.count) },
             { label: "Retry", numeric: true, cell: (group: Group) => (
-              <button className="btn small" onClick={() => act({ kind: "group", group })}>Retry all</button>
+              <button className="btn small" onClick={() => act({ kind: "group", group })}>Retry</button>
             ) },
           ]}
         />
@@ -135,7 +134,7 @@ export function Failures({ grouped }: { grouped: boolean }) {
           <button className="btn small" onClick={() => setOpen(null)}>Close</button>
         </div>
       )}
-      <Pagination page={page} more={(list.data?.length ?? 0) === 25} href={(next) => `#failures?page=${next}`} />
+      <Pagination page={page} more={(list.data?.length ?? 0) === 25} href={(next) => next > 1 ? `#failures?page=${next}` : "#failures"} />
     </Panel>
   );
 }
@@ -157,7 +156,7 @@ export function Classes() {
         rowKey={(row) => row.name}
         empty="No class statistics yet."
         columns={[
-          { label: "Class", cell: (row) => <span className="mono">{row.name}</span> },
+          { label: "Class", cell: (row) => <span className="mono wrap-text">{row.name}</span> },
           { label: "Count", numeric: true, cell: (row) => formatCount(row.count) },
           { label: "Avg", numeric: true, cell: (row) => duration(row.avg_ms) },
           { label: "p95", numeric: true, show: profile.capabilities.percentiles, cell: (row) => duration(row.p95_ms) },

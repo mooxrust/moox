@@ -50,11 +50,13 @@ export function Panel({ title, meta, tools, children, className = "" }: {
 }) {
   return (
     <section className={`panel ${className}`}>
-      <header className="panel-head">
-        <div className="panel-title"><h2>{title}</h2>{meta && <span>{meta}</span>}</div>
-        {tools}
-      </header>
-      {children}
+      <div className="panel-frame">
+        <header className="panel-head">
+          <div className="panel-title"><h2>{title}</h2>{meta && <span>{meta}</span>}</div>
+          {tools}
+        </header>
+        {children}
+      </div>
     </section>
   );
 }

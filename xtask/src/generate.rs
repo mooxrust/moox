@@ -198,7 +198,7 @@ fn apply_blueprint(blueprint: &Blueprint, app_dir: &Path, overlay_env: bool) -> 
     write_herd(blueprint, app_dir)?;
     patch_vite(blueprint, app_dir)?;
     strip_inertia(app_dir)?;
-    use_jobs_worker(&app_dir.join("package.json"))?;
+    use_jobs_worker(&app_dir.join("package.json"), &blueprint.name)?;
     ensure_database(blueprint)?;
     remove_if_exists(&app_dir.join("Cargo.lock"))?;
     Ok(())
@@ -332,31 +332,20 @@ fn write_env(blueprint: &Blueprint, app_dir: &Path, overlay: bool) -> Result<()>
     let example = fs::read_to_string(blueprint.root.join("env.example"))?;
     if !env_path.is_file() {
         fs::write(&env_path, &example)?;
+        return Ok(());
     }
     if !overlay {
         return Ok(());
     }
     let current = fs::read_to_string(&env_path)?;
-    let key = env_value(&current, "APP_KEY").filter(|value| !value.is_empty());
-    let mut merged = overlay_env(&current, &example);
-    if let Some(key) = key {
-        merged = set_env_value(&merged, "APP_KEY", &key);
-    }
-    fs::write(env_path, merged)?;
+    fs::write(env_path, overlay_env(&current, &example))?;
     Ok(())
 }
 
 fn overlay_env(current: &str, example: &str) -> String {
     let mut values = parse_env(current);
     for (key, value) in parse_env(example) {
-        if key == "APP_KEY"
-            && values
-                .get("APP_KEY")
-                .is_some_and(|existing| !existing.is_empty())
-        {
-            continue;
-        }
-        values.insert(key, value);
+        values.entry(key).or_insert(value);
     }
     render_env(current, &values)
 }
@@ -377,27 +366,6 @@ fn parse_env(contents: &str) -> std::collections::BTreeMap<String, String> {
 
 fn env_value(contents: &str, key: &str) -> Option<String> {
     parse_env(contents).get(key).cloned()
-}
-
-fn set_env_value(contents: &str, key: &str, value: &str) -> String {
-    let mut found = false;
-    let mut lines: Vec<String> = contents
-        .lines()
-        .map(|line| {
-            if line.starts_with(&format!("{key}=")) {
-                found = true;
-                format!("{key}={value}")
-            } else {
-                line.to_owned()
-            }
-        })
-        .collect();
-    if !found {
-        lines.push(format!("{key}={value}"));
-    }
-    let mut rendered = lines.join("\n");
-    rendered.push('\n');
-    rendered
 }
 
 fn render_env(original: &str, values: &std::collections::BTreeMap<String, String>) -> String {
@@ -553,19 +521,53 @@ fn strip_vite_inertia(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn use_jobs_worker(path: &Path) -> Result<()> {
+fn use_jobs_worker(path: &Path, app: &str) -> Result<()> {
     if !path.is_file() {
         return Ok(());
     }
-    let contents = fs::read_to_string(path)?;
-    let updated = contents.replace(
+    let contents = fs::read_to_string(path)?.replace(
         "cargo run --quiet -- queue:work",
         "cargo run --quiet -- moox-jobs:work",
     );
-    if updated != contents {
-        fs::write(path, updated)?;
+    let mut manifest: serde_json::Value =
+        serde_json::from_str(&contents).with_context(|| format!("Parse {}", path.display()))?;
+    if let Some(scripts) = manifest
+        .get_mut("scripts")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        scripts.insert(
+            "dev".into(),
+            serde_json::Value::String(herd_dev_script(native_worker_unit(app))),
+        );
     }
+    fs::write(path, serde_json::to_vec_pretty(&manifest)?)?;
     Ok(())
+}
+
+fn herd_dev_script(native_worker: bool) -> String {
+    if native_worker {
+        "concurrently --kill-others --names server,vite --prefix-colors blue,magenta \"npm run dev:server\" \"npm run dev:vite\"".into()
+    } else {
+        "concurrently --kill-others --names server,queue,vite --prefix-colors blue,green,magenta \"npm run dev:server\" \"npm run dev:queue\" \"npm run dev:vite\"".into()
+    }
+}
+
+fn native_worker_unit(app: &str) -> bool {
+    let Some(home) = std::env::var_os("HOME") else {
+        return false;
+    };
+    let home = PathBuf::from(home);
+    match std::env::consts::OS {
+        "macos" => home
+            .join("Library/LaunchAgents")
+            .join(format!("com.moox.jobs.{app}.plist"))
+            .is_file(),
+        "linux" => home
+            .join(".config/systemd/user")
+            .join(format!("moox-jobs-{app}.service"))
+            .is_file(),
+        _ => false,
+    }
 }
 
 fn strip_package_inertia(path: &Path) -> Result<()> {
@@ -701,24 +703,36 @@ fn remove_if_exists(path: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{disable_inertia, overlay_env, parse_env};
+    use super::{disable_inertia, herd_dev_script, overlay_env, parse_env};
     use toml::Value;
 
     #[test]
-    fn overlay_keeps_existing_app_key() {
-        let current = "APP_KEY=base64:abc\nAPP_NAME=Laravel\n";
-        let example = "APP_KEY=\nAPP_NAME=moox\nAPP_URL=https://moox.test\n";
+    fn overlay_keeps_existing_env_values_and_adds_missing_keys() {
+        let current = "APP_KEY=base64:abc\nAPP_NAME=Laravel\nDATABASE_URL=postgres://root@127.0.0.1:5432/worker\n";
+        let example = "APP_KEY=\nAPP_NAME=moox\nAPP_URL=https://moox.test\nDATABASE_URL=postgres://postgres@127.0.0.1/datio_worker\n";
         let merged = overlay_env(current, example);
         let values = parse_env(&merged);
         assert_eq!(
             values.get("APP_KEY").map(String::as_str),
             Some("base64:abc")
         );
-        assert_eq!(values.get("APP_NAME").map(String::as_str), Some("moox"));
+        assert_eq!(values.get("APP_NAME").map(String::as_str), Some("Laravel"));
+        assert_eq!(
+            values.get("DATABASE_URL").map(String::as_str),
+            Some("postgres://root@127.0.0.1:5432/worker")
+        );
         assert_eq!(
             values.get("APP_URL").map(String::as_str),
             Some("https://moox.test")
         );
+    }
+
+    #[test]
+    fn herd_dev_script_omits_queue_when_native_worker_is_installed() {
+        assert!(herd_dev_script(false).contains("dev:queue"));
+        assert!(!herd_dev_script(true).contains("dev:queue"));
+        assert!(herd_dev_script(true).contains("dev:server"));
+        assert!(herd_dev_script(true).contains("dev:vite"));
     }
 
     #[test]

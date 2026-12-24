@@ -56,7 +56,7 @@ A further worker process is valid whenever a platform needs isolation, a second 
 
 `cloud` is the exception: Laravel Cloud runs and scales the workers.
 
-Local Herd development starts the same command through the generated `dev:queue` script after `just generate <app>`.
+Local Herd development starts the same command through the generated `dev:queue` script after `just generate <app>`. If the OS-native worker unit for that app is installed, Generate writes a Herd `dev` script without `dev:queue`, so the dashboard host does not start a second worker.
 
 ## Supervision modes
 

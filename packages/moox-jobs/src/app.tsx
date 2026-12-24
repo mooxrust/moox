@@ -100,7 +100,9 @@ export function App() {
                   location.hash = id ? `jobs?job_id=${encodeURIComponent(id)}` : "jobs";
                 }}
               >
-                <Icon name="search" />
+                <button type="submit" className="icon-btn search-btn" aria-label="Search jobs">
+                  <Icon name="search" />
+                </button>
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}

@@ -11,13 +11,25 @@ export const windows: { minutes: Minutes; label: string }[] = [
   { minutes: 10080, label: "7d" },
 ];
 
-function path(points: History["points"], key: "incoming" | "processed" | "backlog", width: number, height: number, max: number) {
+function scale(value: number, max: number, height: number) {
+  return height - (value / max) * height;
+}
+
+function path(
+  points: History["points"],
+  key: "incoming" | "processed" | "backlog",
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  max: number,
+) {
   if (points.length === 0 || max <= 0) return "";
   return points
     .map((point, index) => {
       const value = point[key] ?? 0;
-      const x = points.length === 1 ? width / 2 : (index / (points.length - 1)) * width;
-      const y = height - (value / max) * height;
+      const x = left + (points.length === 1 ? width / 2 : (index / (points.length - 1)) * width);
+      const y = top + scale(value, max, height);
       return `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
     })
     .join(" ");
@@ -33,13 +45,20 @@ export function Flow({ minutes }: { minutes: Minutes }) {
   });
   if (!profile.capabilities.history) return null;
   const points = history.data?.points ?? [];
-  const max = Math.max(1, ...points.flatMap((point) => [point.incoming ?? 0, point.processed, point.backlog ?? 0]));
+  const flowMax = Math.max(1, Math.ceil(Math.max(0, ...points.flatMap((point) => [point.incoming ?? 0, point.processed]))));
+  const backlogMax = Math.max(1, Math.ceil(Math.max(0, ...points.map((point) => point.backlog ?? 0))));
   const width = 640;
-  const height = 180;
+  const height = 240;
+  const left = 48;
+  const right = 48;
+  const top = 10;
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - 22;
   return (
     <Panel
       title="Incoming vs processed"
       meta="Jobs per interval, all queues"
+      className="chart-panel"
     >
       {history.isError ? <RequestError error={history.error} retry={() => void history.refetch()} /> : null}
       {history.isPending ? (
@@ -49,18 +68,28 @@ export function Flow({ minutes }: { minutes: Minutes }) {
       ) : (
         <div className="chart">
           <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Incoming versus processed">
-            <path d={path(points, "backlog", width, height, max)} className="line backlog" />
-            <path d={path(points, "incoming", width, height, max)} className="line incoming" />
-            <path d={path(points, "processed", width, height, max)} className="line processed" />
+            {[0, 0.5, 1].map((tick) => {
+              const y = top + plotHeight - tick * plotHeight;
+              return (
+                <g key={tick}>
+                  <line x1={left} x2={left + plotWidth} y1={y} y2={y} className="grid" />
+                  <text x={left - 6} y={y + 3} className="ylab" textAnchor="end">{formatCount(Math.round(flowMax * tick))}</text>
+                  <text x={left + plotWidth + 6} y={y + 3} className="ylab backlog" textAnchor="start">{formatCount(Math.round(backlogMax * tick))}</text>
+                </g>
+              );
+            })}
+            <path d={path(points, "backlog", left, top, plotWidth, plotHeight, backlogMax)} className="line backlog" />
+            <path d={path(points, "incoming", left, top, plotWidth, plotHeight, flowMax)} className="line incoming" />
+            <path d={path(points, "processed", left, top, plotWidth, plotHeight, flowMax)} className="line processed" />
           </svg>
           <div className="legend">
             <span><i className="sw incoming" />Incoming</span>
             <span><i className="sw processed" />Processed</span>
             <span><i className="sw backlog" />Backlog</span>
+            <span className="muted">Left: jobs / interval · right: backlog</span>
           </div>
           <div className="xax">
             <span>{dateTime(points[0].at)}</span>
-            <span>{formatCount(max)}</span>
             <span>{dateTime(points[points.length - 1].at)}</span>
           </div>
         </div>

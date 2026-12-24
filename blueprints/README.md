@@ -7,7 +7,7 @@ Each blueprint contains:
 | File | Purpose |
 | --- | --- |
 | `Cargo.toml` | Package name and app-specific crate dependencies. The generator keeps the `laravel-rust` version from the fresh skeleton, merges these dependencies and injects `moox-runtime`. |
-| `env.example` | App name, URL, database and any other defaults that differ from the Laravel skeleton. |
+| `env.example` | App name, URL, database and any other defaults that differ from the Laravel skeleton. Generate copies it to `.env` only when that file is missing. An existing `.env` keeps its values. |
 | `README.md` | What this app is for. |
 | `app.rs` | Application bootstrap copied to `src/app.rs`. Laravel Rust does not auto-register package service providers, so this file is the explicit composition root. |
 | `database/seeders/` | Optional. Generate copies this directory over the skeleton seeders. |

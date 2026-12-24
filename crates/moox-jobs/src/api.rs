@@ -7,8 +7,8 @@ use tokio::sync::Mutex;
 
 use crate::config;
 use crate::control;
-use crate::profile;
 use crate::metrics::{self, Class, History};
+use crate::profile;
 use crate::status::{self, Overview, Run, Snapshot};
 use crate::store::{self, RunQuery};
 
