@@ -328,15 +328,28 @@ fn write_env(blueprint: &Blueprint, app_dir: &Path, overlay: bool) -> Result<()>
     let env_path = app_dir.join(".env");
     let example = fs::read_to_string(blueprint.root.join("env.example"))?;
     if !env_path.is_file() {
-        fs::write(&env_path, &example)?;
+        fs::write(&env_path, initialize_platform_id(&example))?;
         return Ok(());
     }
     if !overlay {
         return Ok(());
     }
     let current = fs::read_to_string(&env_path)?;
-    fs::write(env_path, overlay_env(&current, &example))?;
+    fs::write(
+        env_path,
+        initialize_platform_id(&overlay_env(&current, &example)),
+    )?;
     Ok(())
+}
+
+fn initialize_platform_id(contents: &str) -> String {
+    let mut values = parse_env(contents);
+    if let Some(value) = values.get_mut("DATIO_PLATFORM_ID")
+        && value.trim_matches('"').trim().is_empty()
+    {
+        *value = uuid::Uuid::new_v4().to_string();
+    }
+    render_env(contents, &values)
 }
 
 fn overlay_env(current: &str, example: &str) -> String {
@@ -700,7 +713,10 @@ fn remove_if_exists(path: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{disable_inertia, herd_dev_script, merge_cargo_toml, overlay_env, parse_env};
+    use super::{
+        disable_inertia, herd_dev_script, initialize_platform_id, merge_cargo_toml, overlay_env,
+        parse_env,
+    };
     use std::fs;
     use toml::Value;
 
@@ -730,6 +746,21 @@ mod tests {
             Some("0.5")
         );
         Ok(())
+    }
+
+    #[test]
+    fn datio_platform_ids_are_generated_once_and_are_not_shared_between_installs() {
+        let first = initialize_platform_id("DATIO_PLATFORM_ID=\nAPP_KEY=keep\n");
+        let second = initialize_platform_id("DATIO_PLATFORM_ID=\nAPP_KEY=keep\n");
+        let values = parse_env(&first);
+        assert!(uuid::Uuid::parse_str(&values["DATIO_PLATFORM_ID"]).is_ok());
+        assert_ne!(
+            values["DATIO_PLATFORM_ID"],
+            parse_env(&second)["DATIO_PLATFORM_ID"]
+        );
+        assert_eq!(first, initialize_platform_id(&first));
+        assert_eq!(values["APP_KEY"], "keep");
+        assert_eq!(initialize_platform_id("APP_NAME=Moox\n"), "APP_NAME=Moox\n");
     }
 
     #[test]

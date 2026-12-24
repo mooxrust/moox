@@ -18,6 +18,12 @@ status: draft
 
 # Source Packagist
 
+Source identity and the background observation collector live in `src/status.rs`.
+They implement the shared [Datio Core](../datio-core/README.md) contract.
+`records_total` counts active packages; initialization measures packages with
+fetched details against the known catalog. Dashboard HTTP never queries these
+catalog tables.
+
 Registry metadata from [Packagist](https://packagist.org), the main Composer
 repository for PHP: packages, versions, dependencies, maintainers, download
 counts, favers and security advisories. Package contents are not collected.

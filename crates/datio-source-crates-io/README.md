@@ -18,6 +18,12 @@ status: draft
 
 # Source crates.io
 
+Source identity and the background observation collector live in `src/status.rs`.
+They implement the shared [Datio Core](../datio-core/README.md) contract.
+`records_total` counts active crates; initialization is complete after the dump,
+catch-up measures pending crate changes, and historical backfill measures covered
+days toward 2014-11-11. Dashboard HTTP never queries these catalog tables.
+
 Registry metadata from [crates.io](https://crates.io), the package registry of
 the Rust programming language: crates, versions, dependencies, owners,
 categories, keywords and download statistics. Package contents (crate files,
@@ -39,6 +45,9 @@ State of the code on 2026-12-23.
 1. The dump is downloaded and imported by `ImportDump`, or by hand with
    `laravel crates-io:import-dump /path/to/db-dump.tar.gz`. Re-import replaces
    dump tables and keeps download history older than the new 90-day window.
+   The first import seeds the archive cursor from the earliest download date
+   in the dump. Existing archive progress stays unchanged. Catalog query
+   statistics are refreshed before the import commits.
 2. The default User-Agent already contains a `mailto:` contact.
 
 ### Jobs
@@ -73,7 +82,9 @@ lag. There is no `CRATES_IO_MODE`. The change log runs as soon as a dump exists.
   (`crates_io.local_id`), because their real ID is only known from the next
   dump.
 - The download archive starts the day before the dump window and moves
-  backwards to 2014-11-11.
+  backwards to 2014-11-11. It prefetches up to eight days, retries failed
+  downloads up to three times, and checkpoints each day in one transaction.
+  Each hourly run works for up to 16 minutes before yielding.
 - The Git index lives under `storage/crates-io-index`. The sparse index
   supplies versions, dependencies and yanks.
 - There are no routes under `/api/v1/crates-io`; the data is only in the

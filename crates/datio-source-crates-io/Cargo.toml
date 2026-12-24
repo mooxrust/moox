@@ -5,9 +5,9 @@ edition.workspace = true
 publish = false
 
 [dependencies]
+datio-core = { path = "../datio-core" }
 datio-sync = { path = "../datio-sync" }
 bytes = "1"
-csv = "1"
 flate2 = "1"
 futures-util = { version = "0.3", features = ["sink"] }
 httpdate = "1"

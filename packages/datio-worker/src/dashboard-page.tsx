@@ -12,6 +12,8 @@ const filters = [
   "normal",
   "paused",
   "disabled",
+  "unavailable",
+  "unknown",
 ] as const;
 
 type Filter = (typeof filters)[number];
@@ -152,7 +154,7 @@ function SourceRow({
           {source.phase ?? "—"}
         </span>
         <span className="w-16 text-sm font-medium">
-          {formatPercent(source.progress)}
+          {source.mode === "unavailable" ? "—" : formatPercent(source.progress)}
         </span>
         <span className="w-20 text-sm text-muted-foreground">
           {formatEta(source.eta_seconds)}
@@ -170,14 +172,15 @@ function SourceRow({
                     <span>{item.name}</span>
                     <span>
                       {formatCount(item.count)} · {formatPercent(item.percent)}
+                      {item.eta_seconds !== null ? ` · ETA ${formatEta(item.eta_seconds)}` : ""}
                     </span>
                   </div>
-                  <div className="mt-1 h-1.5 rounded-full bg-muted">
+                  {item.percent !== null ? <div className="mt-1 h-1.5 rounded-full bg-muted">
                     <div
                       className="h-1.5 rounded-full bg-primary"
                       style={{ width: `${item.percent}%` }}
                     />
-                  </div>
+                  </div> : null}
                 </li>
               ))}
             </ul>

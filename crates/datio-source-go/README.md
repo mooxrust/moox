@@ -18,6 +18,12 @@ status: draft
 
 # Source Go modules
 
+Source identity and the background observation collector live in `src/status.rs`.
+They implement the shared [Datio Core](../datio-core/README.md) contract.
+`records_total` counts known modules; initialization measures checked module
+details, and backfill measures versions with both manifest and info checks.
+Dashboard HTTP never queries these catalog tables.
+
 Metadata of the public Go module ecosystem from the
 [Go module mirror, index and checksum database](https://proxy.golang.org):
 modules, versions, `go.mod` requirements and version origins. Module source

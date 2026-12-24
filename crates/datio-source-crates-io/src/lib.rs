@@ -4,6 +4,7 @@ mod dump;
 mod index;
 pub mod jobs;
 mod refresh;
+mod status;
 
 use datio_sync::{Mode, Phase, Progress, derive};
 use laravel::config::{Config, Env, Section};
@@ -112,6 +113,7 @@ impl Settings {
 impl ServiceProvider for CratesIoProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
+        status::register(config);
     }
 
     fn register(&self, app: &mut Registrar) {

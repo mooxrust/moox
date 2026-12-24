@@ -63,6 +63,7 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 impl ServiceProvider for PackagistProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
+        crate::status::register(config);
     }
     fn register(&self, app: &mut Registrar) {
         app.discover(env!("CARGO_CRATE_NAME"));

@@ -1,12 +1,9 @@
 use laravel::http::client;
-use laravel::time::ToSpan;
 use laravel::{Error, Result, db};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-
-use crate::Settings;
 
 #[derive(Deserialize)]
 pub(crate) struct IndexLine {
@@ -45,13 +42,12 @@ pub(crate) fn sparse_path(name: &str) -> Result<String> {
     })
 }
 
-pub(crate) async fn sparse_versions(name: &str) -> Result<Option<Vec<IndexLine>>> {
-    let config = laravel::config();
-    let settings = config.section::<Settings>();
+pub(crate) async fn sparse_versions(
+    client: &client::Client,
+    name: &str,
+) -> Result<Option<Vec<IndexLine>>> {
     let path = sparse_path(name)?;
-    let response = client::Client::new()
-        .user_agent(&settings.agent)
-        .timeout(20.seconds())
+    let response = client
         .get(format!("https://index.crates.io/{path}"))
         .await?;
     if response.status().as_u16() == 404 {
@@ -68,8 +64,8 @@ pub(crate) async fn sparse_versions(name: &str) -> Result<Option<Vec<IndexLine>>
     Ok(Some(versions))
 }
 
-pub(crate) async fn apply_sparse(name: &str) -> Result<bool> {
-    let Some(lines) = sparse_versions(name).await? else {
+pub(crate) async fn apply_sparse(client: &client::Client, name: &str) -> Result<bool> {
+    let Some(lines) = sparse_versions(client, name).await? else {
         let now = laravel::now().timestamp();
         db::query!(
             "UPDATE crates_io.crates SET removed_at = coalesce(removed_at, {now})
@@ -169,10 +165,10 @@ pub(crate) fn changed_crates(
     dir: &Path,
     cursor: Option<&str>,
     snapshot: &str,
-) -> Result<(String, Vec<String>)> {
+) -> Result<Option<(String, Vec<String>)>> {
     let head = git_output(dir, &["rev-parse", "origin/master"])?;
     if cursor == Some(&head) {
-        return Ok((head, Vec::new()));
+        return Ok(Some((head, Vec::new())));
     }
     let before = format!("--before={snapshot}");
     let mut baseline = match cursor {
@@ -194,9 +190,7 @@ pub(crate) fn changed_crates(
             baseline = git_output(dir, &["rev-list", "-1", &before, "--remotes=archive"])?;
         }
         if baseline.is_empty() || !commit_exists(dir, &baseline) {
-            return Err(Error::msg(
-                "Missing crates.io index baseline; waiting for a new dump",
-            ));
+            return Ok(None);
         }
     }
     // The catalog needs the final contents, including deletions, even across a squash.
@@ -218,7 +212,7 @@ pub(crate) fn changed_crates(
             (sparse_path(name).ok()?.as_str() == path).then(|| name.to_owned())
         })
         .collect();
-    Ok((head, names))
+    Ok(Some((head, names)))
 }
 
 fn commit_exists(dir: &Path, commit: &str) -> bool {

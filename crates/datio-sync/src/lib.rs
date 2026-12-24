@@ -1,4 +1,5 @@
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Mode {
     #[default]
     Initializing,
@@ -6,6 +7,9 @@ pub enum Mode {
     Normal,
     Backlog,
     Datadump,
+    Paused,
+    Disabled,
+    Unknown,
 }
 
 impl Mode {
@@ -16,6 +20,9 @@ impl Mode {
             Self::Normal => "normal",
             Self::Backlog => "backlog",
             Self::Datadump => "datadump",
+            Self::Paused => "paused",
+            Self::Disabled => "disabled",
+            Self::Unknown => "unknown",
         }
     }
 }
@@ -27,7 +34,8 @@ pub enum Stage {
     Versions,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Phase {
     Index,
     Details,

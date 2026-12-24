@@ -28,6 +28,7 @@ pub struct Settings {
 impl ServiceProvider for NpmProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
+        status::register(config);
     }
 
     fn register(&self, app: &mut Registrar) {
@@ -134,3 +135,4 @@ pub async fn catalog() -> Result<Catalog> {
     })
     .await
 }
+mod status;

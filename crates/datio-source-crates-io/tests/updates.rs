@@ -116,10 +116,59 @@ async fn api_updates_preserve_dump_ids_and_track_new_versions(
 }
 
 #[laravel::test(app=create)]
+async fn refresh_crates_continues_past_a_failed_crate(app: Application) -> laravel::Result<()> {
+    snapshot().await?;
+    db::query!(
+        "INSERT INTO crates_io.pending_crates (name, requested_at)
+         VALUES ('bad', '2026-01-01T00:00:00Z'), ('good', '2026-01-01T00:01:00Z')"
+    )
+    .statement()
+    .await?;
+    let _http = client::fake()
+        .prevent_stray_requests()
+        .with("*/crates/bad", 500)
+        .with("*/crates/good/owners", json!({"users":[]}))
+        .with("https://index.crates.io/go/od/good", r#"{"vers":"1.0.0","deps":[],"yanked":false}"#)
+        .with("*/crates/good", json!({
+            "crate":{"name":"good","created_at":"2025-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z",
+                     "downloads":42,"trustpub_only":false,"default_version":"1.0.0","num_versions":1},
+            "categories":[], "keywords":[],
+            "versions":[{"id":71,"num":"1.0.0","created_at":"2026-01-02T00:00:00Z","updated_at":"2026-01-02T00:00:00Z",
+                         "yanked":false,"features":{},"downloads":10,"crate_size":42,"checksum":"aa","published_by":null}]
+        }));
+    app.job(RefreshCrates).await.assert_failed();
+    assert_eq!(
+        db::query!(
+            "SELECT count(*) FROM crates_io.pending_crates WHERE name='bad' AND processed_at IS NULL"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap_or_default(),
+        1
+    );
+    assert_eq!(
+        db::query!(
+            "SELECT count(*) FROM crates_io.pending_crates WHERE name='good' AND processed_at IS NOT NULL"
+        )
+        .scalar::<i64>()
+        .await?
+        .unwrap_or_default(),
+        1
+    );
+    Ok(())
+}
+
+#[laravel::test(app=create)]
 async fn download_archive_walks_backwards_and_skips_missing_days(
     app: Application,
 ) -> laravel::Result<()> {
-    snapshot().await?;
+    snapshot_at("2015-03-01T00:00:00Z").await?;
+    db::query!(
+        "INSERT INTO crates_io.sync_state (name, through_at)
+         VALUES ('download-archive', '2014-12-01T00:00:00Z')"
+    )
+    .statement()
+    .await?;
     db::query!(
         "INSERT INTO crates_io.crates (id,name,updated_at,created_at,readme,trustpub_only)
          VALUES (42,'sample','2026-01-01','2025-01-01','dump readme',false)"
@@ -132,19 +181,20 @@ async fn download_archive_walks_backwards_and_skips_missing_days(
     )
     .statement()
     .await?;
-    let _http = client::fake()
+    let http = client::fake()
         .prevent_stray_requests()
-        .with("*/2025-10-02.csv", "version_id,downloads\n70,12\n")
-        .with("*/2025-10-01.csv", 404)
-        .with("*/2025-09-30.csv", 404)
-        .with("*/2025-09-29.csv", 404)
-        .with("*/2025-09-28.csv", 404)
-        .with("*/2025-09-27.csv", 404)
-        .with("*/2025-09-26.csv", 404);
+        .with(
+            "*/version-downloads/2014-11-30.csv",
+            client::sequence()
+                .push(500)
+                .push("version_id,downloads\r\n\r\n70,12\r\n"),
+        )
+        .with("*/version-downloads/2014-11-*.csv", 404);
     app.job(RefreshDownloadArchive).await.assert_succeeded();
+    http.assert_sent_count(21);
     app.assert_database_has(
         "crates_io.missing_download_days",
-        json!({"date":"2025-10-01"}),
+        json!({"date":"2014-11-29"}),
     )
     .await;
     app.assert_database_has(
@@ -159,8 +209,80 @@ async fn download_archive_walks_backwards_and_skips_missing_days(
         .scalar::<String>()
         .await?
         .as_deref(),
-        Some("2025-09-26")
+        Some("2014-11-11")
     );
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn download_archive_without_cursor_starts_before_the_dump_window(
+    app: Application,
+) -> laravel::Result<()> {
+    snapshot_at("2015-02-11T00:00:00Z").await?;
+    let http = client::fake()
+        .prevent_stray_requests()
+        .with("*/version-downloads/2014-11-11.csv", 404);
+    app.job(RefreshDownloadArchive).await.assert_succeeded();
+    http.assert_sent_count(1);
+    app.assert_database_has(
+        "crates_io.sync_state",
+        json!({"name":"download-archive","through_at":"2014-11-11 00:00:00+00"}),
+    )
+    .await;
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn invalid_download_archive_does_not_advance_the_cursor(
+    app: Application,
+) -> laravel::Result<()> {
+    snapshot_at("2015-02-11T00:00:00Z").await?;
+    let _http = client::fake().prevent_stray_requests().with(
+        "*/version-downloads/2014-11-11.csv",
+        "version_id,downloads\n70,12\nbroken\n",
+    );
+    app.job(RefreshDownloadArchive).await.assert_failed();
+    app.assert_database_count("crates_io.version_downloads", 0)
+        .await;
+    app.assert_database_missing("crates_io.sync_state", json!({"name":"download-archive"}))
+        .await;
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn refresh_versions_drains_more_than_a_handful_of_crates(
+    app: Application,
+) -> laravel::Result<()> {
+    snapshot().await?;
+    let mut http = client::fake().prevent_stray_requests();
+    for i in 0..12i32 {
+        let name = format!("sample-{i:02}");
+        let id = 100 + i;
+        let version_id = 200 + i;
+        db::query!(
+            "INSERT INTO crates_io.crates (id,name,updated_at,created_at,trustpub_only)
+             VALUES ({id}, {name}, '2026-01-01', '2025-01-01', false)"
+        )
+        .statement()
+        .await?;
+        db::query!(
+            "INSERT INTO crates_io.versions (id,crate_id,num,num_no_build,updated_at,created_at,downloads,features,yanked,crate_size,categories,keywords,tar_sha256,pending_details)
+             VALUES ({version_id},{id},'1.0.0','1.0.0','2026-01-01','2026-01-01',0,'{{}}'::jsonb,false,0,ARRAY[]::text[],ARRAY[]::text[],decode('aa','hex'),true)"
+        )
+        .statement()
+        .await?;
+        http = http.with(
+            &format!("https://index.crates.io/sa/mp/{name}"),
+            r#"{"vers":"1.0.0","deps":[],"yanked":false}"#,
+        );
+    }
+    app.job(RefreshVersions).await.assert_succeeded();
+    http.assert_sent_count(12);
+    let pending: i64 = db::query!("SELECT count(*) FROM crates_io.versions WHERE pending_details")
+        .scalar()
+        .await?
+        .unwrap_or_default();
+    assert_eq!(pending, 0);
     Ok(())
 }
 
@@ -225,8 +347,12 @@ async fn registry_refresh_updates_totals_and_adds_categories(
 }
 
 async fn snapshot() -> laravel::Result<()> {
-    let metadata = json!({"timestamp":"2026-01-01T00:00:00Z"});
-    db::query!("INSERT INTO crates_io.dump_import (snapshot_at, imported_at, metadata) VALUES ('2026-01-01', now(), {metadata})")
+    snapshot_at("2026-01-01T00:00:00Z").await
+}
+
+async fn snapshot_at(snapshot: &str) -> laravel::Result<()> {
+    let metadata = json!({"timestamp": snapshot});
+    db::query!("INSERT INTO crates_io.dump_import (snapshot_at, imported_at, metadata) VALUES ({snapshot}::timestamptz, now(), {metadata})")
         .statement().await?;
     Ok(())
 }
