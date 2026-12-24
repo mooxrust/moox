@@ -16,6 +16,7 @@ None.
 | --- | --- | --- | --- |
 | [Generate OpenAPI and typed clients from the REST code](work/issues/inbox/openapi_ucdz9.md) | feature |  | no |
 | [Add continuous integration](work/issues/repo/all_ci_y2q33.md) | task | `repo/*` | no |
+| [Define test coverage targets and quality gates](work/issues/repo/all_quality-gates_d3d4f.md) | task | `repo/*` | no |
 | [Detect changes outside the declared scope](work/issues/repo/xtask_scope-check_f7flg.md) | feature | `repo/xtask` | no |
 | [Show issues and plans across branches](work/issues/repo/xtask_work-overview_b3byi.md) | feature | `repo/xtask` | no |
 
@@ -41,6 +42,8 @@ None.
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
 | [Wire Unpoly, Motion and React islands into the website](work/issues/moox/theme_interactive-pages_k4k1j.md) | feature | `moox/moox-theme` | no |
 | [Cache and prewarm website pages](work/issues/moox/web_page-cache_ywcs1.md) | feature | `moox/moox-web` | no |
+| [Ensure reproducible builds and pin dependency versions](work/issues/repo/all_reproducible-builds_xxs7l.md) | task | `repo/*` | no |
+| [Introduce supply chain security, dependency auditing and license checks](work/issues/repo/all_supply-chain_ta1lg.md) | task | `repo/*` | no |
 | [Add lint, test and format scripts to all packages](work/issues/repo/npm_quality-scripts_toh0g.md) | task | `repo/npm` | no |
 | [Switch the packages from Vite to Vite+](work/issues/repo/npm_vite-plus_a1y7q.md) | task | `repo/npm` | no |
 | [Compose features per app](work/issues/repo/xtask_app-composition_goio0.md) | feature | `repo/xtask` | no |
