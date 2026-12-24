@@ -284,12 +284,14 @@ fn merge_cargo_toml(blueprint_manifest: &Path, app_manifest: &Path) -> Result<()
         .and_then(Value::as_table)
         .cloned()
         .context("Generated Cargo.toml is missing [package]")?;
-    if let Some(name) = blueprint
-        .get("package")
-        .and_then(|package| package.get("name"))
-        .and_then(Value::as_str)
-    {
-        package.insert("name".into(), Value::String(name.to_owned()));
+    for key in ["name", "license"] {
+        if let Some(value) = blueprint
+            .get("package")
+            .and_then(|package| package.get(key))
+            .and_then(Value::as_str)
+        {
+            package.insert(key.into(), Value::String(value.to_owned()));
+        }
     }
 
     let mut dependencies = generated
@@ -721,7 +723,8 @@ mod tests {
     use toml::Value;
 
     #[test]
-    fn blueprint_replaces_local_dependencies_and_keeps_framework_version() -> anyhow::Result<()> {
+    fn blueprint_sets_identity_and_local_dependencies_and_keeps_framework_version()
+    -> anyhow::Result<()> {
         let dir = tempfile::tempdir()?;
         let app = dir.path().join("Cargo.toml");
         let blueprint = dir.path().join("blueprint.toml");
@@ -731,10 +734,12 @@ mod tests {
         )?;
         fs::write(
             &blueprint,
-            "[dependencies]\nlaravel-rust = { version = '0.4' }\ncurrent = { path = '../../crates/current' }\n",
+            "[package]\nname = 'blueprint'\nlicense = 'MIT'\n[dependencies]\nlaravel-rust = { version = '0.4' }\ncurrent = { path = '../../crates/current' }\n",
         )?;
         merge_cargo_toml(&blueprint, &app)?;
         let manifest: Value = toml::from_str(&fs::read_to_string(app)?)?;
+        assert_eq!(manifest["package"]["name"].as_str(), Some("blueprint"));
+        assert_eq!(manifest["package"]["license"].as_str(), Some("MIT"));
         let dependencies = &manifest["dependencies"];
         assert!(dependencies.get("old").is_none());
         assert_eq!(

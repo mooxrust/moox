@@ -9,6 +9,7 @@ default-members = ["apps/*", "xtask"]
 
 [workspace.package]
 edition = "2024"
+license = "MIT"
 
 [workspace.dependencies]
 

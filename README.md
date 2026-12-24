@@ -520,3 +520,7 @@ Herd replaces `{{port}}` and serves the `.test` domain. Linux keeps `just dev`.
 ## Cleanup
 
 Stop development processes first. `just clean` removes app build directories, package `dist/` directories and crate dist directories, then runs `cargo clean`. Persistent app data stays in place.
+
+## License
+
+[MIT](LICENSE)
