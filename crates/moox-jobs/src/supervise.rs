@@ -5,8 +5,8 @@ use std::process::Command;
 use crate::config;
 
 pub async fn install(load: bool) -> laravel::Result<String> {
-    let program = std::env::current_exe()?;
-    let workdir = std::env::current_dir()?;
+    let program = std::env::current_exe()?.canonicalize()?;
+    let workdir = std::env::current_dir()?.canonicalize()?;
     let app = app_name(&workdir);
     match std::env::consts::OS {
         "macos" => install_launchd(&program, &workdir, &app, load),
@@ -40,7 +40,12 @@ fn install_launchd(
             .args(["bootstrap", &domain, &path.to_string_lossy()])
             .status()?;
         if !status.success() {
-            return Err(laravel::Error::msg("launchctl bootstrap failed"));
+            let loaded = Command::new("launchctl")
+                .args(["print", &format!("{domain}/{label}")])
+                .status()?;
+            if !loaded.success() {
+                return Err(laravel::Error::msg("launchctl bootstrap failed"));
+            }
         }
     }
     Ok(path.display().to_string())
@@ -103,6 +108,8 @@ fn launchd_plist(
 <string>{}</string>
 <key>EnvironmentVariables</key>
 <dict>
+<key>APP_ENV</key>
+<string>production</string>
 <key>MOOX_JOBS_QUEUES</key>
 <string>{}</string>
 <key>MOOX_JOBS_CONCURRENCY</key>
@@ -132,7 +139,7 @@ fn launchd_plist(
 fn systemd_unit(program: &Path, workdir: &Path) -> laravel::Result<String> {
     let settings = config::settings();
     Ok(format!(
-        "[Unit]\nDescription=Moox Jobs worker\n\n[Service]\nType=simple\nWorkingDirectory={}\nExecStart={} moox-jobs:work\nEnvironment=MOOX_JOBS_QUEUES={}\nEnvironment=MOOX_JOBS_CONCURRENCY={}\nRestart=always\nRestartSec=2\nKillSignal=SIGTERM\nTimeoutStopSec=150\n\n[Install]\nWantedBy=default.target\n",
+        "[Unit]\nDescription=Moox Jobs worker\n\n[Service]\nType=simple\nWorkingDirectory={}\nExecStart={} moox-jobs:work\nEnvironment=APP_ENV=production\nEnvironment=MOOX_JOBS_QUEUES={}\nEnvironment=MOOX_JOBS_CONCURRENCY={}\nRestart=always\nRestartSec=2\nKillSignal=SIGTERM\nTimeoutStopSec=150\n\n[Install]\nWantedBy=default.target\n",
         workdir.display(),
         program.display(),
         settings.queues().join(","),

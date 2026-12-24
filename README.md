@@ -333,7 +333,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | `just verify` | check, test and lint |
 | `just migrate [app]` | Run migrations in one generated app |
 | `just queue-worker [app]` | Local start of one platform queue worker through `moox-jobs:work`. The operating contract is [`moox-jobs`](crates/moox-jobs/README.md) |
-| `just scheduler [app]` | Current local start of the Datio Worker scheduler. The operating contract is [`moox-schedule`](crates/moox-schedule/README.md) |
+| `just scheduler [app]` | Manual local start of one platform scheduler through `schedule:work`. The operating contract is [`moox-schedule`](crates/moox-schedule/README.md) |
 | `just update` | Update Cargo and pnpm dependencies |
 | `just clean` | Remove build artifacts |
 | `just clean-cache` | Remove website HTML caches |

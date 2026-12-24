@@ -20,4 +20,4 @@ Unknown or missing keys are disabled. `rest` is a boolean. `admin`, `website` an
 
 [`moox-runtime`](moox-runtime/README.md) is the shared process entry for generated Laravel apps. It is not a UI module.
 
-[`moox-jobs`](moox-jobs/README.md) is the core queue crate. It uses `admin = "moox-jobs"` and serves the standalone UI at `/jobs`. [`moox-schedule`](moox-schedule/README.md) is a stub. Their contracts live in those READMEs.
+[`moox-jobs`](moox-jobs/README.md) is the core queue crate. It uses `admin = "moox-jobs"` and serves the standalone UI at `/jobs`. [`moox-schedule`](moox-schedule/README.md) writes the OS-native scheduler units. Their contracts live in those READMEs.

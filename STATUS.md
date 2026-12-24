@@ -26,6 +26,7 @@ A new agent should start at priority 1. Do not treat priority 4, 5 or Backlog as
 - [`moox-test`](crates/moox-test/README.md) is the first fullstack slice: crate REST for status, posts and tags, MiniJinja shell, TanStack Router admin with resource lists.
 - [`datio-worker`](blueprints/datio-worker/README.md) is the first real product attempt: four registry source crates, derived modes, dashboard REST in [`datio-core`](crates/datio-core/README.md), a TanStack admin, and `just queue-worker` / `just scheduler`. The generated app currently points at the live `worker` database. `worker.test` still serves the previous Worker app.
 - [`moox-jobs`](crates/moox-jobs/README.md) implements database and Redis modes, status on that backend, typed verbosity and density, shared snapshots, seven-day minute history, bounded runs, failure groups, REST control, the shared-hosting tick, `moox-jobs:work`, OS-native unit files and the standalone Jobs UI at `/jobs` with SSE and polling fallback. Moox currently starts one worker per platform; Jobs records every `queue:work` process. The operating contract for Moox Schedule is in [`crates/moox-schedule/README.md`](crates/moox-schedule/README.md).
+- [`moox-schedule`](crates/moox-schedule/README.md) writes OS-native scheduler units through `moox-schedule:supervise`. The unit keeps `schedule:work` alive with `APP_ENV=production`.
 - Generate disables Laravel Rust Inertia and strips skeleton Inertia files, middleware, npm packages and `INERTIA_*` env keys.
 - Generate copies blueprint `database/seeders` into the app when that directory exists.
 
@@ -38,10 +39,10 @@ No open gaps. Local generate, rebuild, build, package builds and crate builds ar
 - After a blueprint edit, run `just generate <app>`. `just build` creates a missing app. It does not refresh an existing app. `just dev` does not watch `blueprints/`.
 - There is no CI and no root license file.
 - The [README tech stack](README.md#tech-stack) is the target. Still unwired: utoipa, Scalar, Query Builder, the Spatie crates, Laravel Search, pgvector, Meilisearch, Laravel OpenTelemetry, TanStack Form/Table/Virtual/Store/DB, Orval, Lucide, Recharts, Gutenberg, Unpoly, Motion, website React islands, SSE, `@shadcn/lint` and the [Unsorted](README.md#unsorted) stack entries. MiniJinja currently serves the admin shell HTML. Moox packages still call Vite, not `vp`.
-- `datio-worker` still starts `just scheduler` in the foreground. A scheduler unit does not exist yet. The previous Worker app still has launchd, systemd and Docker process files under `/Users/alf/Herd/worker/deploy`.
+- The previous Worker app still has launchd, systemd and Docker process files under `/Users/alf/Herd/worker/deploy`.
 - `just test` runs `datio-worker` tests against `datio_worker` so they do not refresh the live `worker` database.
 - `GET /api/sources` counts live catalog tables. On the `worker` database that request takes tens of seconds.
-- Live Datio runs one OS-native queue worker: launchd agent `com.moox.jobs.datio-worker` starts `moox-jobs:work` for `default,packagist,crates-io,go,npm` with concurrency 4. Herd serves the dashboard and does not start a second queue worker. `just queue-worker` still starts one manual `moox-jobs:work`. Generate keeps the live `.env` and omits Herd `dev:queue` while that unit file exists.
+- Live Datio runs one OS-native queue worker and one OS-native scheduler: launchd agent `com.moox.jobs.datio-worker` starts `moox-jobs:work` for `default,packagist,crates-io,go,npm` with concurrency 4, and `com.moox.schedule.datio-worker` starts `schedule:work`. Both units set `APP_ENV=production`. Herd serves the dashboard and does not start a second queue worker. `just queue-worker` and `just scheduler` still start those processes manually. Generate keeps the live `.env` and omits Herd `dev:queue` while the worker unit file exists.
 
 ## Priority 3 — product
 
@@ -49,7 +50,7 @@ No open gaps. Local generate, rebuild, build, package builds and crate builds ar
 - [`moox-jobs`](crates/moox-jobs/README.md) serves Overview, Queues, Jobs, Failures, Workers, Classes and Health at `/jobs`. The settings gear can switch density immediately and verbosity after a data-loss confirmation. Admin Panel registration and the shared shell stay open. Laravel 0.5 has no global dispatch event, so incoming stays estimated unless a source reports a confirmed total. SQS and Cloud are backlog. Further Jobs settings stay later work.
 - [`moox-jobs`](crates/moox-jobs/README.md) still has open UI and operator topics: translations, modals, messages and toasts, and notification or mail. The Jobs UI is English only. Confirm dialogs and action toasts exist as a first slice. There is no notification or mail path for failures, stale workers or monitoring incidents.
 - [`moox-jobs`](crates/moox-jobs/README.md) has no UX or UI tests for extreme layout cases such as very long queue names, fat data, overflow, wrapping and dense tables.
-- [`moox-schedule`](crates/moox-schedule/README.md) is a stub crate. UI- and database-managed scheduled tasks, Spatie Schedule Monitor as the expected history store, and the scheduler operating modes are unimplemented.
+- [`moox-schedule`](crates/moox-schedule/README.md) implements OS-native scheduler units. UI- and database-managed scheduled tasks, Spatie Schedule Monitor as the expected history store, and the shared-hosting scheduler URL are unimplemented.
 - Generated apps other than `moox-test` and `datio-worker` are Laravel Rust skeletons.
 - Automatic REST registration, MiniJinja website cache, prewarming, Unpoly, Motion and React islands are missing. Jobs uses SSE at `/api/jobs/stream`. The rest of the admin stack still has no shared SSE layer.
 - Generated Laravel apps other than `moox-test` keep a skeleton Vite+ frontend, npm and `package-lock.json`. Crate UIs live in `packages/*` with pnpm. Moox packages call Vite directly; they do not use the `vp` CLI yet.
@@ -62,7 +63,7 @@ No open gaps. Local generate, rebuild, build, package builds and crate builds ar
 - The Datio dashboard is an island: [`packages/datio-webshell`](packages/datio-webshell/package.json) is a second shell beside [`packages/moox-webshell`](packages/moox-webshell/package.json). That split was acceptable for this first slice. Later work puts Datio into the same application shell as the other Moox packages.
 - [`datio-core`](crates/datio-core/README.md) currently owns dashboard REST. That API should move to Moox once the shared REST layer exists.
 - Parametrizable fetch and transform jobs are not in a worker core. Moox PHP already splits this as [`moox/connect`](https://github.com/mooxphp/moox/) and [`moox/transform`](https://github.com/mooxphp/moox/): Connect fetches API data, Transform maps records. The Rust equivalents do not exist. Source crates still hold per-registry jobs, clients and schema.
-- Scheduler operating modes are documented in [`moox-schedule`](crates/moox-schedule/README.md) and not implemented. `just deploy` already uses launchd on macOS and systemd user services on Linux for the web app. That path is monorepo `xtask`. An installed platform still needs one scheduler without `xtask`. Windows remains secondary.
+- The shared-hosting scheduler URL is documented in [`moox-schedule`](crates/moox-schedule/README.md) and not implemented. OS-native units come from `moox-schedule:supervise`. `just deploy` already uses launchd on macOS and systemd user services on Linux for the web app. That path is monorepo `xtask`. Windows remains secondary.
 - npm download history back to 2015-01-10 is not stored yet.
 - The crates.io Git index catch-up after a squash still falls back to a short `HEAD` window when the previous commit is gone.
 - The four source crates still need to be checked against their READMEs in live operation. Current text in those READMEs is ahead of the running jobs.
@@ -75,7 +76,7 @@ Deploy is not a finished product step. The current apps are a local factory and 
 - Do not treat `just deploy` as ready for real use.
 - Do not expose the apps: APIs are open, and auth, session hardening and CSRF are not in place.
 - Windows self-deployment is not supported.
-- Schedulers have no implemented supervision. The contract is one scheduler per platform, with OS-native, manual and shared-hosting modes in [`moox-schedule`](crates/moox-schedule/README.md). Installed platforms cannot depend on monorepo `xtask` for those units. Windows stays secondary. Queue worker units are written by `moox-jobs:supervise`.
+- Scheduler shared-hosting supervision is not implemented. OS-native units are written by `moox-schedule:supervise`. The contract is one scheduler per platform, with OS-native, manual and shared-hosting modes in [`moox-schedule`](crates/moox-schedule/README.md). Installed platforms cannot depend on monorepo `xtask` for those units. Windows stays secondary. Queue worker units are written by `moox-jobs:supervise`.
 
 ## Priority 5 — self-evolving architecture
 

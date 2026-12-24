@@ -13,11 +13,11 @@ The generated `.env` starts on `datio_worker`. After cutover it points at the ex
 
 `datio-worker` is a Moox platform. Worker and scheduler contracts: [`moox-jobs`](../../crates/moox-jobs/README.md), [`moox-schedule`](../../crates/moox-schedule/README.md).
 
-Herd serves the dashboard. Local starts are:
+Herd serves the dashboard. Manual starts are:
 
 ```sh
 just queue-worker datio-worker
 just scheduler datio-worker
 ```
 
-`just queue-worker` starts one platform worker through `moox-jobs:work`. `APP_ENV=production` is set so the scheduler, not local ticks, dispatches the recurring jobs. Live Datio currently keeps that worker alive as the launchd agent `com.moox.jobs.datio-worker`.
+`just queue-worker` starts one platform worker through `moox-jobs:work`. `just scheduler` starts `schedule:work`. Both set `APP_ENV=production` so the scheduler, not local ticks, dispatches the recurring jobs. Live Datio keeps those processes alive as the launchd agents `com.moox.jobs.datio-worker` and `com.moox.schedule.datio-worker`.

@@ -64,7 +64,7 @@ Supervision is independent of the queue driver. The worker command stays the sam
 
 | Mode | Who keeps the worker running |
 | --- | --- |
-| OS-native | `moox-jobs:supervise` writes a launchd agent on macOS or a systemd user unit on Linux. `--load` starts it. The installed platform owns those files |
+| OS-native | `moox-jobs:supervise` writes a launchd agent on macOS or a systemd user unit on Linux. `--load` starts it. The unit sets `APP_ENV=production`. The installed platform owns those files |
 | Manual | An operator, a container host, a panel, or a third-party supervisor that restarts `moox-jobs:work`, including by webhook |
 | Shared hosting | A token-protected `GET /queue/work` runs one queue tick with `queue:work --max-jobs=1 --stop-when-empty` |
 

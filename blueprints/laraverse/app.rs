@@ -11,6 +11,7 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_providers(|providers| {
             providers.add(moox_jobs::JobsProvider);
+            providers.add(moox_schedule::ScheduleProvider);
         })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))

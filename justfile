@@ -93,7 +93,7 @@ queue-worker app="datio-worker":
     echo "Starting $app queue worker against $url"
     (cd "apps/$app" && APP_ENV=production cargo run --release -- moox-jobs:work)
 
-# Run the Datio Worker scheduler against the generated app.
+# Run one platform scheduler against the generated app.
 scheduler app="datio-worker":
     #!/bin/sh
     set -eu

@@ -9,6 +9,7 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_providers(|providers| {
             providers.add(moox_jobs::JobsProvider);
+            providers.add(moox_schedule::ScheduleProvider);
             providers.add(datio_source_packagist::PackagistProvider);
             providers.add(datio_source_crates_io::CratesIoProvider);
             providers.add(datio_source_go::GoProvider);

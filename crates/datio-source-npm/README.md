@@ -43,9 +43,10 @@ State of the code on 2026-12-23.
 
 All jobs run on the queue `npm`. Process supervision follows
 [`moox-jobs`](../moox-jobs/README.md) and [`moox-schedule`](../moox-schedule/README.md).
-`just queue-worker datio-worker` serves every platform queue, including `npm`, and
-`just scheduler datio-worker` dispatches the recurring jobs with
-`APP_ENV=production`.
+`just queue-worker datio-worker` serves every platform queue, including `npm`.
+The scheduler dispatches the recurring jobs with `APP_ENV=production`.
+Live Datio keeps that scheduler alive as `com.moox.schedule.datio-worker`.
+`just scheduler datio-worker` is the manual start.
 
 | Job | Does | Interval |
 |---|---|---|

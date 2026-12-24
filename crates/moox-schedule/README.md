@@ -2,7 +2,7 @@
 
 Core crate for scheduled tasks. Every Moox platform includes it by default. The crate also runs on its own, without Moox Core or [`moox-jobs`](../moox-jobs/README.md).
 
-The crate is planned. This README is the contract.
+Register `moox_schedule::ScheduleProvider` in the application `app.rs`. The crate ships `moox-schedule:supervise` and the OS-native scheduler units.
 
 ## Scope
 
@@ -20,11 +20,15 @@ The scheduler trigger is the same Laravel work in every mode. Supervision is a h
 
 | Mode | Who fires the scheduler |
 | --- | --- |
-| OS-native | launchd or systemd keep `schedule:work` alive, or cron calls `schedule:run` every minute. The installed platform owns the unit files |
+| OS-native | `moox-schedule:supervise` writes a launchd agent on macOS or a systemd user unit on Linux. `--load` starts it. The unit keeps `schedule:work` alive with `APP_ENV=production`. The installed platform owns those files |
 | Manual | An operator, a container host, a panel, or a third-party supervisor starts `schedule:work` or calls `schedule:run` |
 | Shared hosting | A token-protected URL runs `schedule:run`, as Moox PHP did with `/schedule/run` |
 
-Shared hosting is implemented in this crate: its own enable flag, its own token and its own route. [`moox-jobs`](../moox-jobs/README.md) has a separate URL for the queue tick.
+`just scheduler` remains the manual local start. It sets `APP_ENV=production` so the scheduler, not local worker ticks, dispatches recurring jobs.
+
+OS-native units also set `APP_ENV=production`. The generated `.env` can stay `local` for Herd. [`moox-jobs`](../moox-jobs/README.md) OS-native worker units use the same environment, so a supervised worker does not dispatch those ticks.
+
+Shared hosting is not implemented yet. [`moox-jobs`](../moox-jobs/README.md) has a separate URL for the queue tick.
 
 `xtask` belongs to the monorepo. A Moox installation does not include `xtask`. OS-native scheduler units for an installed platform cannot depend on `xtask`.
 
@@ -34,4 +38,4 @@ Windows supervision stays secondary.
 
 ## Current
 
-The crate is not implemented. `datio-worker` still starts `just scheduler` in the foreground. Gaps: [`STATUS.md`](../../STATUS.md).
+OS-native scheduler units are in place. `moox-schedule:supervise --load` writes and starts the unit. Live Datio keeps the scheduler alive as the launchd agent `com.moox.schedule.datio-worker`. UI- and database-managed tasks, Spatie Schedule Monitor and the shared-hosting URL stay unimplemented. Gaps: [`STATUS.md`](../../STATUS.md).
