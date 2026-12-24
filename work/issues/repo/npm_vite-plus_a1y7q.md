@@ -1,0 +1,25 @@
+---
+id: a1y7q
+title: Switch the packages from Vite to Vite+
+type: task
+status: open
+priority: 3
+scope: [repo/npm]
+affects: [moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-worker, datio/datio-webshell]
+milestone:
+plan:
+parent:
+blocked_by: []
+assignee:
+github:
+---
+
+# Switch the packages from Vite to Vite+
+
+## Description
+
+The [tech stack](../../../README.md#tech-stack) names Vite+ as the toolchain. The Moox packages still call Vite directly and do not use the `vp` CLI.
+
+## Done when
+
+- All packages build through `vp`, or the README names Vite as the toolchain.

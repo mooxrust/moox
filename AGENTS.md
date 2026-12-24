@@ -56,11 +56,13 @@ When working inside a generated Laravel app, follow that app's `AGENTS.md` and t
 
 ## Status
 
-[`STATUS.md`](STATUS.md) is the tracked gap list. It exists beside the documentation and must be kept in shape the same way: read it before planning work, and update it in the same change that closes or opens a gap. Do not leave gaps only in chat, a canvas or a local note.
+[`STATUS.md`](STATUS.md) is the generated index of open issues, plans and milestones. Read it before planning work, start at priority 1, and open only the files that matter for your scope.
+
+Never edit it by hand. When work closes or opens a gap, update or add the issue in [`work/issues/`](work/README.md#issues) in the same change, then run `just status` and `just work-check`. What works today belongs in the README of the component. Do not leave gaps only in chat, a canvas or a local note.
 
 ## Do not
 
 - Commit generated apps, `herd.yml`, `Cargo.lock`, `.env`, persistent app data or build output
 - Edit `apps/<app>/src` as the lasting fix
 - Document a second architecture beside `README.md`. Plans in `work/` hold intent and reasoning, never the operating contract
-- Leave [`STATUS.md`](STATUS.md) stale
+- Edit [`STATUS.md`](STATUS.md) by hand or leave it stale

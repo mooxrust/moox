@@ -20,4 +20,6 @@ just queue-worker datio-worker
 just scheduler datio-worker
 ```
 
+The worker serves the queues `datio-status,default,packagist,crates-io,go,npm` with concurrency 4. Status collection is first in the list, so bulk queues do not starve it.
+
 `just queue-worker` starts one platform worker through `moox-jobs:work`. `just scheduler` starts `schedule:work`. Both set `APP_ENV=production` so the scheduler, not local ticks, dispatches the recurring jobs. Live Datio keeps those processes alive as the launchd agents `com.moox.jobs.datio-worker` and `com.moox.schedule.datio-worker`.

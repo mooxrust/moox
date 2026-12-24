@@ -98,6 +98,14 @@ scheduler app="datio-worker":
     echo "Starting $app scheduler against $url"
     (cd "apps/$app" && APP_ENV=production cargo run --release -- schedule:work)
 
+# Write STATUS.md, the index of issues, plans and milestones in work/.
+status:
+    cargo run --quiet -p xtask -- status
+
+# Validate work/ and check that STATUS.md is up to date.
+work-check:
+    cargo run --quiet -p xtask -- work-check
+
 # Update workspace dependencies.
 update:
     cargo update
