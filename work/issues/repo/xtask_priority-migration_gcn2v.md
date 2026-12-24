@@ -2,7 +2,7 @@
 id: gcn2v
 title: Migrate issue priorities to P1–P7
 type: task
-status: open
+status: active
 priority: 4
 scope: [repo/xtask]
 affects: [repo/docs, moox/*, datio/*]
@@ -10,7 +10,7 @@ milestone:
 plan:
 parent:
 blocked_by: []
-assignee:
+assignee: alf_codex_repo_add-issues
 github:
 ---
 

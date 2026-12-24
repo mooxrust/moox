@@ -57,7 +57,7 @@ None.
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
 | [Enable verified commits for ChatGPT workers](work/issues/repo/docs_verified-worker-commits_qewnp.md) | task | `repo/docs` | no |
 | [Package and install apps outside the monorepo](work/issues/repo/xtask_packaging_hhj9g.md) | feature | `repo/xtask` | no |
-| [Migrate issue priorities to P1–P7](work/issues/repo/xtask_priority-migration_gcn2v.md) | task | `repo/xtask` | no |
+| [Migrate issue priorities to P1–P7](work/issues/repo/xtask_priority-migration_gcn2v.md) | task | `repo/xtask` | yes |
 | [Automate component releases and changelogs](work/issues/repo/xtask_release_zfnzz.md) | feature | `repo/xtask` | no |
 
 ### Backlog
