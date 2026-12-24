@@ -2,15 +2,15 @@
 id: v9mas
 title: Add a license
 type: task
-status: open
+status: active
 priority: 2
 scope: [repo/*]
-affects: []
+affects: [moox/*, datio/*]
 milestone:
 plan:
 parent:
 blocked_by: []
-assignee:
+assignee: alf_claude_repo_add-mit-license
 github:
 ---
 
