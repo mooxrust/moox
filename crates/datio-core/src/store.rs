@@ -23,9 +23,12 @@ pub(crate) async fn register(driver: &SourceDriver) -> Result<()> {
             "INSERT INTO datio.source_statuses (source_id,platform_id,definition_revision,enabled)
              SELECT id, {platform}::uuid, revision, {enabled} FROM datio.sources WHERE id={id}::uuid
              ON CONFLICT (source_id,platform_id) DO UPDATE SET enabled=excluded.enabled"
-        ).statement().await?;
+        )
+        .statement()
+        .await?;
         Ok(())
-    }).await
+    })
+    .await
 }
 
 pub async fn upsert_definition(source: &SourceDefinition) -> Result<()> {
