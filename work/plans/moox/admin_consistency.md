@@ -247,7 +247,7 @@ The admin shell is part of `moox-admin` and not a separate application. Every pa
 
 Whether a login is required depends neither on the shell nor on visible navigation.
 
-- **The server protects.** It checks every page and every API request. A hidden menu protects nothing. This protection is still missing: according to [`STATUS.md`](../../../STATUS.md) the APIs are open.
+- **The server protects.** It checks every page and every API request. A hidden menu protects nothing. This protection is still missing: the APIs are [open](../../issues/moox/user_api-protection_nvp9s.md).
 - **The shell only displays.** If the app has a login, the shell supplies the login form and user menu in the shared look.
 
 ### What does not belong in the package

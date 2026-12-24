@@ -6,6 +6,7 @@ mod dev;
 mod generate;
 mod run;
 mod targets;
+mod work;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -54,6 +55,10 @@ enum Command {
     CleanCache,
     /// Remove generated artifacts, HTML caches and local npm dependencies.
     CleanAll,
+    /// Write STATUS.md, the index of work/.
+    Status,
+    /// Validate work/ and check that STATUS.md is up to date.
+    WorkCheck,
 }
 
 fn lock_workspace(root: &Path) -> Result<File> {
@@ -95,5 +100,7 @@ fn main() -> Result<()> {
             let _lock = lock_workspace(&targets::root()?)?;
             clean::all()
         }
+        Command::Status => work::write_index(),
+        Command::WorkCheck => work::check(),
     }
 }

@@ -2,7 +2,14 @@
 
 Milestones, plans and issues live here as files. They are readable offline and versioned with the code. The binding rules for everyone are the [working agreements](../README.md#working-agreements). This file is the contract for the format.
 
-> **Transition:** [`STATUS.md`](../STATUS.md) remains the gap list until it is split into issues. Until then, record gaps there and do not copy them to `issues/`. See the [work structure plan](plans/repo/docs_work-structure.md).
+[`STATUS.md`](../STATUS.md) is the index of open issues, plans and milestones. It is generated and has no content of its own.
+
+```sh
+just status      # write STATUS.md
+just work-check  # validate work/ and check that STATUS.md is up to date
+```
+
+Run both after every change in `work/` and commit the index with it. When a merge conflicts in `STATUS.md`, run `just status` instead of resolving it by hand.
 
 ## Layout
 
@@ -20,7 +27,7 @@ work/
 
 Products are `moox`, `datio`, `laraverse` and `alf`. `repo` holds work on the monorepo itself.
 
-`<component>` drops the product prefix, so files sort by component: `moox-jobs` becomes `jobs_…`, `datio-worker` becomes `worker_…`. Use `app_…` when the component has the same name as its product, `all_…` for a whole product.
+`<component>` drops the product prefix, so files sort by component: `moox-jobs` becomes `jobs_…`, `datio-worker` becomes `worker_…`. Use `app_…` when the component has the same name as its product, `all_…` for a whole product and `source_…` for `datio/datio-source-*`.
 
 | Object | Question | Size |
 | --- | --- | --- |
@@ -115,7 +122,7 @@ Template: [`templates/issue.md`](templates/issue.md).
 | `dropped` | Not planned, with the reason | A human |
 
 - `type` is `bug`, `feature`, `task` or `docs`.
-- `priority` is `1` to `4` or `backlog`, as defined in [`STATUS.md`](../STATUS.md#how-to-read-this-list).
+- `priority` is `1` to `4` or `backlog`, see [below](#priorities).
 - Issues without a scope go to `issues/inbox/`. They move to their product when they become `ready`.
 - Finished issues stay in place, so references keep working.
 - `github` stays empty. It is reserved for a later sync with GitHub.
@@ -126,6 +133,18 @@ The `id` has five random characters and starts with a letter. It never changes, 
 LC_ALL=C tr -dc 'a-z' </dev/urandom | head -c 1; LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 4; echo
 ```
 
+### Priorities
+
+| Priority | Meaning |
+| --- | --- |
+| `1` | Breaks local development, or a bug to fix first. Empty means generate, rebuild, build, packages, crates and apps work |
+| `2` | Current workflow. Useful, not an outage |
+| `3` | Product work: frontends, further crates, the first real project |
+| `4` | Installation and public exposure. Not ready, and not safe yet |
+| `backlog` | Named later work, below priority 4 |
+
+Start at priority 1. Priority 4 and backlog do not describe a broken local setup.
+
 ### Claim an issue
 
 The branch `issue/<id>` is the claim. A second attempt fails, in the same clone when the branch is created and between machines when it is pushed.
@@ -133,7 +152,7 @@ The branch `issue/<id>` is the claim. A second attempt fails, in the same clone 
 1. Check unmerged work, see below.
 2. Create `issue/<id>` from `main`.
 3. Set `status: active` and `assignee`, commit and push before writing code. If the push is rejected, someone else was faster.
-4. Do the work. Set `status: done` in the last commit.
+4. Do the work. Set `status: done` in the last commit and run `just status`. The claim itself does not change the index.
 5. After the merge, delete the branch. To give up a claim, delete it as well.
 
 The commit in step 3 is required. Two branches on the same commit would both be pushed successfully. Only a human releases the claim of someone else. Two machines without network notice a double claim only when they push.

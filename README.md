@@ -11,12 +11,18 @@ This README is the operating entry for the repository. Nested contracts:
 - [`crates/moox-jobs/README.md`](crates/moox-jobs/README.md) — queues, workers, jobs, status and control
 - [`crates/moox-schedule/README.md`](crates/moox-schedule/README.md) — scheduled tasks
 - [`work/README.md`](work/README.md) — milestones, plans and issues
-- [`STATUS.md`](STATUS.md) — current gaps
+- [`STATUS.md`](STATUS.md) — generated index of open issues, plans and milestones
 - [`AGENTS.md`](AGENTS.md) — agent entry
 
 ## Project Status
 
-Current gaps live in [`STATUS.md`](STATUS.md). Plans live in [`work/`](work/README.md).
+Open work lives as files in [`work/`](work/README.md). [`STATUS.md`](STATUS.md) is the generated index.
+
+- Generate, rebuild, build, `just dev` and Herd are the working path for local development.
+- [`moox-test`](crates/moox-test/README.md) is the first fullstack slice, [`datio-worker`](blueprints/datio-worker/README.md) the first real product. The other generated apps are Laravel Rust skeletons with their providers registered.
+- [`moox-jobs`](crates/moox-jobs/README.md) and [`moox-schedule`](crates/moox-schedule/README.md) run on every platform.
+
+> **Do not expose the apps.** Their APIs are open. [Authentication, session hardening and CSRF protection](work/issues/moox/user_api-protection_nvp9s.md) are not in place.
 
 ## Working agreements
 
@@ -34,7 +40,7 @@ These agreements bind everyone who works in this repository, humans and agents. 
 | --- | --- |
 | Which result do we want, by when? | [`work/milestones/`](work/README.md#milestones) |
 | What do we build, and why this way? | [`work/plans/`](work/README.md#plans) |
-| What is to be done, how urgent, who works on it? | [`work/issues/`](work/README.md#issues), until its split still [`STATUS.md`](STATUS.md) |
+| What is to be done, how urgent, who works on it? | [`work/issues/`](work/README.md#issues), listed in [`STATUS.md`](STATUS.md) |
 | How does it work today? | This README and the nested READMEs |
 | How do agents work here? | [`AGENTS.md`](AGENTS.md) |
 
@@ -96,6 +102,8 @@ Moox crates follow:
 
 Modularity is a core rule. A core crate such as Moox Jobs belongs to the platform and still runs on its own. Other crates may depend on it. It must stay usable without the rest of Moox.
 
+Shared product behaviour such as REST, transport, authentication and UI infrastructure belongs in Moox, not in a product crate such as Datio Core.
+
 Public websites follow:
 
 > HTML First. Progressive Enhancement. Islands where needed.
@@ -103,6 +111,8 @@ Public websites follow:
 Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the admin shell as a static SPA. Websites use MiniJinja, Tailwind CSS, Unpoly, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The website asset toolchain remains open.
 
 ## Tech Stack
+
+This is the target. Not wired yet are utoipa, Scalar, Query Builder and the other Spatie crates, Laravel Search, pgvector, Meilisearch, Laravel OpenTelemetry, TanStack Form, Table, Virtual, Store and DB, Orval, Lucide, Recharts, Gutenberg, Unpoly, Motion, React islands on websites, `@shadcn/lint` and everything under [Unsorted](#unsorted). MiniJinja currently serves only the admin shell. The Moox packages call Vite directly instead of `vp`. SSE is used only by Moox Jobs.
 
 ### Core Backend
 
@@ -256,7 +266,7 @@ mooxrust/
 ├── AGENTS.md
 ├── CLAUDE.md
 ├── README.md
-├── STATUS.md
+├── STATUS.md             # generated index of work/
 ├── Cargo.toml
 ├── justfile
 ├── package.json
@@ -372,6 +382,8 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | `just lint` | rustfmt, Clippy and package lint scripts |
 | `just format` | Format Rust and package sources |
 | `just verify` | check, test and lint |
+| `just status` | Write `STATUS.md`, the index of `work/` |
+| `just work-check` | Validate `work/` and check that `STATUS.md` is up to date |
 | `just migrate [app]` | Run migrations in one generated app |
 | `just queue-worker [app]` | Local start of one platform queue worker through `moox-jobs:work`. The operating contract is [`moox-jobs`](crates/moox-jobs/README.md) |
 | `just scheduler [app]` | Manual local start of one platform scheduler through `schedule:work`. The operating contract is [`moox-schedule`](crates/moox-schedule/README.md) |
@@ -386,7 +398,9 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 
 An exact app name takes precedence over a suite. Otherwise a suite selects names with the matching hyphen prefix, for example `datio` selects `datio-*`. Unknown targets fail. Without a target, commands use `all`.
 
-`just check`, `just test` and `just lint` cover the Cargo workspace and the pnpm packages under `packages/*`. `moox-test` serves the Moox shell. Other generated Laravel apps keep a Vite+ frontend until that host is composed into their blueprints.
+`just check`, `just test` and `just lint` cover the Cargo workspace and the pnpm packages under `packages/*`. `moox-test` serves the Moox shell. Other generated Laravel apps keep a Vite+ frontend until that host is composed into their blueprints. The three commands do not cover those app frontends.
+
+`just test` runs the `datio-worker` tests against the database `datio_worker`, so they never refresh the live database `worker`.
 
 ## Build
 
@@ -400,7 +414,7 @@ An exact app name takes precedence over a suite. Otherwise a suite selects names
 | `MOOX_MODULES_FILE` | Absolute path to the generated module manifest |
 | `MOOX_BUILD_DIR` | App-specific generated output directory |
 
-Cargo metadata is the workspace feature graph, not the exact per-invocation compile graph. Optional features unified through another workspace member can select extra modules. The current contract is the local-path monorepo. Remaining composition gaps are listed in [`STATUS.md`](STATUS.md).
+Cargo metadata is the workspace feature graph, not the exact per-invocation compile graph. Optional features unified through another workspace member can select extra modules. The current contract is the local-path monorepo. Features cannot be [composed per app](work/issues/repo/xtask_app-composition_goio0.md) yet.
 
 `moox-test` registers its provider in the blueprint `app.rs` and serves the [`moox-webshell`](packages/moox-webshell/package.json) host with the [`moox-test`](packages/moox-test/package.json) admin package.
 
