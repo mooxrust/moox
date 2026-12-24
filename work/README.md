@@ -122,7 +122,7 @@ Template: [`templates/issue.md`](templates/issue.md).
 | `dropped` | Not planned, with the reason | A human |
 
 - `type` is `bug`, `feature`, `task` or `docs`.
-- `priority` is `1` to `4` or `backlog`, see [below](#priorities).
+- `priority` follows the [priorities and temporary storage compatibility rules](#priorities).
 - Issues without a scope go to `issues/inbox/`. They move to their product when they become `ready`.
 - Finished issues stay in place, so references keep working.
 - `github` stays empty. It is reserved for a later sync with GitHub.
@@ -137,33 +137,77 @@ LC_ALL=C tr -dc 'a-z' </dev/urandom | head -c 1; LC_ALL=C tr -dc 'a-z0-9' </dev/
 
 | Priority | Meaning |
 | --- | --- |
-| `1` | Breaks local development, or a bug to fix first. Empty means generate, rebuild, build, packages, crates and apps work |
-| `2` | Current workflow. Useful, not an outage |
-| `3` | Product work: frontends, further crates, the first real project |
-| `4` | Installation and public exposure. Not ready, and not safe yet |
-| `backlog` | Named later work, below priority 4 |
+| P1 — Critical | The factory is broken, there is a security issue, or a product is broken. |
+| P2 — Blocker | A show blocker prevents further development or delivery. |
+| P3 — Major bug | A confirmed bug requires urgent resolution. |
+| P4 — Important | A minor bug or an important feature. |
+| P5 — Enhancement | A non-essential feature or improvement. |
+| P6 — Backlog / waiting | Deferred work or work waiting for a dependency. |
+| P7 — Unknown | Not yet assessed or classified. |
 
-Start at priority 1. Priority 4 and backlog do not describe a broken local setup.
+Start at P1, subject to readiness, dependencies, scope and existing claims. P7 is for triage, not a normal implementation priority.
+
+**Storage transition:** These are the agreed priority definitions. The current issue front matter, template and `just status` / `just work-check` tooling still accept the legacy values `1` to `4` and `backlog`. The current generated index therefore has legacy priority labels, not verified P1–P7 classifications. Do not treat existing values as automatically reclassified, insert unsupported values or edit `STATUS.md` by hand. The next tooling change must migrate the validator, generator and template to numeric `1` through `7`, reassess the open issues (not mechanically renumber them), and regenerate and validate the index. Until then, keep compatible front matter and explicitly state the new classification for newly assessed work in its description. A local worker must validate the migration with `just status` and `just work-check`.
+
+### Branch names
+
+New working branches use four underscore-separated parts:
+
+```text
+<user>_<worker>_<product>_<details>
+```
+
+Use a stable user and worker identity, the product or component being changed (for monorepo work, `repo`), and a short, descriptive kebab-case suffix. Examples:
+
+```text
+alf_claude_moox-jobs_fix-ui-bugs
+kim_herd_datio-core_add-sync-contract
+jessy_grok_moox-theme_basic-implementation
+aziz_codex_moox-admin_add-navigation
+reinhold_chatgpt_moox-blocks_concept
+sam_cursor_moox-theme_style-asset-generator
+```
+
+Cursor and Grok refer to the same worker setup in this factory: Cursor is the harness and Grok is its model. Both labels occur in branch names; they do not represent two separate harnesses or capabilities. ChatGPT and Codex are distinct worker types. Do not infer ownership of an issue from the branch name alone.
 
 ### Claim an issue
 
-The branch `issue/<id>` is the claim. A second attempt fails, in the same clone when the branch is created and between machines when it is pushed.
+1. Check unmerged work, the issue's ID and status, its scope and dependencies. Respect existing claims and working trees.
+2. Create a working branch using the convention above from the verified, agreed base (normally `main`). Publish it immediately. This makes work visible, not approved for integration.
+3. Set `status: active` and `assignee` to the actual published branch name. Commit and push the claim before writing code. Check other published claims for the same issue ID again after pushing.
+4. If there is a competing claim, stop and report it to a maintainer. Do not choose a winner or delete the other branch. The new branch naming convention no longer provides the atomic same-name protection of `issue/<id>`; a pushed claim and explicit conflict check are necessary.
+5. Do the work. Set `status: done` in the last commit and run `just status` and `just work-check`. The claim itself does not change the index. Publish work and blockers promptly.
+6. After the merge, the responsible worker deletes its finished branch. Only a human releases someone else's claim. To give up your own claim, publish the handoff and release your claim in accordance with the maintainer's instructions.
 
-1. Check unmerged work, see below.
-2. Create `issue/<id>` from `main`.
-3. Set `status: active` and `assignee`, commit and push before writing code. If the push is rejected, someone else was faster.
-4. Do the work. Set `status: done` in the last commit and run `just status`. The claim itself does not change the index.
-5. After the merge, delete the branch. To give up a claim, delete it as well.
-
-The commit in step 3 is required. Two branches on the same commit would both be pushed successfully. Only a human releases the claim of someone else. Two machines without network notice a double claim only when they push.
-
-If an environment prescribes another branch name, put that name in `assignee` and push the claim commit there. Git does not prevent a double claim in that case, so check unmerged work again after pushing.
+Existing `issue/<id>` branches and their claims remain valid until finished or released; do not rename, steal or duplicate them during this transition. Where the harness mandates another branch name, record that actual name and explain the exception. If a worker cannot publish or inspect claims, report the limitation and do not start implementation on an assumed exclusive claim.
 
 ### See unmerged work
 
-Commit new issues and claims at once and push them as soon as possible. Everyone else can then list changes that are not on `main` yet:
+Before taking work, establish the state of the available checkout:
 
 ```sh
-git fetch --prune
+git status --short --branch
+git worktree list
+git fetch --all
+git branch -vv
+git log --all --oneline -20
 git log --all --not origin/main --source --name-status --format='%h %S %an, %ar: %s' -- work/
 ```
+
+Fetching updates remote-tracking references; it does not integrate work into the current branch. Inspect other relevant branch heads, work items, commits and diffs before changing the same scope. Do not automatically pull, merge, rebase, reset or stash to make states look identical. In a GitHub-only environment, inspect the available remote branches, commits and work files instead and state that local-only work and uncommitted files are invisible. Commit new issues and claims immediately and publish them as soon as possible. `STATUS.md` is an index of the checked-out state, not the live state of every worker.
+
+### Worker coordination
+
+The registry below describes the current factory configuration and preferred tasks, not exclusive assignments. Verify capabilities in the actual session. A local designation does not guarantee that each session can read local files or access the browser.
+
+| Harness / worker family | Execution setup | Preferred work |
+| --- | --- | --- |
+| Claude | Remote | Complex implementation, refactoring, architecture |
+| Herd | Local | Runtime checks, browser and UI checks, integration testing |
+| Cursor (Grok model) | Local | IDE-oriented development, focused changes, frontend implementation |
+| Codex | Local | Implementation, repository-wide changes, tests and technical analysis |
+| ChatGPT | Local workflow | Product concepts, architecture reviews, UX, documentation and cross-component analysis |
+
+The branch examples identify possible user/worker combinations, not a list of active assignments. Record verified worker identity, harness/model when known, local or remote execution, repository, runtime and browser access, and available capabilities when claiming or handing off work. Never publish host details, credentials or other sensitive information. Keep long-lived capability descriptions here; record actual assignments on the issue and its published branch rather than maintaining a second live registry. Communicate scope, blockers, dependencies, current evidence and the next step in the same issue, branch or pull request so that another worker can resume from repository evidence.
+
+Git history describes changes and their reasons. Product changelogs are for relevant changes delivered to users and developers, not for coordination between workers. The orchestration and independent-review process remains an open design question; preferred capabilities above are not an assignment or review policy.
