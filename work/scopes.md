@@ -19,7 +19,7 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `repo/rust` | Rust workspace: `Cargo.toml`, `rust-toolchain.toml` | exists |
 | `repo/npm` | npm workspace: `package.json`, `pnpm-workspace.yaml` | exists |
 | `repo/xtask` | `xtask/`, `justfile`, `.gitignore` | exists |
-| `repo/docs` | `README.md`, `AGENTS.md`, `CLAUDE.md` and the index READMEs in `apps/`, `blueprints/`, `crates/` and `packages/` | exists |
+| `repo/docs` | `README.md`, `AGENTS.md`, `CLAUDE.md`, `.github/pull_request_template.md` and the index READMEs in `apps/`, `blueprints/`, `crates/` and `packages/` | exists |
 
 ## Moox
 
