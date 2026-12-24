@@ -2,13 +2,14 @@
 
 Milestones, plans and issues live here as files. They are readable offline and versioned with the code. The binding rules for everyone are the [working agreements](../README.md#working-agreements). This file is the contract for the format.
 
-> **Transition:** [`STATUS.md`](../STATUS.md) remains the gap list until it is split into issues. Until then, record gaps there and do not copy them to `issues/`. See the [work structure plan](plans/repo/root_work-structure.md).
+> **Transition:** [`STATUS.md`](../STATUS.md) remains the gap list until it is split into issues. Until then, record gaps there and do not copy them to `issues/`. See the [work structure plan](plans/repo/docs_work-structure.md).
 
 ## Layout
 
 ```text
 work/
 ├── README.md
+├── scopes.md                                  # fixed list of scopes
 ├── templates/                                 # copy these
 ├── milestones/<product>_<topic>.md
 ├── plans/<product>/<component>_<topic>.md
@@ -34,17 +35,9 @@ Small, clear tasks need no plan. Write one for work that touches several compone
 
 ## Scope
 
-A scope is `<product>/<component>`. Crate, package and blueprint of the same name are one component:
+A scope is `<product>/<component>`. The valid names are fixed in [`scopes.md`](scopes.md), including planned components. Do not invent scopes in a plan or issue.
 
-| Scope | Covers |
-| --- | --- |
-| `moox/moox-jobs` | `crates/moox-jobs`, `packages/moox-jobs` |
-| `datio/datio-worker` | `packages/datio-worker`, `blueprints/datio-worker` |
-| `datio/*` | Every Datio component |
-| `repo/xtask` | `xtask/` |
-| `repo/root` | Every other tracked file |
-
-New components start with the name of their product. A plan may name a component before its directory exists.
+Crate, package and blueprint of the same name are one component. `moox/moox-jobs` covers `crates/moox-jobs` and `packages/moox-jobs`, `datio/*` covers every Datio component.
 
 Plans and issues declare two lists:
 
@@ -78,11 +71,11 @@ A reference is stored once, on the dependent side. The reverse direction is sear
 
 | Field | In | Points to | Example |
 | --- | --- | --- | --- |
-| `milestone` | Plan, issue | One milestone | `moox_admin-ui` |
-| `plan` | Issue | One plan | `moox/admin-ui_themes` |
+| `milestone` | Plan, issue | One milestone | `moox_admin` |
+| `plan` | Issue | One plan | `moox/admin_themes` |
 | `parent` | Sub-issue | One issue | `k7f3q` |
 | `blocked_by` | Issue | Issues | `[m2x8d]` |
-| `depends_on` | Plan | Plans | `[moox/admin-ui_themes]` |
+| `depends_on` | Plan | Plans | `[moox/admin_themes]` |
 
 - Milestones and plans are referenced by path without `.md`, issues by `id` only.
 - Without its own value, an issue inherits `milestone` and `plan` from its parent, then `milestone` from its plan.

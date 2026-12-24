@@ -1,9 +1,9 @@
 ---
 title:
 summary:
-status: open
-due:
-github:
+status: open # or closed
+due: # YYYY-MM-DD, optional
+github: # leave empty
 ---
 
 # Title

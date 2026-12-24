@@ -2,7 +2,7 @@
 title: Work structure in the monorepo
 summary: Milestones, plans and issues as files under work/, with tooling, the split of STATUS.md and a later GitHub sync.
 status: accepted
-scope: [repo/root, repo/xtask]
+scope: [repo/docs, repo/xtask]
 affects: []
 milestone:
 depends_on: []
@@ -38,7 +38,7 @@ An epic groups work by topic, a milestone by result and date. A plan already gro
 
 ### Scope
 
-The scope follows from directory names and needs no maintained list. It assigns every tracked file to exactly one component or to the shared files.
+The scope of a file follows from its directory name. The valid scopes, including planned components, are fixed in [`work/scopes.md`](../../scopes.md), so a typo or an invented name is an error. Together they assign every tracked file to exactly one scope or to the shared files.
 
 It is a guardrail, not a ban. Some work has to cross components: the commit "Moox Jobs init" touched 16 scopes, because Jobs was wired into every blueprint. Such work is declared in `affects` beforehand.
 
@@ -58,7 +58,7 @@ All agents currently act through the same GitHub account, so an assignee alone d
    | `just issues [scope]` | Overview of `main` and all branches, with branch and age |
    | `just context <scope>` | The plans to read for a scope, in full or as a summary |
    | `just scope` | Compare a branch with `main` and fail on undeclared scopes |
-   | `just work-check` | Validate front matter, ids, references and cycles |
+   | `just work-check` | Validate front matter, scopes, ids, references and cycles |
 
    Creating and claiming issues gets commands as well. Names may change during implementation.
 5. **CI** runs `just scope` and `just work-check` once the repository has CI.
@@ -124,7 +124,7 @@ Checked with plain Git and a small script outside the repository.
 
 - Milestones, plans and issues are files under `work/`. Public visibility is fine.
 - A plan is the epic. Plans are grouped by product.
-- Plans name their scope, agents report changes outside it.
+- Plans name their scope, agents report changes outside it. Scopes come from a fixed list.
 - Files, issues and milestones are written in English.
 - `STATUS.md` becomes an index of issues and plans without content of its own.
 - A GitHub sync through the API is a later goal.

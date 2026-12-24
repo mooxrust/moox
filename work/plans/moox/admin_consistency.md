@@ -1,9 +1,9 @@
 ---
 title: Consistent admin UI
-summary: One crate, moox-admin-ui, supplies shell, components and fixed page templates to every package, loaded at runtime.
+summary: One crate, moox-admin, supplies shell, components and fixed page templates to every package, loaded at runtime.
 status: draft
-scope: [moox/moox-admin-ui]
-affects: [moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-core, datio/datio-worker, datio/datio-webshell, repo/root]
+scope: [moox/moox-admin]
+affects: [moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-core, datio/datio-worker, datio/datio-webshell, repo/npm, repo/docs]
 milestone:
 depends_on: []
 owner: adrolli
@@ -16,11 +16,11 @@ github:
 
 Consistency comes from packages not being able to define placement themselves. A package only describes what a page contains. The shared UI decides where title, actions, filters and pagination go.
 
-Everything shared lives in one package, `moox-admin-ui`: admin shell, components, page templates and theme. Every package with an admin UI brings it as a dependency and therefore also runs alone.
+Everything shared lives in one package, `moox-admin`: admin shell, components, page templates and theme. Every package with an admin UI brings it as a dependency and therefore also runs alone.
 
 Four rules carry the plan:
 
-1. **One source.** All components come from `moox-admin-ui`. No package has its own buttons, tables or dialogs.
+1. **One source.** All components come from `moox-admin`. No package has its own buttons, tables or dialogs.
 2. **Fixed page templates.** Every page uses one of five templates. They have named slots and no option for a different arrangement.
 3. **One version per app.** The browser loads the same UI for all packages, served by the crate. Two different versions in one app cannot be built.
 4. **Deviations are visible.** Checks report every bypass. It is only allowed with a reason, an owner and an expiry date.
@@ -47,7 +47,7 @@ The cause is structural. `moox-test` and `datio-worker` cannot import Button and
 
 ## Same components
 
-`moox-admin-ui` is the crate from the [theme plan](admin-ui_themes.md), plus a frontend package of the same name. Together they supply the theme and these layers:
+`moox-admin` is the crate from the [theme plan](admin_themes.md), plus a frontend package of the same name. Together they supply the theme and these layers:
 
 | Layer | Content | For packages |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ The cause is structural. `moox-test` and `datio-worker` cannot import Button and
 | Primitives | Button, badge, input, icon | Free to use |
 | Internals | Base UI, Tailwind classes, color variables | Not accessible |
 
-- **shadcn/ui in one place only.** shadcn copies source code into the project. That is right in `moox-admin-ui`. In any other package it would be a new deviation.
+- **shadcn/ui in one place only.** shadcn copies source code into the project. That is right in `moox-admin`. In any other package it would be a new deviation.
 - **No `className` on templates and patterns.** Named variants such as `variant="destructive"` replace free classes.
 - **Behavior is shared too.** This includes confirmation before deleting, keyboard focus, date formats and the error display for failed requests.
 
@@ -79,7 +79,7 @@ A package passes title, actions, filters and columns as data. The template arran
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Slots in brackets are filled by the package. Frame, count and pagination come from `moox-admin-ui`.
+Slots in brackets are filled by the package. Frame, count and pagination come from `moox-admin`.
 
 In the experiment, TypeScript rejects an own `className`, a position, a missing title and a self-made button in the slot of the main action.
 
@@ -178,7 +178,7 @@ In the monorepo, every app builds its packages from the same source state. The p
 | | Built in | Loaded together in the browser (decided) |
 | --- | --- | --- |
 | Two packages with different versions | Look different | Both use the version of the app |
-| Introducing a new UI | Rebuild and publish every package | Update `moox-admin-ui`, build the app |
+| Introducing a new UI | Rebuild and publish every package | Update `moox-admin`, build the app |
 | Runs alone | Yes | Yes, the crate comes as a dependency |
 | JavaScript per package in the experiment (gzip) | 77 kB | 0.4 kB, plus 77 kB shared once |
 | Incompatible change | Affects only rebuilt packages | Can affect all packages |
@@ -191,7 +191,7 @@ The approach is proven. [Grafana](https://grafana.com/developers/plugin-tools/ke
 
 Sharing happens in the browser, not in Rust. When a page opens, the browser loads the shared UI as a separate file. Packages contain no copy of it, and the Rust crate only serves the file.
 
-1. `moox-admin-ui` serves React, the components and their CSS under its own address.
+1. `moox-admin` serves React, the components and their CSS under its own address.
 2. Packages build without these parts. An [import map](https://developer.mozilla.org/docs/Web/HTML/Element/script/type/importmap) in the page points to the version of the app.
 3. Cargo merges compatible versions into one. A `links` entry in the crate prevents two incompatible ones; the build then fails. This entry is meant for native libraries, so the error message needs an explanation in the documentation.
 
@@ -214,7 +214,7 @@ A chart or a block editor fits into no table. There are three levels, each deman
 
 An entry names the rule, the place, the reason, the owner and an expiry date. After that date the check fails. The list lives in the package and is visible in review.
 
-**Twice means shared:** when a second package needs the same deviation, it becomes a variant in `moox-admin-ui`. The UI grows from real demand.
+**Twice means shared:** when a second package needs the same deviation, it becomes a variant in `moox-admin`. The UI grows from real demand.
 
 ## Automated checks
 
@@ -225,7 +225,7 @@ Templates prevent mistakes while writing, checks catch bypasses.
 | TypeScript | Wrong slots, missing titles, own classes | While writing |
 | Lint | Own buttons, tables, dialogs, own CSS, fixed colors | `just lint` |
 | Page check in the browser | Pages without a template, a second main action, deviating position | `just test` |
-| Image comparison | Unintended changes to components, light and dark | Only in `moox-admin-ui` |
+| Image comparison | Unintended changes to components, light and dark | Only in `moox-admin` |
 | Interface comparison | Removed or renamed parts | Before every release of the UI |
 
 A lint experiment with a few rules found 58 places in 15 of 29 files in the code at that commit: 31 own controls, 13 own frame parts, 8 titles, 3 tables, 2 fixed colors and 1 dialog. Some of them move into the shared UI as templates.
@@ -236,10 +236,10 @@ Humans and Moox AI use the same commands, so the checks apply to both. A generat
 
 ## Admin shell, navigation and login
 
-The admin shell is part of `moox-admin-ui` and not a separate application. Every package brings it along. This removes `moox-webshell` and `datio-webshell`.
+The admin shell is part of `moox-admin` and not a separate application. Every package brings it along. This removes `moox-webshell` and `datio-webshell`.
 
 - **One package:** the shell shows only its own menu.
-- **Several packages:** every crate registers its area with name, icon, address and group at `moox-admin-ui`. The shell shows the same menu everywhere, plus a shared start page.
+- **Several packages:** every crate registers its area with name, icon, address and group at `moox-admin`. The shell shows the same menu everywhere, plus a shared start page.
 - **Order in the menu:** the groups are fixed, for example content, operations and system. A package chooses a group and cannot put itself first.
 - **Without navigation:** the app can hide the menu. Pages and templates stay the same.
 
@@ -252,8 +252,8 @@ Whether a login is required depends neither on the shell nor on visible navigati
 
 ### What does not belong in the package
 
-- **Other packages:** `moox-admin-ui` knows none of them. Jobs depends on `moox-admin-ui`, never the other way round.
-- **Users, permissions and tenancy:** they stay separate crates. Through an interface, `moox-admin-ui` only asks who is signed in, which tenant applies and what the person may see.
+- **Other packages:** `moox-admin` knows none of them. Jobs depends on `moox-admin`, never the other way round.
+- **Users, permissions and tenancy:** they stay separate crates. Through an interface, `moox-admin` only asks who is signed in, which tenant applies and what the person may see.
 
 ### Interaction with the theme
 
@@ -329,7 +329,7 @@ The experiments ran outside the repository with two simplified packages, Vite 8,
 
 ### Discussed only, not part of this plan
 
-`moox-admin-ui` covers the admin only. The structure of the website is not final. Shared components for website and block editor, and editing directly in the website, are not decided either.
+`moox-admin` covers the admin only. The structure of the website is not final. Shared components for website and block editor, and editing directly in the website, are not decided either.
 
 ## Sources
 

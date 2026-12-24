@@ -48,7 +48,7 @@ Chats and external documents are workspaces. What exists only there is not agree
 
 ### Scope
 
-- All work has a [scope](work/README.md#scope) such as `datio/datio-worker`. Without a plan or issue, name the scope before starting.
+- All work has a [scope](work/README.md#scope) such as `datio/datio-worker`, taken from the [fixed list](work/scopes.md). Only a human approves new scopes. Without a plan or issue, name the scope before starting.
 - Reading is allowed everywhere. Change only what is in `scope` or `affects`.
 - If another scope must change, do not do it in passing. Report the files, the scope and the reason, and propose a separate issue in that scope.
 - If both changes are inseparable, a human extends `affects`.

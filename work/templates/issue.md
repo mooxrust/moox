@@ -1,17 +1,17 @@
 ---
-id:
+id: # five random characters, see work/README.md
 title:
-type:
-status: open
-priority:
-scope: []
-affects: []
-milestone:
-plan:
-parent:
-blocked_by: []
+type: # bug, feature, task or docs
+status: open # only a human sets ready
+priority: # 1 to 4 or backlog
+scope: [] # names from work/scopes.md, may stay empty in the inbox
+affects: [] # further scopes this work may change
+milestone: # <product>_<topic>
+plan: # <product>/<component>_<topic>
+parent: # issue id
+blocked_by: [] # issue ids
 assignee:
-github:
+github: # leave empty
 ---
 
 # Title

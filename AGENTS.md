@@ -18,7 +18,7 @@ The [working agreements](README.md#working-agreements) in the root README are bi
 The essentials:
 
 - Write everything in the repository and on GitHub in English. Chat may be in German.
-- Know your scope, for example `datio/datio-worker`. Report changes outside `scope` and `affects` before making them.
+- Know your scope, for example `datio/datio-worker`. Use only names from the [fixed list](work/scopes.md). Report changes outside `scope` and `affects` before making them.
 - Read only the plans that [matter for your scope](work/README.md#what-to-read), not all of them.
 - Do not write code for a plan that is not `accepted`. Never set `accepted`, `ready` or `dropped` yourself.
 - Claim issues before working on them and never take over another claim.

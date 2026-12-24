@@ -2,7 +2,7 @@
 title: Admin themes
 summary: Admin themes per tenant on top of a platform theme, stored in the database and active without a new build.
 status: draft
-scope: [moox/moox-admin-ui]
+scope: [moox/moox-admin]
 affects: [moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-core, datio/datio-worker, datio/datio-webshell]
 milestone:
 depends_on: []
@@ -18,7 +18,7 @@ Every tenant can have its own admin theme. It holds only the differences from th
 
 The later transition needs no rebuild if three things are fixed from the start: every stored theme carries a scope of validity, exactly one place determines the current tenant, and packages know nothing about tenants.
 
-The theme lives in `moox-admin-ui`, together with the admin shell, components and page templates. How these stay uniform across all packages is described in [Consistent admin UI](admin-ui_consistency.md).
+The theme lives in `moox-admin`, together with the admin shell, components and page templates. How these stay uniform across all packages is described in [Consistent admin UI](admin_consistency.md).
 
 This plan is a draft. Implementation is not approved. What is decided and what is only proposed is listed under [Decisions](#decisions).
 
@@ -48,7 +48,7 @@ Pages without a tenant show the platform theme. This covers the management of al
 
 These rules apply from the first version:
 
-1. **One place determines the tenant.** `moox-admin-ui` asks a small interface for the current tenant. Without tenancy it answers "none". Later, tenancy supplies the value, whichever tenancy crate is used.
+1. **One place determines the tenant.** `moox-admin` asks a small interface for the current tenant. Without tenancy it answers "none". Later, tenancy supplies the value, whichever tenancy crate is used.
 2. **The tenant never comes from a UI request.** The server determines it. Otherwise one tenant could change the theme of another.
 3. **The key is immutable.** It is neither name nor domain, because both can change.
 4. **Themes are stored centrally in the platform database.** This also holds if tenants get their own databases later. Queries name this connection explicitly.
@@ -57,7 +57,7 @@ These rules apply from the first version:
 
 ## How a change takes effect immediately
 
-1. The crate `moox-admin-ui` stores every change as a new version. Earlier versions can be restored.
+1. The crate `moox-admin` stores every change as a new version. Earlier versions can be restored.
 2. It serves the merged theme as CSS. The address contains a checksum of the content, and the browser asks whether it is still current before using it.
 3. Every admin page loads the CSS of the shared UI first, then the CSS of the package, and this theme last.
 4. Open, visible pages ask for the checksum every 2 seconds and replace only the stylesheet when it changed.
@@ -68,7 +68,7 @@ The CSS classes of the shared UI get their own prefix, so package CSS cannot ove
 
 ### Integration into other crates
 
-Every crate with an admin UI brings `moox-admin-ui` as a dependency. No additional entry in `app.rs` is needed. Every package stays an application of its own and runs alone. The admin shell comes with this crate, so no separate shell application is needed.
+Every crate with an admin UI brings `moox-admin` as a dependency. No additional entry in `app.rs` is needed. Every package stays an application of its own and runs alone. The admin shell comes with this crate, so no separate shell application is needed.
 
 ### What can change without a new build
 
@@ -79,7 +79,7 @@ Every crate with an admin UI brings `moox-admin-ui` as a dependency. No addition
 | Layout | Provided variants such as density or menu on top or at the side, always for the whole platform | New layouts |
 | Components | Appearance through the variables | New components and changed behavior |
 
-A build means the build of the app. Individual packages need no rebuild for new components or layouts, because the browser loads the shared UI from `moox-admin-ui`.
+A build means the build of the app. Individual packages need no rebuild for new components or layouts, because the browser loads the shared UI from `moox-admin`.
 
 ## What we can take from tweakcn
 
@@ -99,7 +99,7 @@ With the CSS import, themes can also be designed on tweakcn.com and pasted into 
 
 ## Changes to existing packages
 
-- **`moox-webshell` and `datio-webshell`:** They are to be removed, `moox-admin-ui` takes over. Until then they lack the theme CSS in the page and single variables such as `--input`. Some reds are hard-coded in `datio-worker`.
+- **`moox-webshell` and `datio-webshell`:** They are to be removed, `moox-admin` takes over. Until then they lack the theme CSS in the page and single variables such as `--input`. Some reds are hard-coded in `datio-worker`.
 - **`moox-jobs`:** `--muted` is a text color there and a background color in the shared format. Without a change, text would be barely readable.
 - **Status colors:** tweakcn has no variables for success and warning. Moox adds `--success` and `--warning`.
 
@@ -114,7 +114,7 @@ The tests ran in small experiments outside the repository, not in a Laravel Rust
 | PostgreSQL prevents reading and overwriting themes of others | Tested | Row-level security with a separate database role |
 | A plain version number in the address shows tenant B the theme of A, the checksum does not | Tested | Chromium, same domain, switching between three tenants |
 | A prefix keeps package CSS from overriding the shared UI | Tested | Two simplified packages in Chromium |
-| A crate can bring `moox-admin-ui`, duplicate entries are merged | Verified in source | laravel-rust 0.5.0 |
+| A crate can bring `moox-admin`, duplicate entries are merged | Verified in source | laravel-rust 0.5.0 |
 | A query can name its database connection explicitly | Verified in source | laravel-rust 0.5.0 |
 | Laravel Rust passes values such as the tenant on to jobs | Verified in source | laravel-rust 0.5.0 |
 | Moox plans tenant separation through permissions and row-level security | Only indicated | README, neither in `STATUS.md` nor in code |
