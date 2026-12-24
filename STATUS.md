@@ -50,6 +50,7 @@ None.
 | [Reduce AI agent token consumption and operating costs](work/issues/repo/docs_agent-token-cost_n2048.md) | task | `repo/docs` | no |
 | [Enable verified commits for ChatGPT workers](work/issues/repo/docs_verified-worker-commits_qewnp.md) | task | `repo/docs` | no |
 | [Compose features per app](work/issues/repo/xtask_app-composition_goio0.md) | feature | `repo/xtask` | no |
+| [Consolidate work tracking into issues](work/issues/repo/xtask_issue-only_qhnc9.md) | task | `repo/xtask`, `repo/docs` | yes |
 | [Package and install apps outside the monorepo](work/issues/repo/xtask_packaging_hhj9g.md) | feature | `repo/xtask` | no |
 | [Automate component releases and changelogs](work/issues/repo/xtask_release_zfnzz.md) | feature | `repo/xtask` | no |
 | [Replace the skeleton frontends of the generated apps](work/issues/repo/xtask_skeleton-frontends_oa7w9.md) | feature | `repo/xtask` | no |
