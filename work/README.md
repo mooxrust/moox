@@ -124,7 +124,7 @@ Template: [`templates/issue.md`](templates/issue.md).
 - `type` is `bug`, `feature`, `task` or `docs`.
 - `priority` follows the [priority definitions](#priorities).
 - Issues without a scope go to `issues/inbox/`. They move to their product when they become `ready`.
-- Finished issues stay in place, so references keep working.
+- You may delete an issue recorded as `done` in Git history after checking all references and correcting any that would break or become misleading. Search the repository for the issue ID and filename, including links and `parent` and `blocked_by` fields. Update or remove obsolete references before deleting the file. If a link needs to preserve historical context, point it to the file at a specific commit. Keep the issue if any reference remains unresolved.
 - `github` stays empty. It is reserved for a later sync with GitHub.
 
 The `id` has five random characters and starts with a letter. It never changes, even when the file is renamed. Create one with:
