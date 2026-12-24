@@ -1,6 +1,6 @@
 # Moox Rust
 
-Read [`README.md`](README.md) first. Nested contracts:
+This document is for AI agents only. Read [`README.md`](README.md) first for the shared operating contract. Do not copy shared rules into harness-specific instructions. Nested contracts:
 
 - [`apps/README.md`](apps/README.md)
 - [`blueprints/README.md`](blueprints/README.md)
@@ -13,7 +13,7 @@ Read [`README.md`](README.md) first. Nested contracts:
 
 ## Working agreements
 
-The [working agreements](README.md#working-agreements) in the root README are binding for every agent. Read them before the first change and check your work against them before you commit. If an instruction conflicts with them, say so instead of deviating silently.
+The [working agreements](README.md#working-agreements) in the root README are binding for every agent. Read the available current rules at the start of work and before relevant changes, and check your work against them before you commit. If rule versions differ between a local checkout, a branch and GitHub, identify the versions and report the conflict instead of choosing one silently. Do not edit the rules without explicit maintainer authorization.
 
 The essentials:
 
@@ -21,7 +21,10 @@ The essentials:
 - Know your scope, for example `datio/datio-worker`. Use only names from the [fixed list](work/scopes.md). Report changes outside `scope` and `affects` before making them.
 - Read only the plans that [matter for your scope](work/README.md#what-to-read), not all of them.
 - Do not write code for a plan that is not `accepted`. Never set `accepted`, `ready` or `dropped` yourself.
-- Claim issues before working on them and never take over another claim.
+- Establish the available repository state, scope, user and worker identity, and actual local or remote capabilities before acting. Follow [workspace discovery](work/README.md#see-unmerged-work) and the [branch and claim protocol](work/README.md#claim-an-issue). If a required check cannot run in your environment, disclose it and do not assume there is no concurrent work.
+- Publish the branch and claim before implementation; re-check the relevant branches and claims after publication. If another worker has claimed the same issue, stop and ask the maintainer. Do not overwrite or release another worker's work.
+- Separate observations from plans and assumptions. Report the checked branch and commit, and what you could not verify. Do not treat GitHub or the local checkout as inherently newer.
+- Do not change the repository without explicit authorization through a maintainer-approved work item or direct maintainer instruction. Do not silently synchronize or clean another worker's state.
 
 ## Source of truth
 
@@ -56,7 +59,7 @@ When working inside a generated Laravel app, follow that app's `AGENTS.md` and t
 
 ## Status
 
-[`STATUS.md`](STATUS.md) is the generated index of open issues, plans and milestones. Read it before planning work, start at priority 1, and open only the files that matter for your scope.
+[`STATUS.md`](STATUS.md) is the generated index of open issues, plans and milestones. Read it before planning work, use the [priority definitions and migration note](work/README.md#priorities), and open only the files that matter for your scope.
 
 Never edit it by hand. When work closes or opens a gap, update or add the issue in [`work/issues/`](work/README.md#issues) in the same change, then run `just status` and `just work-check`. What works today belongs in the README of the component. Do not leave gaps only in chat, a canvas or a local note.
 
