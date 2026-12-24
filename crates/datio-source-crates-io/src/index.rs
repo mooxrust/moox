@@ -84,18 +84,18 @@ pub(crate) async fn apply_sparse(name: &str) -> Result<bool> {
     )
     .scalar()
     .await?;
-    let Some(crate_id) = crate_id else {
-        return Ok(true);
-    };
+    if let Some(crate_id) = crate_id {
+        db::transaction(async |_| store_sparse(crate_id, lines).await).await?;
+    }
+    Ok(true)
+}
+
+pub(crate) async fn store_sparse(crate_id: i32, lines: Vec<IndexLine>) -> Result<()> {
     for line in lines {
-        db::query!(
-            "UPDATE crates_io.versions SET yanked={line.yanked}, pending_details=false
-             WHERE crate_id={crate_id} AND num={line.vers}"
-        )
-        .statement()
-        .await?;
         let version_id: Option<i32> = db::query!(
-            "SELECT id FROM crates_io.versions WHERE crate_id={crate_id} AND num={line.vers}"
+            "UPDATE crates_io.versions SET yanked={line.yanked}, pending_details=false
+             WHERE crate_id={crate_id} AND num={line.vers} AND (pending_details OR yanked <> {line.yanked})
+             RETURNING id"
         )
         .scalar()
         .await?;
@@ -104,12 +104,8 @@ pub(crate) async fn apply_sparse(name: &str) -> Result<bool> {
         };
         let mut deps = Vec::new();
         for dep in line.deps {
-            let id: i32 = db::query!("SELECT nextval('crates_io.local_id')::integer")
-                .scalar()
-                .await?
-                .ok_or_else(|| Error::msg("Missing crates.io local dependency id"))?;
+            let explicit_name = dep.package.as_ref().map(|_| dep.name.clone());
             deps.push(json!({
-                "id": id,
                 "crate_id": dep.package.unwrap_or(dep.name),
                 "req": dep.req,
                 "optional": dep.optional,
@@ -117,20 +113,19 @@ pub(crate) async fn apply_sparse(name: &str) -> Result<bool> {
                 "features": dep.features,
                 "target": dep.target,
                 "kind": dep.kind.unwrap_or_else(|| "normal".into()),
-                "explicit_name": Value::Null
+                "explicit_name": explicit_name
             }));
         }
         crate::refresh::store_index_dependencies(version_id, Value::Array(deps)).await?;
     }
-    Ok(true)
+    Ok(())
 }
 
 pub(crate) fn index_dir() -> PathBuf {
-    storage_dir("crates-io-index")
+    laravel::config().app.storage_path("crates-io-index")
 }
 
-pub(crate) fn ensure_clone() -> Result<PathBuf> {
-    let dir = index_dir();
+pub(crate) fn ensure_clone(dir: &Path) -> Result<()> {
     if dir.join(".git").exists() {
         let status = Command::new("git")
             .args([
@@ -145,8 +140,7 @@ pub(crate) fn ensure_clone() -> Result<PathBuf> {
         if !status.success() {
             return Err(Error::msg("Fetching the crates.io Git index failed"));
         }
-        checkout_master(&dir)?;
-        return Ok(dir);
+        return Ok(());
     }
     if let Some(parent) = dir.parent() {
         std::fs::create_dir_all(parent).map_err(|error| {
@@ -158,6 +152,7 @@ pub(crate) fn ensure_clone() -> Result<PathBuf> {
     let status = Command::new("git")
         .args([
             "clone",
+            "--no-checkout",
             "--quiet",
             "https://github.com/rust-lang/crates.io-index",
             dir.to_str().unwrap_or("storage/crates-io-index"),
@@ -167,76 +162,63 @@ pub(crate) fn ensure_clone() -> Result<PathBuf> {
     if !status.success() {
         return Err(Error::msg("Cloning the crates.io Git index failed"));
     }
-    checkout_master(&dir)?;
-    Ok(dir)
-}
-
-fn checkout_master(dir: &Path) -> Result<()> {
-    if git_output(dir, &["rev-parse", "--verify", "HEAD"]).is_ok() {
-        return Ok(());
-    }
-    let status = Command::new("git")
-        .args([
-            "-C",
-            dir.to_str().unwrap_or("."),
-            "checkout",
-            "-B",
-            "master",
-            "origin/master",
-        ])
-        .status()
-        .map_err(|error| Error::msg(format!("Could not check out the crates.io index: {error}")))?;
-    if !status.success() {
-        return Err(Error::msg("Checking out the crates.io Git index failed"));
-    }
     Ok(())
 }
 
-pub(crate) fn changed_crates(dir: &Path, cursor: Option<&str>) -> Result<(String, Vec<String>)> {
-    let head = git_output(dir, &["rev-parse", "HEAD"])?;
-    let range = match cursor {
-        Some(cursor) if cursor == head => return Ok((head, Vec::new())),
-        Some(cursor) if commit_exists(dir, cursor) => format!("{cursor}..HEAD"),
-        Some(_) => {
-            let archive = archive_dir();
-            if !archive.join(".git").exists() {
-                let _ = Command::new("git")
-                    .args([
-                        "clone",
-                        "--quiet",
-                        "https://github.com/rust-lang/crates.io-index-archive",
-                        archive
-                            .to_str()
-                            .unwrap_or("storage/crates-io-index-archive"),
-                    ])
-                    .status();
-            }
-            "HEAD~50..HEAD".into()
-        }
-        None => "HEAD~20..HEAD".into(),
+pub(crate) fn changed_crates(
+    dir: &Path,
+    cursor: Option<&str>,
+    snapshot: &str,
+) -> Result<(String, Vec<String>)> {
+    let head = git_output(dir, &["rev-parse", "origin/master"])?;
+    if cursor == Some(&head) {
+        return Ok((head, Vec::new()));
+    }
+    let before = format!("--before={snapshot}");
+    let mut baseline = match cursor {
+        Some(commit) => commit.to_owned(),
+        None => git_output(dir, &["rev-list", "-1", &before, &head])?,
     };
-    let names = git_output(dir, &["log", "--name-only", "--pretty=format:", &range])?;
-    let mut crates = Vec::new();
-    for line in names.lines() {
-        let line = line.trim();
-        if line.is_empty() || line == "config.json" {
-            continue;
+    if baseline.is_empty() || !commit_exists(dir, &baseline) {
+        git_output(
+            dir,
+            &[
+                "fetch",
+                "--quiet",
+                "--no-tags",
+                "https://github.com/rust-lang/crates.io-index-archive",
+                "+refs/heads/snapshot-*:refs/remotes/archive/snapshot-*",
+            ],
+        )?;
+        if cursor.is_none() {
+            baseline = git_output(dir, &["rev-list", "-1", &before, "--remotes=archive"])?;
         }
-        if let Some(name) = line.rsplit('/').next()
-            && !crates.iter().any(|existing| existing == name)
-        {
-            crates.push(name.to_owned());
+        if baseline.is_empty() || !commit_exists(dir, &baseline) {
+            return Err(Error::msg(
+                "Missing crates.io index baseline; waiting for a new dump",
+            ));
         }
     }
-    Ok((head, crates))
-}
-
-fn archive_dir() -> PathBuf {
-    storage_dir("crates-io-index-archive")
-}
-
-fn storage_dir(name: &str) -> PathBuf {
-    laravel::config().app.storage_path(name)
+    // The catalog needs the final contents, including deletions, even across a squash.
+    let paths = git_output(
+        dir,
+        &[
+            "diff",
+            "--no-renames",
+            "--name-only",
+            &baseline,
+            &head,
+            "--",
+        ],
+    )?;
+    let names = paths
+        .lines()
+        .filter_map(|path| {
+            let (_, name) = path.rsplit_once('/')?;
+            (sparse_path(name).ok()?.as_str() == path).then(|| name.to_owned())
+        })
+        .collect();
+    Ok((head, names))
 }
 
 fn commit_exists(dir: &Path, commit: &str) -> bool {

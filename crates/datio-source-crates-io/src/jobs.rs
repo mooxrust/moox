@@ -30,13 +30,13 @@ pub async fn sync() -> Result<()> {
 }
 
 pub(crate) async fn dispatch_locally() -> Result<()> {
+    dispatch_due(
+        "crates-io:dispatch:dump",
+        24.hours(),
+        crate::dump::ImportDump,
+    )
+    .await?;
     if !has_snapshot().await? {
-        dispatch_due(
-            "crates-io:dispatch:dump",
-            24.hours(),
-            crate::dump::ImportDump,
-        )
-        .await?;
         return Ok(());
     }
 
@@ -222,29 +222,21 @@ impl RefreshCrates {
 #[derive(Queueable)]
 pub struct RefreshVersions;
 
-#[derive(db::FromRow)]
-pub(crate) struct Version {
-    pub(crate) id: i32,
-    pub(crate) name: String,
-    pub(crate) num: String,
-    pub(crate) pending_details: bool,
-}
-
 #[job(queue = "crates-io", unique_for = 15.minutes(), tries = 3, backoff = 1.minutes(), timeout = 4.minutes())]
 impl RefreshVersions {
     pub async fn handle(self) -> Result<()> {
-        let Some(api) = Api::after_bootstrap().await? else {
+        if Api::after_bootstrap().await?.is_none() {
             return Ok(());
-        };
-        let pending: Vec<Version> = db::query!(
-            "SELECT v.id, c.name, v.num, v.pending_details FROM crates_io.versions v
+        }
+        let pending: Vec<String> = db::query!(
+            "SELECT DISTINCT c.name FROM crates_io.versions v
              JOIN crates_io.crates c ON c.id=v.crate_id
-             WHERE v.pending_details AND c.removed_at IS NULL ORDER BY v.id LIMIT 6"
+             WHERE v.pending_details AND c.removed_at IS NULL ORDER BY c.name LIMIT 6"
         )
         .select_as()
         .await?;
-        for version in &pending {
-            refresh::version(&api, version).await?;
+        for name in pending {
+            crate::index::apply_sparse(&name).await?;
         }
         Ok(())
     }
@@ -265,28 +257,39 @@ impl RefreshRegistry {
 }
 
 async fn record_index_changes() -> Result<()> {
-    let dir = crate::index::ensure_clone()?;
+    let snapshot: Timestamp = db::query!("SELECT snapshot_at FROM crates_io.dump_import")
+        .scalar()
+        .await?
+        .ok_or_else(|| Error::msg("Missing crates.io snapshot"))?;
     let cursor = db::query!("SELECT next_page FROM crates_io.sync_state WHERE name = 'index'")
         .scalar::<Option<String>>()
         .await?
         .flatten();
-    let (head, crates) = crate::index::changed_crates(&dir, cursor.as_deref())?;
+    let dir = crate::index::index_dir();
+    let (head, crates) = tokio::task::spawn_blocking(move || {
+        crate::index::ensure_clone(&dir)?;
+        crate::index::changed_crates(&dir, cursor.as_deref(), &snapshot.to_string())
+    })
+    .await
+    .map_err(|error| Error::msg(error.to_string()))??;
     let now = laravel::now().timestamp();
-    for name in crates {
+    db::transaction(async |_| {
+        let current: Option<Timestamp> = db::query!("SELECT snapshot_at FROM crates_io.dump_import FOR SHARE").scalar().await?;
+        if current != Some(snapshot) {
+            return Ok(());
+        }
+        let names = json!(crates);
         db::query!(
-            "INSERT INTO crates_io.pending_crates (name, requested_at) VALUES ({name}, {now})
-             ON CONFLICT (name) DO UPDATE SET requested_at = excluded.requested_at
-             WHERE pending_crates.requested_at < excluded.requested_at"
-        )
-        .statement()
-        .await?;
-    }
-    db::query!(
-        "INSERT INTO crates_io.sync_state (name, next_page, finished_at) VALUES ('index', {head}, {now})
-         ON CONFLICT (name) DO UPDATE SET next_page = excluded.next_page, finished_at = excluded.finished_at"
-    )
-    .statement()
-    .await?;
+            "INSERT INTO crates_io.pending_crates (name, requested_at)
+             SELECT value, {now} FROM jsonb_array_elements_text({names}::jsonb)
+             ON CONFLICT (name) DO UPDATE SET requested_at = greatest(pending_crates.requested_at, excluded.requested_at)"
+        ).statement().await?;
+        db::query!(
+            "INSERT INTO crates_io.sync_state (name, next_page, finished_at) VALUES ('index', {head}, {now})
+             ON CONFLICT (name) DO UPDATE SET next_page = excluded.next_page, finished_at = excluded.finished_at"
+        ).statement().await?;
+        Ok(())
+    }).await?;
     Ok(())
 }
 

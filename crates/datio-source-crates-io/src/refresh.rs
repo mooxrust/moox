@@ -2,7 +2,7 @@ use laravel::{Error, Result, db};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::{api::Api, jobs::Version};
+use crate::api::Api;
 
 #[derive(Deserialize)]
 struct CrateDetails {
@@ -16,16 +16,6 @@ struct CrateDetails {
 #[derive(Deserialize)]
 struct Owners {
     users: Vec<Value>,
-}
-
-#[derive(Deserialize)]
-struct Downloads {
-    version_downloads: Vec<Value>,
-}
-
-#[derive(Deserialize)]
-struct Dependencies {
-    dependencies: Vec<Value>,
 }
 
 #[derive(Deserialize)]
@@ -56,13 +46,16 @@ pub(crate) async fn krate(api: &Api, name: &str) -> Result<()> {
         .await?;
         return Ok(());
     };
+    let lines = crate::index::sparse_versions(name)
+        .await?
+        .ok_or_else(|| Error::msg(format!("Missing sparse index for existing crate {name}")))?;
     let owners: Owners = api.get(&format!("{path}/owners")).await?;
-    let downloads: Downloads = api.get(&format!("{path}/downloads")).await?;
 
     db::transaction(async |_| {
         let crate_id = store_crate(&details.krate).await?;
         let versions = Value::Array(details.versions);
         store_versions(crate_id, &versions).await?;
+        crate::index::store_sparse(crate_id, lines).await?;
         store_default_version(crate_id, &details.krate).await?;
         store_taxonomy(
             crate_id,
@@ -71,70 +64,7 @@ pub(crate) async fn krate(api: &Api, name: &str) -> Result<()> {
         )
         .await?;
         store_owners(crate_id, Value::Array(owners.users)).await?;
-        store_downloads(Value::Array(downloads.version_downloads)).await?;
         Ok(())
-    })
-    .await
-}
-
-pub(crate) async fn version(api: &Api, version: &Version) -> Result<()> {
-    let path = crate_path(&version.name)?;
-    let num = &version.num;
-    if num.is_empty()
-        || !num
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b".-+".contains(&byte))
-    {
-        return Err(Error::msg("Invalid crates.io version number"));
-    }
-    let path = format!("{path}/{num}");
-    let version_id = version.id;
-    if version.pending_details
-        && laravel::config().app.env != laravel::config::app::Environment::Testing
-    {
-        let _ = crate::index::apply_sparse(&version.name).await?;
-    }
-    let dependencies = if version.pending_details {
-        match api
-            .find::<Dependencies>(&format!("{path}/dependencies"))
-            .await?
-        {
-            Some(deps) => {
-                if deps
-                    .dependencies
-                    .iter()
-                    .any(|row| row["version_id"].as_i64() != Some(i64::from(version_id)))
-                {
-                    return Err(Error::msg(
-                        "crates.io returned dependencies for a different version",
-                    ));
-                }
-                Some(Value::Array(deps.dependencies))
-            }
-            None => None,
-        }
-    } else {
-        None
-    };
-    let Some(downloads): Option<Downloads> = api.find(&format!("{path}/downloads")).await? else {
-        return mark_version_checked(version_id).await;
-    };
-    if downloads
-        .version_downloads
-        .iter()
-        .any(|row| row["version"].as_i64() != Some(i64::from(version_id)))
-    {
-        return Err(Error::msg(
-            "crates.io returned downloads for a different version",
-        ));
-    }
-
-    db::transaction(async |_| {
-        if let Some(deps) = dependencies {
-            store_dependencies(version_id, deps).await?;
-            mark_version_checked(version_id).await?;
-        }
-        store_downloads(Value::Array(downloads.version_downloads)).await
     })
     .await
 }
@@ -329,42 +259,17 @@ async fn store_owners(crate_id: i32, owners: Value) -> Result<()> {
 }
 
 pub(crate) async fn store_index_dependencies(version_id: i32, deps: Value) -> Result<()> {
-    store_dependencies(version_id, deps).await
-}
-
-async fn store_dependencies(version_id: i32, deps: Value) -> Result<()> {
     db::query!("DELETE FROM crates_io.dependencies WHERE version_id={version_id}")
         .statement()
         .await?;
     db::query!(
         "INSERT INTO crates_io.dependencies (id, version_id, crate_id, target_name, req, optional,
            default_features, features, target, kind, explicit_name)
-         SELECT r.id, {version_id}, c.id, lower(replace(r.crate_id,'-','_')), r.req, r.optional, r.default_features,
+         SELECT nextval('crates_io.local_id'), {version_id}, c.id, lower(replace(r.crate_id,'-','_')), r.req, r.optional, r.default_features,
            r.features, r.target, CASE r.kind WHEN 'normal' THEN 0 WHEN 'build' THEN 1 WHEN 'dev' THEN 2 END, r.explicit_name
-         FROM jsonb_to_recordset({deps}::jsonb) r(id integer, crate_id text, req text, optional boolean,
+         FROM jsonb_to_recordset({deps}::jsonb) r(crate_id text, req text, optional boolean,
            default_features boolean, features text[], target text, kind text, explicit_name text)
          LEFT JOIN crates_io.crates c ON lower(replace(c.name,'-','_'))=lower(replace(r.crate_id,'-','_'))"
     ).statement().await?;
-    Ok(())
-}
-
-async fn store_downloads(downloads: Value) -> Result<()> {
-    db::query!(
-        "INSERT INTO crates_io.version_downloads (version_id, date, downloads)
-         SELECT version, date, downloads
-         FROM jsonb_to_recordset({downloads}::jsonb) r(version integer, date date, downloads integer)
-         WHERE NOT EXISTS (SELECT 1 FROM crates_io.sync_state WHERE name='download-archive'
-                           AND r.date <= (through_at AT TIME ZONE 'UTC')::date)
-         ON CONFLICT (version_id, date) DO UPDATE SET downloads=excluded.downloads"
-    )
-    .statement()
-    .await?;
-    Ok(())
-}
-
-async fn mark_version_checked(version_id: i32) -> Result<()> {
-    db::query!("UPDATE crates_io.versions SET pending_details=false WHERE id={version_id}")
-        .statement()
-        .await?;
     Ok(())
 }

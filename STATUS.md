@@ -65,7 +65,7 @@ No open gaps. Local generate, rebuild, build, package builds and crate builds ar
 - Parametrizable fetch and transform jobs are not in a worker core. Moox PHP already splits this as [`moox/connect`](https://github.com/mooxphp/moox/) and [`moox/transform`](https://github.com/mooxphp/moox/): Connect fetches API data, Transform maps records. The Rust equivalents do not exist. Source crates still hold per-registry jobs, clients and schema.
 - The shared-hosting scheduler URL is documented in [`moox-schedule`](crates/moox-schedule/README.md) and not implemented. OS-native units come from `moox-schedule:supervise`. `just deploy` already uses launchd on macOS and systemd user services on Linux for the web app. That path is monorepo `xtask`. Windows remains secondary.
 - npm download history back to 2015-01-10 is not stored yet.
-- The crates.io Git index catch-up after a squash still falls back to a short `HEAD` window when the previous commit is gone.
+- crates.io now compares index trees from the saved commit (or dump timestamp) to the fetched head and retrieves missing snapshot refs from the archive. A live squash recovery has not been verified. Applying the dump-format migrations and replacing the live baseline still need verification on `worker`.
 - The four source crates still need to be checked against their READMEs in live operation. Current text in those READMEs is ahead of the running jobs.
 - [`packages/datio-worker`](packages/datio-worker/package.json) and [`packages/datio-webshell`](packages/datio-webshell/package.json) declare `build` and `typecheck`. The shell also declares `dev`. Neither package has `lint`, `test` or `format` scripts, so those gates skip them.
 
