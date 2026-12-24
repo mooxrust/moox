@@ -60,7 +60,6 @@ None.
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Complete the crates.io download history back to 2014](work/issues/datio/source-crates-io_download-history_vq965.md) | task | `datio/datio-source-crates-io` | no |
-| [Decide how much of the Go manifest history Datio keeps](work/issues/datio/source-go_manifest-history-scope_nbz3a.md) | task | `datio/datio-source-go` | no |
 | [Store the npm download history back to 2015](work/issues/datio/source-npm_download-history_w9ico.md) | feature | `datio/datio-source-npm` | no |
 | [Test the Jobs UI with extreme layouts](work/issues/moox/jobs_layout-tests_x92kv.md) | task | `moox/moox-jobs` | no |
 | [Translate the Jobs UI](work/issues/moox/jobs_translations_bw8tv.md) | feature | `moox/moox-jobs` | no |
