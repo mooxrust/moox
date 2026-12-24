@@ -3,7 +3,7 @@ id: b3byi
 title: Show issues and plans across branches
 type: feature
 status: open
-priority: 4
+priority: 2
 scope: [repo/xtask]
 affects: [repo/docs]
 milestone:

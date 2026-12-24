@@ -3,7 +3,7 @@ id: f7flg
 title: Detect changes outside the declared scope
 type: feature
 status: open
-priority: 4
+priority: 2
 scope: [repo/xtask]
 affects: [repo/docs]
 milestone:

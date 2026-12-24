@@ -3,7 +3,7 @@ id: m6y7g
 title: Decide whether Moox AI becomes a component
 type: task
 status: open
-priority: 7
+priority: 6
 scope: []
 affects: []
 milestone:

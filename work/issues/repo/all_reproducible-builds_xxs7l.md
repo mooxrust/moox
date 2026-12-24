@@ -3,7 +3,7 @@ id: xxs7l
 title: Ensure reproducible builds and pin dependency versions
 type: task
 status: open
-priority: 7
+priority: 4
 scope: [repo/*]
 affects: []
 milestone:

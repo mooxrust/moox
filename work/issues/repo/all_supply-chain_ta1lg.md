@@ -3,7 +3,7 @@ id: ta1lg
 title: Introduce supply chain security, dependency auditing and license checks
 type: task
 status: open
-priority: 7
+priority: 4
 scope: [repo/*]
 affects: []
 milestone:

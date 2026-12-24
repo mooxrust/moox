@@ -3,7 +3,7 @@ id: d3d4f
 title: Define test coverage targets and quality gates
 type: task
 status: open
-priority: 7
+priority: 4
 scope: [repo/*]
 affects: []
 milestone:

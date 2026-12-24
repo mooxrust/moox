@@ -3,7 +3,7 @@ id: ucdz9
 title: Generate OpenAPI and typed clients from the REST code
 type: feature
 status: open
-priority: 4
+priority: 2
 scope: []
 affects: []
 milestone:
