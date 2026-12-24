@@ -2,13 +2,13 @@
 id: l6ddy
 title: Port Moox Connect and Transform to Rust
 type: feature
-status: open
+status: active
 priority: 6
-scope: []
+scope: [repo/docs]
 affects: []
 parent:
 blocked_by: []
-assignee:
+assignee: alf_codex_repo_add-issues
 github:
 ---
 
