@@ -255,17 +255,24 @@ async fn collectors_reject_jobs_addressed_to_another_platform(app: Application) 
 }
 
 #[laravel::test(app=create)]
-async fn catalog_definitions_do_not_require_installed_source_code(app: Application) -> laravel::Result<()> {
+async fn catalog_definitions_do_not_require_installed_source_code(
+    app: Application,
+) -> laravel::Result<()> {
     let definition = SourceDefinition::new(
-        "44cb7a61-267b-43f3-862b-70f7cd8b93ac", "external", "External",
-        "https://external.invalid", "External",
+        "44cb7a61-267b-43f3-862b-70f7cd8b93ac",
+        "external",
+        "External",
+        "https://external.invalid",
+        "External",
     );
     datio_core::upsert_definition(&definition).await?;
-    app.get("/api/sources").await.assert_ok()
-        .assert_json_count_at("sources",1)
-        .assert_json_path("sources.0.source.key","external")
-        .assert_json_path("sources.0.status",json!(null))
-        .assert_json_path("sources.0.metrics",json!([]));
+    app.get("/api/sources")
+        .await
+        .assert_ok()
+        .assert_json_count_at("sources", 1)
+        .assert_json_path("sources.0.source.key", "external")
+        .assert_json_path("sources.0.status", json!(null))
+        .assert_json_path("sources.0.metrics", json!([]));
     assert!(datio_core::jobs::refresh_source("external").await.is_err());
     Ok(())
 }
@@ -273,13 +280,22 @@ async fn catalog_definitions_do_not_require_installed_source_code(app: Applicati
 #[laravel::test]
 fn source_definitions_reject_plain_credentials_and_invalid_limits() {
     let mut definition = SourceDefinition::new(
-        "44cb7a61-267b-43f3-862b-70f7cd8b93ac","external","External","https://external.invalid","External",
+        "44cb7a61-267b-43f3-862b-70f7cd8b93ac",
+        "external",
+        "External",
+        "https://external.invalid",
+        "External",
     );
     definition.configuration = json!({"auth":{"token":"do-not-store"}});
     assert!(definition.validate().is_err());
     definition.configuration = json!({"credential_ref":"external-access"});
     assert!(definition.validate().is_ok());
-    definition.rate_limits.push(RateLimit {key:"api".into(),requests:Some(1),period_seconds:None,concurrency:None});
+    definition.rate_limits.push(RateLimit {
+        key: "api".into(),
+        requests: Some(1),
+        period_seconds: None,
+        concurrency: None,
+    });
     assert!(definition.validate().is_err());
 }
 
