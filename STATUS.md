@@ -8,7 +8,7 @@ Read the priorities before treating an item as an incident. Local generate, rebu
 
 | Priority | Meaning |
 | --- | --- |
-| 1 | Breaks the current local factory. Empty means generate, rebuild, build, packages, crates and apps work. |
+| 1 | Breaks the current local factory, or a bug to fix first. Empty means generate, rebuild, build, packages, crates and apps work. |
 | 2 | Current workflow notes. Useful, not an outage. |
 | 3 | Product work: frontends, further crates, the first real project. |
 | 4 | Installation and public exposure. Not ready, and not safe yet. |
@@ -31,7 +31,14 @@ A new agent should start at priority 1. Do not treat priority 4 or Backlog as a 
 
 ## Priority 1 — current factory
 
-No open gaps. Local generate, rebuild, build, package builds and crate builds are the working baseline.
+Local generate, rebuild, build, package builds and crate builds are the working baseline. No open factory gaps.
+
+Open bugs in the [`moox-jobs`](crates/moox-jobs/README.md) UI, sources in [`packages/moox-jobs`](packages/moox-jobs/package.json):
+
+- One failed snapshot request while polling replaces the whole UI with an error message, even though earlier data is still available. An open dialog is lost. `app.tsx` returns early on `query.isError`.
+- "Recent runs" and "Slow jobs" do not update while the page is live. The runs query in `jobs.tsx` has no refetch and does not follow the snapshot. The list of individual failures has the same gap.
+- Individual failures are not reachable in the default density. The grouped view offers only retry, without details or forget. In the Individual density, the payload hides the error text in the failure detail.
+- Paging through failures reacts late, up to 4 seconds in the browser check. `Failures` reads the page from the URL hash but does not listen for hash changes, so it waits for the next snapshot.
 
 ## Priority 2 — current workflow notes
 
