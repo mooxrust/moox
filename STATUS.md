@@ -19,6 +19,7 @@ None.
 | [Add continuous integration](work/issues/repo/all_ci_y2q33.md) | task | `repo/*` | no |
 | [Add a license](work/issues/repo/all_license_v9mas.md) | task | `repo/*` | no |
 | [Make just lint pass on main](work/issues/repo/rust_lint-green_g9vfk.md) | bug | `repo/rust` | no |
+| [Automate component releases and changelogs](work/issues/repo/xtask_release_zfnzz.md) | feature | `repo/xtask` | no |
 | [Detect changes outside the declared scope](work/issues/repo/xtask_scope-check_f7flg.md) | feature | `repo/xtask` | no |
 | [Show issues and plans across branches](work/issues/repo/xtask_work-overview_b3byi.md) | feature | `repo/xtask` | no |
 

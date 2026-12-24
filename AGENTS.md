@@ -21,10 +21,12 @@ The essentials:
 - Know your scope, for example `datio/datio-worker`. Use only names from the [fixed list](work/scopes.md). Report changes outside `scope` and `affects` before making them.
 - Read only the plans that [matter for your scope](work/README.md#what-to-read), not all of them.
 - Do not write code for a plan that is not `accepted`. Never set `accepted`, `ready` or `dropped` yourself.
-- Establish the available repository state, scope, user and worker identity, and actual local or remote capabilities before acting. Follow [workspace discovery](work/README.md#see-unmerged-work) and the [branch and claim protocol](work/README.md#claim-an-issue). If a required check cannot run in your environment, disclose it and do not assume there is no concurrent work.
+- Establish the available repository state, scope, [user and worker identity](work/README.md#identity-registry), and actual local or remote capabilities before acting. Resolve the connected GitHub account against the identity registry when possible; an account alone does not establish which worker or human acted. Follow [workspace discovery](work/README.md#see-unmerged-work) and the [branch and claim protocol](work/README.md#claim-an-issue). If a required check cannot run in your environment, disclose it and do not assume there is no concurrent work.
 - Publish the branch and claim before implementation; re-check the relevant branches and claims after publication. If another worker has claimed the same issue, stop and ask the maintainer. Do not overwrite or release another worker's work.
 - Separate observations from plans and assumptions. Report the checked branch and commit, and what you could not verify. Do not treat GitHub or the local checkout as inherently newer.
 - Do not change the repository without explicit authorization through a maintainer-approved work item or direct maintainer instruction. Do not silently synchronize or clean another worker's state.
+- Before opening or reviewing a PR, use the [pull request review protocol](work/README.md#pull-request-review) and [PR template](.github/pull_request_template.md). Identify the exact reviewed commit, record only checks actually performed, and distinguish your own review from an independent review and a human decision. Never claim human approval on another person's behalf or mark unchecked work as passed.
+- Apply the [versioning and release contract](README.md#versioning-and-releases). Record per-component release impact, breaking changes and release-note evidence in the PR. Never initiate publication without the required human approval.
 
 ## Source of truth
 

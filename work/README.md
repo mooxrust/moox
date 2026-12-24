@@ -149,6 +149,21 @@ Start at P1, subject to readiness, dependencies, scope and existing claims. P7 i
 
 **Storage transition:** These are the agreed priority definitions. The current issue front matter, template and `just status` / `just work-check` tooling still accept the legacy values `1` to `4` and `backlog`. The current generated index therefore has legacy priority labels, not verified P1–P7 classifications. Do not treat existing values as automatically reclassified, insert unsupported values or edit `STATUS.md` by hand. The next tooling change must migrate the validator, generator and template to numeric `1` through `7`, reassess the open issues (not mechanically renumber them), and regenerate and validate the index. Until then, keep compatible front matter and explicitly state the new classification for newly assessed work in its description. A local worker must validate the migration with `just status` and `just work-check`.
 
+### Identity registry
+
+The human aliases below are the maintainers' agreed mapping to GitHub accounts. Map an authenticated GitHub login to the user prefix (case-insensitive). The login identifies the authorized account, not proof of who is physically using it or which AI harness is executing an action.
+
+| User prefix | GitHub login |
+| --- | --- |
+| `alf` | `adrolli` |
+| `sam` | `wp1111` |
+| `jessy` | `jbagsik` |
+| `kim` | `Kim-the-Diamond` |
+| `aziz` | `AzGasim` |
+| `reinhold` | `Reinhold-Jesse` |
+
+A worker identity consists of the user prefix and worker label, for example `alf_chatgpt`. Use the real session's harness and execution environment; never infer the harness from the GitHub account. If concurrent instances of one user/worker pair need distinction, use a unique kebab-case worker suffix (for example `alf_chatgpt-2`) while keeping four underscore-separated branch parts. If the account is unavailable, shared, a bot, unmapped, or disagrees with the claimed identity, report the limitation and obtain the responsible maintainer's explicit identity instead of guessing. Only a human approves registry changes. Do not confuse an AI action authorized through a human's account with action or approval by the human.
+
 ### Branch names
 
 New working branches use four underscore-separated parts:
@@ -207,7 +222,18 @@ The registry below describes the current factory configuration and preferred tas
 | Cursor (Grok model) | Local | IDE-oriented development, focused changes, frontend implementation |
 | Codex | Local | Implementation, repository-wide changes, tests and technical analysis |
 | ChatGPT | Local workflow | Product concepts, architecture reviews, UX, documentation and cross-component analysis |
+| Amp | Remote | Implementation and technical checks; verify the available orb runtime and tooling in each session |
 
 The branch examples identify possible user/worker combinations, not a list of active assignments. Record verified worker identity, harness/model when known, local or remote execution, repository, runtime and browser access, and available capabilities when claiming or handing off work. Never publish host details, credentials or other sensitive information. Keep long-lived capability descriptions here; record actual assignments on the issue and its published branch rather than maintaining a second live registry. Communicate scope, blockers, dependencies, current evidence and the next step in the same issue, branch or pull request so that another worker can resume from repository evidence.
 
-Git history describes changes and their reasons. Product changelogs are for relevant changes delivered to users and developers, not for coordination between workers. The orchestration and independent-review process remains an open design question; preferred capabilities above are not an assignment or review policy.
+Git history describes changes and their reasons. Use the [versioning and release contract](../README.md#versioning-and-releases) for changelogs and release notes. Preferred capabilities above guide assignments but are not exclusive roles or evidence of actual access.
+
+### Pull request review
+
+Keep the PR short and evidence-based. Use the [GitHub PR template](../.github/pull_request_template.md) for the scope, work item (or direct maintainer request), worker, summary, component-specific release impact, breaking changes, release-note entry and check status. Agents creating a PR through an API must fill the same fields rather than assume GitHub prefilled them. The work item remains the scope and assignment record.
+
+1. **Implementation:** The assigned worker performs the relevant checks and records commands, outcomes, and any unverified or unavailable checks in the PR. CI provides visible automated evidence when available ([CI issue](issues/repo/all_ci_y2q33.md)); passing CI is not a review.
+2. **Independent review:** Another worker checks the exact PR head commit against the work item, scope, compatibility, tests and docs. Record a terse GitHub PR review or comment: `Worker`, `Commit`, `Result` (`pass`, `changes-requested`, `not-run`, or `n/a`), and evidence or blocking findings. Herd is preferred for real runtime and browser checks; use any worker with the actual required environment. A docs-only PR may have no runtime/browser check; mark it `n/a` with the reason. Do not claim a pass for a check that was not run. Review findings belong in the PR, not only in chat. Review must be refreshed when the reviewed changes are modified.
+3. **Human decision:** A human must approve the actual PR and its limitations before integration. Use the native GitHub approving review from a separate eligible account where possible. If the implementer and human share the PR author's account and formal self-approval is unavailable, the responsible human must explicitly record the decision in the PR conversation; an AI must not fabricate or submit a human approval. Unresolved blockers or failed checks stop integration. If a necessary check is unavailable, only a human can expressly accept the documented limitation; it never becomes a passing check. Merge only the approved commit. Do not treat approval of a work item's scope as approval to merge or publish a release.
+
+The reviewer, runtime tester and human do not need to be assigned by the harness name; select them based on capability and independent identity. Keep the PR check status (`pass`, `fail`, `pending`, `not-run`, `n/a`) and review result separate from the human decision (`pending`, `approved`, `changes-requested`).
