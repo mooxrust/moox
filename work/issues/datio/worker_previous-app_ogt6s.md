@@ -2,7 +2,7 @@
 id: ogt6s
 title: Retire the previous Worker app
 type: task
-status: open
+status: active
 priority: 2
 scope: [datio/datio-worker]
 affects: []
@@ -10,7 +10,7 @@ milestone:
 plan:
 parent:
 blocked_by: []
-assignee:
+assignee: alf_cursor_datio-worker_close-ogt6s
 github:
 ---
 
