@@ -9,7 +9,9 @@ import {
   type Group,
 } from "./api";
 import { dateTime, duration, formatCount } from "./format";
-import { Badge, Empty, Pagination, Panel, RequestError, Table, useDashboard } from "./ui";
+import { Badge, Empty, Modal, Pagination, Panel, RequestError, Table, useDashboard } from "./ui";
+
+const refetchInterval = 5_000;
 
 function hashQuery() {
   return new URLSearchParams(location.hash.split("?")[1] ?? "");
@@ -30,20 +32,34 @@ function jobsHref(page: number, jobId: string, slow: boolean) {
   return query ? `#jobs?${query}` : "#jobs";
 }
 
-export function Runs({ slow = false }: { slow?: boolean }) {
-  const { data: { profile } } = useDashboard();
+function useHashQuery() {
   const [query, setQuery] = useState(hashQuery);
   useEffect(() => {
     const sync = () => setQuery(hashQuery());
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
+  return query;
+}
+
+function failuresHref(page: number, groupId: string | null) {
+  const params = new URLSearchParams();
+  if (groupId) params.set("group", groupId);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `#failures?${query}` : "#failures";
+}
+
+export function Runs({ slow = false }: { slow?: boolean }) {
+  const { data: { profile } } = useDashboard();
+  const query = useHashQuery();
   const jobId = query.get("job_id") ?? "";
   const page = pageOf(query, slow ? "slow" : "page");
   const runs = useQuery({
     queryKey: ["jobs", "runs", page, jobId, slow],
     queryFn: ({ signal }) => fetchRuns(page, jobId, slow, signal),
     enabled: profile.capabilities.individual_runs,
+    refetchInterval,
   });
   if (!profile.capabilities.individual_runs) {
     return <Empty>Individual runs are disabled at this verbosity.</Empty>;
@@ -69,21 +85,25 @@ export function Runs({ slow = false }: { slow?: boolean }) {
   );
 }
 
-export function Failures({ grouped }: { grouped: boolean }) {
+export function Failures({ grouped: groupedLayout }: { grouped: boolean }) {
   const { data: { profile, groups, overview, failed_jobs }, act } = useDashboard();
-  const page = pageOf(hashQuery(), "page");
+  const query = useHashQuery();
+  const page = pageOf(query, "page");
+  const groupId = query.get("group");
+  const grouped = groupedLayout && profile.capabilities.failure_groups && !groupId;
   const [open, setOpen] = useState<FailedJob | null>(null);
   const list = useQuery({
-    queryKey: ["jobs", "failed", page],
-    queryFn: ({ signal }) => fetchFailures(page, undefined, signal),
+    queryKey: ["jobs", "failed", { page, groupId }],
+    queryFn: ({ signal }) => fetchFailures(page, groupId ?? undefined, signal),
     enabled: !grouped,
+    refetchInterval,
   });
   const detail = useQuery({
     queryKey: ["jobs", "failed", open?.job_id],
     queryFn: ({ signal }) => fetchFailure(open!.job_id, signal),
     enabled: Boolean(open) && profile.capabilities.diagnostics,
   });
-  if (grouped && profile.capabilities.failure_groups) {
+  if (grouped) {
     return (
       <Panel title="Recent failures" meta="Grouped by exception" tools={
         overview.failed > 0 ? <button className="btn small" onClick={() => act({ kind: "retry-all", count: overview.failed })}>Retry all</button> : null
@@ -96,24 +116,38 @@ export function Failures({ grouped }: { grouped: boolean }) {
             { label: "Exception", cell: (group) => <div className="wrap-text"><strong>{group.name}</strong><div className="muted">{group.error}</div></div> },
             { label: "Queue", cell: (group) => group.queue },
             { label: "Events", numeric: true, cell: (group) => formatCount(group.count) },
-            { label: "Retry", numeric: true, cell: (group: Group) => (
-              <button className="btn small" onClick={() => act({ kind: "group", group })}>Retry</button>
+            { label: "Actions", numeric: true, cell: (group: Group) => (
+              <span className="actions">
+                <a className="btn small" href={failuresHref(1, group.id)}>Details</a>
+                <button className="btn small" onClick={() => act({ kind: "group", group })}>Retry</button>
+              </span>
             ) },
           ]}
         />
       </Panel>
     );
   }
-  const jobs = list.data ?? failed_jobs;
+  const group = groups.find((item) => item.id === groupId);
+  const count = groupId ? group?.count ?? 0 : overview.failed;
+  // The snapshot holds the first page of all failures, so only that page can be shown before the list arrives.
+  const jobs = list.data ?? (page === 1 && !groupId ? failed_jobs : []);
   return (
-    <Panel title="Open failures" meta={`${formatCount(overview.failed)} awaiting resolution`} tools={
-      overview.failed > 0 ? <button className="btn small" onClick={() => act({ kind: "retry-all", count: overview.failed })}>Retry all</button> : null
-    }>
+    <Panel
+      title={group ? `Open failures: ${group.name}` : "Open failures"}
+      meta={`${formatCount(count)} awaiting resolution`}
+      tools={
+        <span className="actions">
+          {groupId ? <a className="btn small" href={failuresHref(1, null)}>All failures</a> : null}
+          {group ? <button className="btn small" onClick={() => act({ kind: "group", group })}>Retry group</button> : null}
+          {!groupId && count > 0 ? <button className="btn small" onClick={() => act({ kind: "retry-all", count })}>Retry all</button> : null}
+        </span>
+      }
+    >
       {list.isError ? <RequestError error={list.error} retry={() => void list.refetch()} /> : null}
       <Table
         rows={jobs}
         rowKey={(job) => job.job_id}
-        empty="No open failures."
+        empty={list.isPending ? "Loading failures…" : "No open failures."}
         columns={[
           { label: "Job", cell: (job) => <button className="link" onClick={() => setOpen(job)}>{job.name}</button> },
           { label: "Queue", cell: (job) => job.queue },
@@ -128,13 +162,14 @@ export function Failures({ grouped }: { grouped: boolean }) {
         ]}
       />
       {open && (
-        <div className="detail">
+        <Modal title={open.name} close={() => setOpen(null)}>
           <p className="mono">{open.job_id}</p>
-          <pre>{detail.data?.payload || open.error}</pre>
-          <button className="btn small" onClick={() => setOpen(null)}>Close</button>
-        </div>
+          <h3>Error</h3>
+          <pre>{open.error}</pre>
+          {detail.data?.payload ? <><h3>Payload</h3><pre>{detail.data.payload}</pre></> : null}
+        </Modal>
       )}
-      <Pagination page={page} more={(list.data?.length ?? 0) === 25} href={(next) => next > 1 ? `#failures?page=${next}` : "#failures"} />
+      <Pagination page={page} more={(list.data?.length ?? 0) === 25} href={(next) => failuresHref(next, groupId)} />
     </Panel>
   );
 }

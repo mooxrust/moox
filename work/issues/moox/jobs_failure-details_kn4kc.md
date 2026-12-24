@@ -2,7 +2,7 @@
 id: kn4kc
 title: Make individual failures and their error text reachable
 type: bug
-status: active
+status: done
 priority: 1
 scope: [moox/moox-jobs]
 affects: []

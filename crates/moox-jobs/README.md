@@ -123,7 +123,9 @@ History, classes and runs return 404 when the current verbosity does not collect
 
 ## UI
 
-[`packages/moox-jobs`](../../packages/moox-jobs/package.json) is the standalone Jobs UI. Laravel serves it at `/jobs`. The page reads `/api/jobs/snapshot` and stays live on `/api/jobs/stream`. If the event stream fails, the page polls the snapshot.
+[`packages/moox-jobs`](../../packages/moox-jobs/package.json) is the standalone Jobs UI. Laravel serves it at `/jobs`. The page reads `/api/jobs/snapshot` and stays live on `/api/jobs/stream`. If the event stream fails, the page polls the snapshot. If a refresh fails, the last data stays visible with a notice. Lists of runs and failures refresh every five seconds.
+
+A failure group opens its individual failures at `/jobs#failures?group=<id>`. Each failure shows its error, and its payload at verbosity 3.
 
 The three density layouts share the same components. Individual puts runs and open failures first. Balanced shows compact rates, the flow chart and last runs. Throughput shows flow and monitoring health, queue drain, classes and failure groups, with details on the other tabs. Disabled capabilities leave no empty cards. Worker utilization, I/O wait and invented wait times are not shown.
 

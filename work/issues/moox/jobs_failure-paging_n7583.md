@@ -2,7 +2,7 @@
 id: n7583
 title: Page through failures without delay
 type: bug
-status: active
+status: done
 priority: 1
 scope: [moox/moox-jobs]
 affects: []

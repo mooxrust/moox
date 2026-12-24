@@ -2,7 +2,7 @@
 id: u89iy
 title: Refresh recent runs, slow jobs and individual failures while the page is live
 type: bug
-status: active
+status: done
 priority: 1
 scope: [moox/moox-jobs]
 affects: []

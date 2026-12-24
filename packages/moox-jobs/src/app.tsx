@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Controls } from "./controls";
 import { type Minutes } from "./api";
-import { formatCount, formatMode } from "./format";
+import { dateTime, formatCount, formatMode } from "./format";
 import { Classes, Failures, Runs } from "./jobs";
 import { useLiveSnapshot } from "./live";
 import { Flow, windows } from "./flow";
@@ -64,11 +64,8 @@ export function App() {
   if (query.isPending) {
     return <p className="boot">Loading jobs…</p>;
   }
-  if (query.isError) {
-    return <RequestError error={query.error} retry={() => void query.refetch()} />;
-  }
   if (!query.data) {
-    return <p className="boot">No job data.</p>;
+    return <RequestError error={query.error} retry={() => void query.refetch()} />;
   }
 
   const data = query.data;
@@ -128,6 +125,13 @@ export function App() {
         </header>
         <main className="content">
           <div className="wrap">
+            {query.isError ? (
+              <div className="panel stale-notice">
+                <RequestError error={query.error} retry={() => void query.refetch()}>
+                  Showing the last data from {dateTime(data.health.sampled_at)}.
+                </RequestError>
+              </div>
+            ) : null}
             <div className="page-header">
               <div>
                 <h1>{visible.find((item) => item.id === tab)?.label ?? "Overview"}</h1>
