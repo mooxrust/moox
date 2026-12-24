@@ -2,10 +2,10 @@
 id: m6y7g
 title: Decide whether Moox AI becomes a component
 type: task
-status: active
+status: done
 priority: 6
-scope: [repo/docs]
-affects: []
+scope: [moox/moox-ai]
+affects: [repo/docs]
 parent:
 blocked_by: []
 assignee: alf_codex_repo_add-issues
@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-The former gap list named `moox-ai` as a missing product crate. It is not in the [scope list](../../scopes.md), although the [conventions](../../../README.md#conventions) mention AI next to the admin.
+The former gap list named `moox-ai` as a missing product crate. The maintainer approved Moox AI as an independent component. The [scope list](../../scopes.md) records it as planned. Implementation is separate.
 
 ## Done when
 

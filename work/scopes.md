@@ -32,6 +32,7 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-jobs` | Moox Jobs | Queues, workers, jobs, status and control | exists |
 | `moox/moox-schedule` | Moox Schedule | Scheduled tasks | exists |
 | `moox/moox-admin` | Moox Admin | Admin shell, components (shadcn/ui), layouts, admin themes | planned |
+| `moox/moox-ai` | Moox AI | Shared AI features and integrations for Moox applications | planned |
 | `moox/moox-user` | Moox User | Users | planned |
 | `moox/moox-permission` | Moox Permission | Permissions, based on Spatie Permission | planned |
 | `moox/moox-taxonomies` | Moox Taxonomies | Taxonomies | planned |
