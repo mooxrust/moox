@@ -73,11 +73,10 @@ async fn api_updates_preserve_dump_ids_and_track_new_versions(
             "crates":[{"name":"sample","updated_at":"2026-01-02T00:00:00Z"}], "meta":{"next_page":null}
         }))
         .with("*/sample/owners", json!({"users":[{"kind":"team","id":13,"name":"Core","login":"github:example:core"}]}))
-        .with("*/sample/1.2.3/dependencies", json!({"dependencies":[
-            {"id":601,"version_id":70,"crate_id":"other-crate","req":"^1","optional":false,"default_features":true,"features":[],"kind":"normal"}
-        ]}))
-        .with("*/sample/1.2.3/downloads", json!({"version_downloads":[{"version":70,"date":"2026-01-02","downloads":12}]}))
-        .with("*/sample/downloads", json!({"version_downloads":[{"version":70,"date":"2026-01-02","downloads":10}]}))
+        .with("https://index.crates.io/sa/mp/sample", json!({
+            "vers":"1.2.3", "yanked":false, "deps":[{"name":"other-crate", "req":"^1", "optional":false,
+            "default_features":true, "features":[], "kind":"normal"}]
+        }).to_string())
         .with("*/crates/sample", json!({
             "crate":{"name":"sample","created_at":"2025-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z",
                      "downloads":42,"trustpub_only":false,"default_version":"1.2.3","num_versions":1},
@@ -105,12 +104,7 @@ async fn api_updates_preserve_dump_ids_and_track_new_versions(
     .await;
     app.assert_database_has(
         "crates_io.dependencies",
-        json!({"id":601,"target_name":"other_crate"}),
-    )
-    .await;
-    app.assert_database_has(
-        "crates_io.version_downloads",
-        json!({"version_id":70,"downloads":12}),
+        json!({"version_id":70,"target_name":"other_crate"}),
     )
     .await;
     app.assert_database_has(
@@ -148,6 +142,11 @@ async fn download_archive_walks_backwards_and_skips_missing_days(
         .with("*/2025-09-27.csv", 404)
         .with("*/2025-09-26.csv", 404);
     app.job(RefreshDownloadArchive).await.assert_succeeded();
+    app.assert_database_has(
+        "crates_io.missing_download_days",
+        json!({"date":"2025-10-01"}),
+    )
+    .await;
     app.assert_database_has(
         "crates_io.version_downloads",
         json!({"version_id":70,"downloads":12}),

@@ -53,8 +53,8 @@ seconds; in other environments the scheduler does.
 |---|---|---|---|
 | `ImportDump` | Downloads and imports the daily dump | daily | no (CDN) |
 | `DiscoverChanges` | Reads the Git index when it is cloned, and `recent-updates` for crate metadata | every 5 min | yes, for owners and crate fields |
-| `RefreshCrates` | Refreshes pending crates (crate, owners, downloads) | every minute | yes |
-| `RefreshVersions` | Reads the sparse index for pending versions, then API downloads | every minute | downloads only |
+| `RefreshCrates` | Fetches metadata and owners for pending crates; applies sparse-index dependencies and yanks in the same transaction | every minute | metadata and owners |
+| `RefreshVersions` | Finishes pending versions by crate from the sparse index | every minute | no |
 | `RefreshRegistry` | Categories and registry totals | hourly | yes |
 | `RefreshDownloadArchive` | Walks the archive backwards toward 2014-11-11 and skips missing days | hourly | no (CDN) |
 
@@ -110,7 +110,7 @@ Environment variables override the defaults. None is required.
 | Download archive | `https://static.crates.io/archive/version-downloads/{YYYY-MM-DD}.csv` | Downloads per version per day (`version_id,downloads`), from 2014-11-11 until the day that leaves the dump's 90-day window | Daily | CDN | Yes |
 | Sparse index | `https://index.crates.io/{path}`, see below | Per crate, one JSON line per version: dependencies, features, checksum, yank state | Live | CDN | Yes |
 | Git index | `https://github.com/rust-lang/crates.io-index` | Same content as the sparse index; its commits record publishes, yanks and removals since the last squash | Live | Git | Yes |
-| Git index archive | `https://github.com/rust-lang/crates.io-index-archive` | The history before each squash, one branch `snapshot-YYYY-MM-DD` per squash | Per squash | Git | No |
+| Git index archive | `https://github.com/rust-lang/crates.io-index-archive` | Supplies missing baseline commits from `snapshot-YYYY-MM-DD` branches | Per squash | Git | On demand |
 | RSS: new versions | `https://static.crates.io/rss/updates.xml` | Versions of the last 60 minutes, at least the latest 100 | Live | CDN | No |
 | RSS: new crates | `https://static.crates.io/rss/crates.xml` | Crates of the last 60 minutes, at least the latest 50 | Live | CDN | No |
 | RSS: per crate | `https://static.crates.io/rss/crates/{crate}.xml` | Versions of one crate from the last 24 hours, at least 10 | Live | CDN | No |

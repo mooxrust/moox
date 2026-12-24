@@ -47,15 +47,14 @@ async fn progress() -> Result<Progress> {
         .scalar::<bool>()
         .await?
         .unwrap_or(false);
-    let pending = db::query!(
-        "SELECT EXISTS (SELECT 1 FROM crates_io.pending_crates WHERE processed_at IS NULL OR processed_at < requested_at)"
+    let changes = db::query!(
+        "SELECT least(coalesce(s.finished_at, d.snapshot_at),
+                      (SELECT min(requested_at) FROM crates_io.pending_crates
+                       WHERE processed_at IS NULL OR processed_at < requested_at))
+         FROM crates_io.dump_import d LEFT JOIN crates_io.sync_state s ON s.name='changes'"
     )
-    .scalar::<bool>()
-    .await?
-    .unwrap_or(false);
-    let changes = db::query!("SELECT finished_at FROM crates_io.sync_state WHERE name = 'changes'")
-        .scalar::<laravel::time::Timestamp>()
-        .await?;
+    .scalar::<laravel::time::Timestamp>()
+    .await?;
     let archive_done = db::query!(
         "SELECT EXISTS (SELECT 1 FROM crates_io.sync_state WHERE name = 'download-archive' AND through_at <= '2014-11-11')"
     )
@@ -83,7 +82,7 @@ async fn progress() -> Result<Progress> {
         .unwrap_or(false);
     Ok(Progress {
         index_complete: dump,
-        details_complete: dump && !pending,
+        details_complete: dump,
         history_complete: archive_done,
         dump_running,
         lag_minutes,

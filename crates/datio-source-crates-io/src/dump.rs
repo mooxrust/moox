@@ -1,21 +1,24 @@
 use std::collections::BTreeSet;
 use std::fs::File;
-use std::io::{self, BufReader, Read};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Component, Path, PathBuf};
 
 use laravel::time::ToSpan;
 
 use bytes::Bytes;
 use flate2::read::MultiGzDecoder;
-use futures_util::SinkExt;
+use futures_util::{SinkExt, StreamExt};
 use laravel::config::database::{Host, Source};
 use laravel::console::{Console, command};
 use laravel::time::Timestamp;
 use laravel::{Error, Result, db};
 use serde_json::Value;
+use tokio::io::AsyncWriteExt;
 use tokio::sync::mpsc::{self, Receiver, Sender};
 use tokio_postgres::Client;
 use tokio_postgres_rustls::MakeRustlsConnect;
+
+const LEGACY_VERSIONS: &str = "bin_names,categories,crate_id,crate_size,created_at,description,documentation,downloads,edition,features,has_lib,homepage,id,keywords,license,links,num,num_no_build,published_by,repository,rust_version,tar_sha256,updated_at,yanked,zip_json_sha256,zip_sha256";
 
 const TABLES: &[(&str, &str)] = &[
     (
@@ -46,7 +49,7 @@ const TABLES: &[(&str, &str)] = &[
     ),
     (
         "versions",
-        "bin_names,categories,crate_id,crate_size,created_at,description,documentation,downloads,edition,features,has_lib,homepage,id,keywords,license,links,num,num_no_build,published_by,repository,rust_version,tar_sha256,updated_at,yanked,zip_json_sha256,zip_sha256",
+        "bin_names,categories,crate_id,crate_size,created_at,description,documentation,downloads,edition,features,has_lib,homepage,id,keywords,license,linecounts,links,num,num_no_build,published_by,repository,rust_version,tar_sha256,trustpub_data,updated_at,yanked,zip_json_sha256,zip_sha256",
     ),
     ("default_versions", "crate_id,num_versions,version_id"),
     (
@@ -87,11 +90,23 @@ impl ImportDump {
             .user_agent(&settings.agent)
             .timeout(30.minutes())
             .get("https://static.crates.io/db-dump.tar.gz")
-            .await?
-            .ensure_successful()?;
-        tokio::fs::write(&path, response.bytes())
-            .await
-            .map_err(|error| Error::msg(format!("Could not store the crates.io dump: {error}")))?;
+            .stream()
+            .await?;
+        if !response.successful() {
+            return Err(Error::msg(format!(
+                "Downloading the crates.io dump returned {}",
+                response.status()
+            )));
+        }
+        let temporary = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
+        let mut file = tokio::fs::File::from_std(temporary.reopen()?);
+        let mut chunks = response.chunks();
+        while let Some(chunk) = chunks.next().await {
+            file.write_all(&chunk?).await?;
+        }
+        file.flush().await?;
+        drop(file);
+        temporary.persist(&path).map_err(|error| error.error)?;
         import_archive(&path, None).await
     }
 }
@@ -123,16 +138,13 @@ async fn import_archive(archive: &Path, mut console: Option<&mut Console>) -> Re
 
     transaction
         .batch_execute(
-            "CREATE TEMP TABLE crates_io_kept_downloads AS
-             SELECT d.* FROM crates_io.version_downloads d
-             WHERE EXISTS (SELECT 1 FROM crates_io.dump_import i
-                           WHERE d.date < ((i.snapshot_at AT TIME ZONE 'UTC')::date - 90));
+            "CREATE TEMP TABLE snapshot_downloads (LIKE crates_io.version_downloads) ON COMMIT DROP;
              TRUNCATE crates_io.dependencies, crates_io.default_versions, crates_io.versions,
                       crates_io.crate_owners, crates_io.crates_categories, crates_io.crates_keywords,
                       crates_io.crate_downloads, crates_io.crates, crates_io.categories, crates_io.keywords,
                       crates_io.metadata, crates_io.oauth_github, crates_io.reserved_crate_names,
                       crates_io.reserved_usernames, crates_io.teams, crates_io.users, crates_io.deleted_crates,
-                      crates_io.version_downloads, crates_io.dump_import, crates_io.pending_crates;
+                       crates_io.dump_import, crates_io.pending_crates;
              DELETE FROM crates_io.sync_state WHERE name IN ('changes', 'index', 'crates', 'versions', 'finalized');",
         )
         .await
@@ -142,9 +154,14 @@ async fn import_archive(archive: &Path, mut console: Option<&mut Console>) -> Re
     let reader = tokio::task::spawn_blocking(move || read_archive(file, &tables));
     let mut total_rows = 0;
     while let Some(mut table) = incoming.recv().await {
+        let target = if table.name == "version_downloads" {
+            "pg_temp.snapshot_downloads".to_owned()
+        } else {
+            format!("crates_io.{}", table.name)
+        };
         let copy = format!(
-            "COPY crates_io.{} ({}) FROM STDIN WITH (FORMAT CSV)",
-            table.name, table.columns
+            "COPY {target} ({}) FROM STDIN WITH (FORMAT CSV)",
+            table.columns
         );
         let sink = transaction.copy_in(&copy).await.map_err(database_error)?;
         tokio::pin!(sink);
@@ -180,10 +197,10 @@ async fn import_archive(archive: &Path, mut console: Option<&mut Console>) -> Re
         .map_err(database_error)?;
     transaction
         .batch_execute(
-            "INSERT INTO crates_io.version_downloads (version_id, downloads, date)
-             SELECT k.version_id, k.downloads, k.date FROM crates_io_kept_downloads k
-             WHERE EXISTS (SELECT 1 FROM crates_io.versions v WHERE v.id = k.version_id)
-             ON CONFLICT (version_id, date) DO NOTHING;",
+            "DELETE FROM crates_io.version_downloads
+             WHERE date >= (SELECT min(date) FROM snapshot_downloads);
+             INSERT INTO crates_io.version_downloads (version_id, downloads, date)
+             SELECT version_id, downloads, date FROM snapshot_downloads;",
         )
         .await
         .map_err(database_error)?;
@@ -309,15 +326,17 @@ fn read_archive(file: File, tables: &Sender<Table>) -> Result<Value> {
         }
 
         let mut csv = BufReader::new(&mut entry);
-        let mut header = vec![0; columns.len() + 1];
-        csv.read_exact(&mut header).map_err(|error| {
-            Error::msg(format!("Cannot read the CSV header for {name}: {error}"))
-        })?;
-        if header.strip_suffix(b"\n") != Some(columns.as_bytes()) {
+        let mut header = String::new();
+        csv.by_ref().take(4096).read_line(&mut header)?;
+        let columns = if header.trim_end() == columns {
+            columns
+        } else if name == "versions" && header.trim_end() == LEGACY_VERSIONS {
+            LEGACY_VERSIONS
+        } else {
             return Err(Error::msg(format!(
                 "Unexpected column layout in {name}.csv; no rows were committed"
             )));
-        }
+        };
         let (send, data) = mpsc::channel(4);
         tables
             .blocking_send(Table {

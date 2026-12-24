@@ -39,15 +39,18 @@ impl RefreshDownloadArchive {
                 Some(response) if !response.bytes().is_empty() => {
                     store_day(day, response.bytes()).await?;
                 }
-                _ => {
+                None => {
                     let now = laravel::now().timestamp();
                     db::query!(
-                        "INSERT INTO crates_io.sync_state (name,through_at,finished_at) VALUES ('download-archive', {day}::date::timestamp AT TIME ZONE 'UTC', {now})
+                        "WITH missing AS (INSERT INTO crates_io.missing_download_days (date)
+                         VALUES ({day}) ON CONFLICT DO NOTHING)
+                         INSERT INTO crates_io.sync_state (name,through_at,finished_at) VALUES ('download-archive', {day}::date::timestamp AT TIME ZONE 'UTC', {now})
                          ON CONFLICT (name) DO UPDATE SET through_at=excluded.through_at, finished_at=excluded.finished_at"
                     )
                     .statement()
                     .await?;
                 }
+                Some(_) => return Err(Error::msg(format!("Empty crates.io archive for {day}"))),
             }
         }
         Ok(())
