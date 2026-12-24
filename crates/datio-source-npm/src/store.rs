@@ -207,6 +207,21 @@ pub(crate) async fn save_downloads(id: i64, data: Option<Downloads>) -> Result<(
     )
     .statement()
     .await?;
+    // A reply that covers a single day is the previous day's count and is kept
+    // as history; wider periods are only a current total.
+    if let Some(reply) = data.as_ref()
+        && reply.start == reply.end
+    {
+        let day = reply.start;
+        let counted = reply.downloads;
+        db::query!(
+            "INSERT INTO npm_registry.package_downloads (package_id, date, downloads)
+             SELECT id, {day}, {counted} FROM npm_registry.packages WHERE id={id} AND NOT deleted
+             ON CONFLICT (package_id, date) DO UPDATE SET downloads=excluded.downloads"
+        )
+        .statement()
+        .await?;
+    }
     Ok(())
 }
 

@@ -174,7 +174,11 @@ impl DiscoverPackages {
 pub struct FetchPackage {
     pub name: String,
 }
-#[job(queue = "packagist", tries=3,backoff=30.seconds(), unique_for = 6.hours())]
+// The client retries a request up to three times with a 30-second transport
+// timeout each, so one call can take about 90 seconds. A job timeout below that
+// kills the job while its own client is still working, which is what happened
+// on 2026-12-24 when Packagist went slow.
+#[job(queue = "packagist", tries=3,backoff=30.seconds(),timeout=3.minutes(), unique_for = 6.hours())]
 impl FetchPackage {
     fn unique_id(&self) -> String {
         self.name.clone()
@@ -188,18 +192,7 @@ impl FetchPackage {
             .details(&self.name)
             .await?
         else {
-            db::query!(
-                "update packagist.versions set deleted_at=now()
-                where package_id=(select id from packagist.packages where name={self.name}) and deleted_at is null"
-            )
-            .statement()
-            .await?;
-            db::query!(
-                "update packagist.packages set deleted_at=now(),dev_modified=null,stable_modified=null
-                where name={self.name} and deleted_at is null"
-            )
-            .statement()
-            .await?;
+            mark_deleted(&self.name).await?;
             return Ok(());
         };
         let mut raw = data
@@ -221,7 +214,7 @@ pub struct FetchPackageMetadata {
     pub name: String,
     pub minimum: Option<i64>,
 }
-#[job(queue = "packagist", tries=4,backoff=10.seconds())]
+#[job(queue = "packagist", tries=4,backoff=10.seconds(),timeout=3.minutes())]
 impl FetchPackageMetadata {
     pub async fn handle(self) -> Result<()> {
         metadata(self.name, false, self.minimum).await
@@ -232,12 +225,30 @@ pub struct FetchPackageDevelopmentMetadata {
     pub name: String,
     pub minimum: Option<i64>,
 }
-#[job(queue = "packagist", tries=4,backoff=10.seconds())]
+#[job(queue = "packagist", tries=4,backoff=10.seconds(),timeout=3.minutes())]
 impl FetchPackageDevelopmentMetadata {
     pub async fn handle(self) -> Result<()> {
         metadata(self.name, true, self.minimum).await
     }
 }
+/// Record that Packagist no longer serves a package. Keeping it pending instead
+/// would retry a permanently absent package on every refresh cycle.
+async fn mark_deleted(name: &str) -> Result<()> {
+    db::query!(
+        "update packagist.versions set deleted_at=now()
+        where package_id=(select id from packagist.packages where name={name}) and deleted_at is null"
+    )
+    .statement()
+    .await?;
+    db::query!(
+        "update packagist.packages set deleted_at=now(),dev_modified=null,stable_modified=null
+        where name={name} and deleted_at is null"
+    )
+    .statement()
+    .await?;
+    Ok(())
+}
+
 fn epoch(date: &str) -> Option<i64> {
     Some(
         httpdate::parse_http_date(date)
@@ -270,6 +281,10 @@ async fn metadata(name: String, dev: bool, minimum: Option<i64>) -> Result<()> {
         .await?
         .metadata(&name, dev, previous.as_deref())
         .await?;
+    if reply.status == 404 {
+        mark_deleted(&name).await?;
+        return Ok(());
+    }
     let minimum = minimum.max(previous.as_deref().and_then(epoch));
     let modified = if reply.status == 304 {
         previous
@@ -533,7 +548,7 @@ impl FetchSecurityAdvisories {
 
 #[derive(Queueable)]
 pub struct FetchGlobalStatistics;
-#[job(queue = "packagist")]
+#[job(queue = "packagist", timeout=3.minutes())]
 impl FetchGlobalStatistics {
     pub async fn handle(self) -> Result<()> {
         if !enabled() {
@@ -548,7 +563,7 @@ impl FetchGlobalStatistics {
 
 #[derive(Queueable)]
 pub struct SyncChanges;
-#[job(queue = "packagist", tries=3,backoff=30.seconds())]
+#[job(queue = "packagist", tries=3,backoff=30.seconds(),timeout=3.minutes())]
 impl SyncChanges {
     pub async fn handle(self) -> Result<()> {
         if !enabled() {

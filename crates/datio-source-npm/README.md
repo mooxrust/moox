@@ -38,7 +38,7 @@ and is built on [Moox](https://moox.org) as its base platform.
 
 ## Current
 
-State of the code on 2026-12-23.
+State of the code on 2026-12-24.
 
 ### Setup
 
@@ -58,16 +58,16 @@ Live Datio keeps that scheduler alive as `com.moox.schedule.datio-worker`.
 | Job | Does | Interval |
 |---|---|---|
 | `DiscoverPackages` | `_changes` from the saved sequence, up to 30 pages of 1,000 changes per job | every minute, every mode |
-| `FetchPackages` | Full packument of pending packages, eight at a time | every minute |
-| `RefreshDownloads` | Last week's downloads, 128 unscoped packages per request | every 5 min |
+| `FetchPackages` | Full packument of pending packages, `NPM_PACKUMENTS_PER_JOB` per job, oldest and newest half and half | every minute |
+| `RefreshDownloads` | The previous day's downloads, up to 1,024 packages per job and at most four minutes of work, 128 unscoped per request | every 5 min |
 | `FetchAdvisories` | OSV npm archive | daily |
 
 The development path differs: with `APP_ENV=local`, `laravel dev` starts its
 own worker, and the queue worker dispatches the recurring jobs every
 30 seconds instead of the scheduler.
 
-Requests run concurrently and back off on 429 or 5xx. The User-Agent includes
-a contact. Packuments over 128 MiB are rejected.
+Requests run concurrently at the pace in [Pace](#pace) and back off on 429 or
+5xx. The User-Agent includes a contact. Packuments over 128 MiB are rejected.
 
 ### Modes
 
@@ -80,8 +80,11 @@ and lag. There is no `NPM_MODE`. The change feed runs in every mode.
   `details_pending`, `details_after`, `refreshed_at`, description, latest,
   maintainers, `version_count`, downloads with start and end,
   `downloads_checked_at`, `change_extra`), `versions` (version,
-  `published_at`, metadata as JSONB), `sync_state` (sequence, `caught_up`,
-  `finalized_at`).
+  `published_at`, metadata as JSONB), `package_downloads` (one row per package
+  and day), `sync_state` (sequence, `caught_up`, `finalized_at`).
+- A reply that covers a single day is kept in `package_downloads`; wider
+  periods are only stored as the current total. Day rows survive a deletion,
+  because the downloads did happen.
 - A deleted entry in the change feed clears the package data and deletes its
   versions.
 - Unpublished packuments are stored as deleted.
@@ -95,6 +98,32 @@ Environment variables override the defaults. None is required.
 |---|---|---|
 | `NPM_ENABLED` | `true` | Enables the source |
 | `NPM_USER_AGENT` | `Datio Worker/1.0 (https://datio.one; mailto:worker@datio.one)` | User-Agent with contact |
+| `NPM_CONCURRENCY` | `20` | Requests in flight |
+| `NPM_PACKUMENTS_PER_JOB` | `400` | Packuments per `FetchPackages` run |
+
+The last two set the pace, together with the worker's slot count. See
+[Pace](#pace).
+
+## Pace
+
+npm publishes no rate limit, so the pace is a choice. Why it is capped where it
+is, which variables set it, and what to change after the line is replaced:
+[Datio Worker — Pace](../../blueprints/datio-worker/README.md#pace).
+
+What this source contributes to that picture, measured on 2026-12-24 from a
+random sample of 25 live packages: a packument averages **9.4 KB** gzipped, so
+800 a minute is about 125 KB/s. The job does that in roughly 15 seconds, which
+means the batch size is never what holds it back — the worker slot is, and
+`npm` is last in the queue order.
+
+Writing is the other half. A package carries 67 versions on average, so 800
+packuments a minute are about 900 version rows a second for Postgres. That, not
+bandwidth, is what to watch when `NPM_PACKUMENTS_PER_JOB` goes up.
+
+Requests are kept in flight individually, not in waves, so one slow packument
+does not hold up the rest of its batch. Fetching and storing are kept apart:
+the requests run concurrently, the writes run one after another, so a batch
+cannot take more database connections than the job holds.
 
 ## Limits and Policies
 
@@ -143,7 +172,11 @@ Environment variables override the defaults. None is required.
 - **Scoped packages cannot be bulk-queried** for downloads; each needs its own
   request.
 - **Many packages are deleted.** The feed names far more packages than are
-  alive.
+  alive: 2,037,727 of the 6.8 million named so far are gone. Of a batch fetched
+  on 2026-12-24 about three in four turned out deleted or unpublished, so the
+  count of packages with details grows much more slowly than the backlog
+  shrinks. Progress has to be read from the pending count, not from the count
+  of live packages.
 
 ## Strategy
 
@@ -169,16 +202,24 @@ Requests run concurrently and back off on 429 or 5xx.
 
 ### Backfilling
 
-- **Current downloads:** last week's totals for every package; unscoped
-  packages 128 per request, scoped packages one by one.
+- **Current downloads:** the previous day for every package; unscoped packages
+  128 per request, scoped packages one by one.
 - **Download history:** daily counts back to 2015-01-10; unscoped packages in
-  bulk, 365 days per request.
+  bulk, 365 days per request. Not implemented; only the days since the first
+  reading are collected.
 
 ### Regular operation
 
 - **Change feed:** every minute; the packument of each changed package.
-- **Downloads:** the previous day for every package, once a day after UTC
-  midnight, in bulk where possible.
+- **Downloads:** the previous day, in bulk where possible, staggered by
+  traffic. A package with at least 100 downloads a day is read once per UTC
+  day; every other package is read every 30 days. A package that has never
+  been read is due at once, so a new package gets its first reading quickly and
+  is then sorted into the right tier. Each job takes up to 1,024 packages, the
+  daily tier first and the remaining capacity for the tail, and stops pulling
+  work after four minutes. The rate limit makes the scoped half slow and
+  unpredictable, so the run is bounded by time: what is left stays due for the
+  next run rather than driving the job into its timeout.
 - **Advisories:** the OSV archive, daily.
 
 ### Backlog
@@ -231,6 +272,39 @@ use the bulk endpoint.
 ## Known issues
 
 Mistakes made so far, kept as lessons:
+
+- **The pace was raised where it was not the limit.** The batch size and the
+  concurrency inside the job went up first and nothing moved. The job was never
+  slow — 400 packuments in 17 seconds — it just ran five times in twenty
+  minutes, because four worker slots were shared across six queues, npm is last
+  in that order, and `RefreshDownloads` was holding one of those slots for its
+  full ten-minute timeout on every single run. Measure where the time actually
+  goes before raising a limit.
+
+- **A rate limit was treated as a job failure.** Every `429` on the download
+  endpoint ran out the job's three tries and landed in `failed_jobs`, although
+  nothing was lost: the packages were never marked checked and the next run
+  five minutes later would have taken them anyway. A rate limit now ends the
+  run, it does not fail it.
+
+- **A daily pass over every package was planned without counting the
+  requests.** 4.77 million packages, 41 % of them scoped and therefore not
+  bundleable, come to about two million requests a day, roughly 23 per second
+  for downloads alone, against an API that already answers with `429`. The
+  refresh is now staggered by traffic. A plan that names an interval has to
+  name the request count that follows from it.
+
+- **The job asked for the week, the README promised the day.** The period was
+  `last-week`, so the code could not have collected a history even though one
+  was described, and a daily number had no place to go. Daily readings are now
+  kept per package and day.
+
+- **One package without statistics failed a whole batch.** The single-package
+  download call treated `404` as "no statistics", but the bulk call did not, so
+  one such package aborted a batch of 128 before any of them were marked
+  checked. The same batch was then selected again on every run. The bulk call
+  now handles `404` the same way; packages with no statistics are checked off
+  with their previous values kept.
 
 - **Phases blocked the change feed.** The backlog grows for as long as the
   details phase runs.

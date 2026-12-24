@@ -18,8 +18,6 @@ use tokio::sync::mpsc::{self, Receiver, Sender};
 use tokio_postgres::Client;
 use tokio_postgres_rustls::MakeRustlsConnect;
 
-const LEGACY_VERSIONS: &str = "bin_names,categories,crate_id,crate_size,created_at,description,documentation,downloads,edition,features,has_lib,homepage,id,keywords,license,links,num,num_no_build,published_by,repository,rust_version,tar_sha256,updated_at,yanked,zip_json_sha256,zip_sha256";
-
 const TABLES: &[(&str, &str)] = &[
     (
         "categories",
@@ -61,7 +59,7 @@ const TABLES: &[(&str, &str)] = &[
 
 struct Table {
     name: &'static str,
-    columns: &'static str,
+    columns: String,
     data: Receiver<Bytes>,
 }
 
@@ -159,6 +157,19 @@ async fn import_archive(archive: &Path, mut console: Option<&mut Console>) -> Re
         } else {
             format!("crates_io.{}", table.name)
         };
+        // crates.io adds columns to its dump over time. Keep unknown ones as text
+        // so a new column never aborts the daily import; the layout check already
+        // guaranteed every column we actually read is present.
+        let additions = table
+            .columns
+            .split(',')
+            .map(|column| format!("ADD COLUMN IF NOT EXISTS {column} text"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        transaction
+            .batch_execute(&format!("ALTER TABLE {target} {additions}"))
+            .await
+            .map_err(database_error)?;
         let copy = format!(
             "COPY {target} ({}) FROM STDIN WITH (FORMAT CSV)",
             table.columns
@@ -269,6 +280,35 @@ async fn connect() -> Result<Client> {
     Ok(client)
 }
 
+/// Validate the dump's CSV header and return the column list to COPY. Every
+/// column the importer relies on must be present; crates.io may add further
+/// columns, which are imported into auto-created text columns. Column names are
+/// restricted to safe identifiers because they are interpolated into SQL.
+fn column_list(name: &str, expected: &str, header: &str) -> Result<String> {
+    let columns: Vec<&str> = header.split(',').collect();
+    if columns.iter().any(|column| !is_safe_identifier(column)) {
+        return Err(Error::msg(format!(
+            "Unexpected column layout in {name}.csv; no rows were committed"
+        )));
+    }
+    for required in expected.split(',') {
+        if !columns.contains(&required) {
+            return Err(Error::msg(format!(
+                "The {name}.csv dump no longer provides the {required} column; no rows were committed"
+            )));
+        }
+    }
+    Ok(columns.join(","))
+}
+
+fn is_safe_identifier(column: &str) -> bool {
+    let mut characters = column.chars();
+    matches!(characters.next(), Some(first) if first == '_' || first.is_ascii_lowercase())
+        && characters.all(|character| {
+            character == '_' || character.is_ascii_lowercase() || character.is_ascii_digit()
+        })
+}
+
 fn read_archive(file: File, tables: &Sender<Table>) -> Result<Value> {
     let mut archive = tar::Archive::new(MultiGzDecoder::new(BufReader::new(file)));
     let mut seen = BTreeSet::new();
@@ -313,7 +353,7 @@ fn read_archive(file: File, tables: &Sender<Table>) -> Result<Value> {
             .file_stem()
             .and_then(|name| name.to_str())
             .unwrap_or_default();
-        let &(name, columns) = TABLES
+        let &(name, expected) = TABLES
             .iter()
             .find(|(table, _)| *table == name)
             .ok_or_else(|| Error::msg(format!("Unsupported dump table: {}", path.display())))?;
@@ -329,15 +369,7 @@ fn read_archive(file: File, tables: &Sender<Table>) -> Result<Value> {
         let mut csv = BufReader::new(&mut entry);
         let mut header = String::new();
         csv.by_ref().take(4096).read_line(&mut header)?;
-        let columns = if header.trim_end() == columns {
-            columns
-        } else if name == "versions" && header.trim_end() == LEGACY_VERSIONS {
-            LEGACY_VERSIONS
-        } else {
-            return Err(Error::msg(format!(
-                "Unexpected column layout in {name}.csv; no rows were committed"
-            )));
-        };
+        let columns = column_list(name, expected, header.trim_end())?;
         let (send, data) = mpsc::channel(4);
         tables
             .blocking_send(Table {
@@ -384,4 +416,30 @@ fn database_error(error: tokio_postgres::Error) -> Error {
 
 fn import_stopped() -> Error {
     Error::msg("The crates.io dump import stopped before the archive was fully read")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::column_list;
+
+    const EXPECTED: &str = "bin_names,crate_id,created_at,id,num";
+
+    #[test]
+    fn additional_dump_columns_are_accepted_and_kept() {
+        let header = "bin_names,crate_id,created_at,id,lib_name,num,yank_message";
+        assert_eq!(column_list("versions", EXPECTED, header).unwrap(), header);
+    }
+
+    #[test]
+    fn a_missing_required_column_is_rejected() {
+        let header = "bin_names,crate_id,created_at,num";
+        assert!(column_list("versions", EXPECTED, header).is_err());
+    }
+
+    #[test]
+    fn unsafe_column_names_are_rejected() {
+        for header in ["id,crate_id); drop table", "id,Crate_Id", "id,,num"] {
+            assert!(column_list("versions", EXPECTED, header).is_err());
+        }
+    }
 }

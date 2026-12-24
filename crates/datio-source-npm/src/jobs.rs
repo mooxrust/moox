@@ -1,3 +1,4 @@
+use futures_util::{StreamExt, stream};
 use laravel::config::Section;
 use laravel::console::command;
 use laravel::queue::{Job, Queueable, job};
@@ -5,11 +6,25 @@ use laravel::time::{Dates, ToSpan, ZonedDateTimeArithmetic};
 use laravel::{Error, Result, cache, db};
 
 use crate::Settings;
-use crate::registry::{PAGE_SIZE, Registry, valid_name};
+use crate::registry::{PAGE_SIZE, Registry, Reply, valid_name};
 use crate::store;
 
 const PAGES_PER_JOB: usize = 30;
-const PACKUMENT_CONCURRENCY: usize = 8;
+/// The download API answers with 429 sooner than the registry, so it keeps a
+/// lower ceiling than `NPM_CONCURRENCY`.
+const DOWNLOAD_CONCURRENCY: usize = 8;
+/// How long a download run may take before it stops pulling work. Rate limits
+/// make the scoped half slow and unpredictable, so the run is bounded by time
+/// rather than by its batch: whatever is left stays due for the next run,
+/// instead of the job running into its timeout and being retried.
+const DOWNLOAD_BUDGET_SECONDS: i64 = 240;
+/// npm takes at most 128 unscoped packages per bulk download query.
+const BULK_NAMES: usize = 128;
+const DOWNLOADS_PER_JOB: i64 = 1_024;
+/// Daily downloads from which a package is refreshed every day.
+const DAILY_FLOOR: i64 = 100;
+/// How often every other package is refreshed.
+const TAIL_DAYS: i64 = 30;
 
 #[command("npm:sync")]
 pub async fn sync(settings: Section<Settings>) -> Result<()> {
@@ -93,62 +108,65 @@ pub(crate) struct Package {
     pub(crate) sequence: i64,
 }
 
-#[job(queue = "npm", unique_for = 15.minutes(), tries = 3, backoff = 2.minutes(), timeout = 5.minutes())]
+#[job(queue = "npm", unique_for = 15.minutes(), tries = 3, backoff = 2.minutes(), timeout = 10.minutes())]
 impl FetchPackages {
     pub async fn handle(self) -> Result<()> {
         if !enabled() {
             return Ok(());
         }
+        let config = laravel::config();
+        let settings = config.section::<Settings>();
+        let half = settings.packuments_per_job.div_ceil(2);
         let now = laravel::now().timestamp();
         let packages: Vec<Package> = db::query!(
             "WITH oldest AS (
                  SELECT id FROM npm_registry.packages WHERE NOT deleted AND details_pending AND details_after <= {now}
-                 ORDER BY id LIMIT 20
+                 ORDER BY id LIMIT {half}
              ), newest AS (
                  SELECT id FROM npm_registry.packages WHERE NOT deleted AND details_pending AND details_after <= {now}
-                 AND id NOT IN (SELECT id FROM oldest) ORDER BY id DESC LIMIT 20
+                 AND id NOT IN (SELECT id FROM oldest) ORDER BY id DESC LIMIT {half}
              )
              SELECT id,name,sequence FROM npm_registry.packages
              WHERE id IN (SELECT id FROM oldest UNION ALL SELECT id FROM newest) ORDER BY id"
         )
         .select_as()
         .await?;
-        for chunk in packages.chunks(PACKUMENT_CONCURRENCY) {
-            let mut tasks = Vec::new();
-            for package in chunk {
-                let name = package.name.clone();
-                tasks.push(async move {
-                    let mut registry = Registry::new();
-                    (
-                        package.id,
-                        package.sequence,
-                        name.clone(),
-                        registry.package(&name).await,
-                    )
-                });
-            }
-            let results = futures_util::future::join_all(tasks).await;
-            for (id, sequence, name, result) in results {
-                let package = Package { id, name, sequence };
-                match result {
-                    Ok(Some(document)) if document.unpublished() => {
-                        store::mark_deleted(&package).await?
-                    }
-                    Ok(Some(document)) => store::save_package(&package, document).await?,
-                    Ok(None) => store::mark_deleted(&package).await?,
-                    Err(error) => {
-                        store::defer_details(&package).await?;
-                        return Err(error);
-                    }
+        // Requests are kept in flight individually rather than in waves, so one
+        // slow packument does not hold up the rest. A packument that fails is
+        // deferred, but the ones already fetched are stored before the error is
+        // raised.
+        let mut failure = None;
+        let mut documents = stream::iter(packages.into_iter().map(|package| async move {
+            let mut registry = Registry::new();
+            let document = registry.package(&package.name).await;
+            (package, document)
+        }))
+        .buffer_unordered(settings.concurrency.max(1) as usize);
+        while let Some((package, result)) = documents.next().await {
+            match result {
+                Ok(Some(document)) if document.unpublished() => {
+                    store::mark_deleted(&package).await?
+                }
+                Ok(Some(document)) => store::save_package(&package, document).await?,
+                Ok(None) => store::mark_deleted(&package).await?,
+                Err(error) => {
+                    store::defer_details(&package).await?;
+                    failure = failure.or(Some(error));
                 }
             }
         }
-        Ok(())
+        match failure {
+            Some(error) => Err(error),
+            None => Ok(()),
+        }
     }
 }
 
 #[derive(Queueable)]
 pub struct RefreshDownloads;
+
+/// Packages waiting for a download reading, as id and name.
+type Pending = Vec<(i64, String)>;
 
 #[job(queue = "npm", unique_for = 15.minutes(), tries = 3, backoff = 2.minutes(), timeout = 10.minutes())]
 impl RefreshDownloads {
@@ -156,42 +174,114 @@ impl RefreshDownloads {
         if !enabled() {
             return Ok(());
         }
-        let stale_before = laravel::now().minus(1.days()).timestamp();
-        let packages: Vec<(i64, String)> = db::query!(
-            "SELECT id, name FROM npm_registry.packages WHERE NOT deleted AND refreshed_at IS NOT NULL
-             AND (downloads_checked_at IS NULL OR downloads_checked_at < {stale_before})
-             ORDER BY downloads_checked_at ASC NULLS FIRST, id LIMIT 128"
+        // Packages that carry real traffic are read every day; the long tail,
+        // which is most of the registry, is read every TAIL_DAYS days. Asking
+        // for all 4.7 million every day would cost about two million requests,
+        // because scoped packages cannot be bundled.
+        let mut packages: Pending = db::query!(
+            "SELECT id, name FROM npm_registry.packages
+             WHERE NOT deleted AND refreshed_at IS NOT NULL AND downloads >= {DAILY_FLOOR}
+             AND downloads_checked_at < (date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
+             ORDER BY downloads_checked_at, id LIMIT {DOWNLOADS_PER_JOB}"
         )
         .select_as()
         .await?;
-        let mut registry = Registry::new();
-        let unscoped: Vec<(i64, String)> = packages
-            .iter()
-            .filter(|(_, name)| !name.starts_with('@'))
-            .cloned()
-            .collect();
-        let scoped: Vec<(i64, String)> = packages
+        if packages.len() < DOWNLOADS_PER_JOB as usize {
+            let remaining = DOWNLOADS_PER_JOB - packages.len() as i64;
+            let stale_before = laravel::now().minus(TAIL_DAYS.days()).timestamp();
+            let tail: Pending = db::query!(
+                "SELECT id, name FROM npm_registry.packages
+                 WHERE NOT deleted AND refreshed_at IS NOT NULL AND coalesce(downloads, 0) < {DAILY_FLOOR}
+                 AND (downloads_checked_at IS NULL OR downloads_checked_at < {stale_before})
+                 ORDER BY downloads_checked_at ASC NULLS FIRST, id LIMIT {remaining}"
+            )
+            .select_as()
+            .await?;
+            packages.extend(tail);
+        }
+        let (scoped, unscoped): (Pending, Pending) = packages
             .into_iter()
-            .filter(|(_, name)| name.starts_with('@'))
+            .partition(|(_, name)| name.starts_with('@'));
+
+        // A failed request must not discard the readings that did arrive, so
+        // the batch is stored and the error is raised afterwards.
+        let mut failure = None;
+        let until = laravel::now().timestamp().as_second() + DOWNLOAD_BUDGET_SECONDS;
+        let spent = || laravel::now().timestamp().as_second() >= until;
+        let groups: Vec<Pending> = unscoped
+            .chunks(BULK_NAMES)
+            .map(<[(i64, String)]>::to_vec)
             .collect();
-        if !unscoped.is_empty() {
-            let names: Vec<&str> = unscoped.iter().map(|(_, name)| name.as_str()).collect();
-            let bulk = registry.downloads_bulk(&names).await?;
-            for (id, name) in unscoped {
-                store::save_downloads(id, bulk.get(&name).cloned()).await?;
+        let mut bulks = stream::iter(groups.into_iter().map(|chunk| async move {
+            let names: Vec<&str> = chunk.iter().map(|(_, name)| name.as_str()).collect();
+            let bulk = Registry::new().downloads_bulk(&names).await;
+            (chunk, bulk)
+        }))
+        .buffer_unordered(DOWNLOAD_CONCURRENCY);
+        let mut limited = false;
+        while let Some((chunk, result)) = bulks.next().await {
+            match result {
+                Ok(Reply::Data(bulk)) => {
+                    for (id, name) in chunk {
+                        let downloads = bulk.get(&name).cloned();
+                        if invalid(downloads.as_ref(), &name) {
+                            failure = failure.or_else(|| Some(invalid_statistics()));
+                            continue;
+                        }
+                        store::save_downloads(id, downloads).await?;
+                    }
+                }
+                // npm has no statistics for any package in the chunk. They are
+                // checked off with whatever they had before.
+                Ok(Reply::Missing) => {
+                    for (id, _) in chunk {
+                        store::save_downloads(id, None).await?;
+                    }
+                }
+                // A rate limit is not a failure of this job: nothing was
+                // marked checked, so the packages stay due and the next run
+                // five minutes from now takes them.
+                Ok(Reply::Limited) => limited = true,
+                Err(error) => failure = failure.or(Some(error)),
+            }
+            if limited || spent() {
+                break;
             }
         }
-        for (id, name) in scoped {
-            let downloads = registry.downloads(&name).await?;
-            if downloads.as_ref().is_some_and(|data| {
-                data.package != name || data.downloads < 0 || data.start > data.end
-            }) {
-                return Err(Error::msg("npm returned invalid download statistics"));
+        drop(bulks);
+        let mut singles = stream::iter(scoped.into_iter().map(|(id, name)| async move {
+            let downloads = Registry::new().downloads(&name).await;
+            (id, name, downloads)
+        }))
+        .buffer_unordered(DOWNLOAD_CONCURRENCY);
+        while !limited
+            && !spent()
+            && let Some((id, name, result)) = singles.next().await
+        {
+            match result {
+                Ok(Reply::Data(downloads)) if invalid(Some(&downloads), &name) => {
+                    failure = failure.or_else(|| Some(invalid_statistics()));
+                }
+                Ok(Reply::Data(downloads)) => store::save_downloads(id, Some(downloads)).await?,
+                Ok(Reply::Missing) => store::save_downloads(id, None).await?,
+                Ok(Reply::Limited) => limited = true,
+                Err(error) => failure = failure.or(Some(error)),
             }
-            store::save_downloads(id, downloads).await?;
         }
-        Ok(())
+        match failure {
+            Some(error) => Err(error),
+            None => Ok(()),
+        }
     }
+}
+
+fn invalid(downloads: Option<&crate::registry::Downloads>, name: &str) -> bool {
+    downloads
+        .is_some_and(|data| data.package != name || data.downloads < 0 || data.start > data.end)
+}
+
+fn invalid_statistics() -> Error {
+    Error::msg("npm returned invalid download statistics")
 }
 
 #[derive(Queueable)]

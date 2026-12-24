@@ -39,7 +39,7 @@ and is built on [Moox](https://moox.org) as its base platform.
 
 ## Current
 
-State of the code on 2026-12-23.
+State of the code on 2026-12-24.
 
 ### Setup
 
@@ -59,17 +59,19 @@ Live Datio keeps that scheduler alive as `com.moox.schedule.datio-worker`.
 | Job | Does | Interval |
 |---|---|---|
 | `DiscoverModules` | Index feed from the cursor, up to 30 pages of 2,000 entries per job | every minute, every mode |
-| `FetchModuleDetails` | `go.mod` and `.info` of the latest indexed version, 100 modules per job | every minute |
-| `FetchManifests` | Older versions newest first, eight at a time | every minute |
+| `FetchModuleDetails` | `go.mod` and `.info` of the latest indexed version, `GO_MODULES_PER_JOB` modules per job | every minute |
+| `FetchManifests` | Older versions newest first, `GO_VERSIONS_PER_JOB` per job | every minute |
 | `FetchVulnerabilities` | Go vulnerability module index | daily |
 
 The development path differs: with `APP_ENV=local`, `laravel dev` starts its
 own worker, and the queue worker dispatches the recurring jobs every
 30 seconds instead of the scheduler.
 
-Requests run concurrently. The User-Agent includes a contact. The proxy is
-read through `/cached-only`. The index is read without `include=all`. Versions
-that `/cached-only` no longer serves are removed from the catalog.
+Requests run concurrently at the pace in [Pace](#pace) and back off on 429 or
+5xx. The User-Agent includes a contact. The proxy is read through
+`/cached-only`. The index is read without `include=all`. A version that
+`/cached-only` does not serve keeps its row with
+`manifest_status='unavailable'`, because the index still lists it.
 
 ### Modes
 
@@ -92,6 +94,32 @@ Environment variables override the defaults. None is required.
 |---|---|---|
 | `GO_ENABLED` | `true` | Enables the source |
 | `GO_USER_AGENT` | `Datio Worker/1.0 (https://datio.one; mailto:worker@datio.one)` | User-Agent with contact |
+| `GO_CONCURRENCY` | `24` | Requests in flight |
+| `GO_MODULES_PER_JOB` | `400` | Modules per `FetchModuleDetails` run |
+| `GO_VERSIONS_PER_JOB` | `240` | Versions per `FetchManifests` run |
+
+The last three set the pace, together with the worker's slot count. See
+[Pace](#pace).
+
+## Pace
+
+The proxy publishes no rate limit, so the pace is a choice. Why it is capped
+where it is, which variables set it, and what to change after the line is
+replaced: [Datio Worker — Pace](../../blueprints/datio-worker/README.md#pace).
+
+What this source contributes to that picture, measured on 2026-12-24 from a
+random sample of 15 live versions: a `.mod` and an `.info` together average
+**305 bytes**, so all 67.8 million versions are only about 21 GB. Bandwidth is
+not what makes the history long, the request count is: two requests per version
+are 136 million requests. `FetchModuleDetails` takes about 5 seconds for 1,200
+modules because most modules in a batch need no request at all, which makes it
+both the largest and the cheapest of the three jobs; `FetchManifests` takes
+about 22 seconds for 480 versions.
+
+Requests are kept in flight individually, not in waves, so one slow version
+does not hold up the rest of its batch. Fetching and storing are kept apart:
+the requests run concurrently, the writes run one after another, so a batch
+cannot take more database connections than the job holds.
 
 ## Limits and Policies
 
@@ -230,6 +258,19 @@ Nothing planned.
 ## Known issues
 
 Mistakes made so far, kept as lessons:
+
+- **A version without a manifest was deleted from the catalog.** The index
+  lists the version, so dropping the row contradicted the index, lost the
+  version for good and let the `manifests_unavailable` counter report zero
+  although the status existed in the schema. A missing manifest is now recorded
+  on the version as `unavailable`.
+
+- **A withheld module stopped every module.** Only `404` and `410` counted as
+  absent, so the `403` the proxy returns for a module path it refuses to serve
+  became a job error. Because the batch is ordered by module id, the lowest
+  such id failed the whole batch before anything after it was reached, and the
+  module was never marked checked. One module froze the detail pipeline for
+  about twenty hours. A `403` is now absent like `404` and `410`.
 
 - **Phases blocked the index.** New versions stop arriving for as long as the
   details phase runs.

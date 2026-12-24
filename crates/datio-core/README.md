@@ -116,8 +116,11 @@ Older concurrent attempts cannot overwrite newer attempts. A failed collection
 preserves the last good observation and writes separate collection-error fields;
 it does not rewrite source sync health. Disabled sources produce a disabled
 observation without querying their catalogs. The source-owned collectors also
-report the last failed source job, with failures in the last 15 minutes degrading
-source health; historical errors retain their timestamp.
+report the last failed source job. Such a failure degrades source health only
+while it is both less than 15 minutes old and not yet followed by a success: a
+source that runs hundreds of jobs a minute is not degraded because one of them
+failed and the next ones went through. Historical errors retain their timestamp
+in either case.
 
 Percentages require known completed and total units. ETAs require positive
 measured progress between two successful observations of the same running goal,

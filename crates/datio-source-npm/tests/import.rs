@@ -60,9 +60,9 @@ async fn npm_import_exposes_scoped_package_data_and_applies_tombstones(
             }),
         )
         .with(
-            "*/downloads/point/last-week/%40fixture%2Fsample",
+            "*/downloads/point/last-day/%40fixture%2Fsample",
             json!({
-                "package":"@fixture/sample","downloads":34,"start":"2026-01-01","end":"2026-01-07"
+                "package":"@fixture/sample","downloads":34,"start":"2026-01-07","end":"2026-01-07"
             }),
         );
 
@@ -87,6 +87,12 @@ async fn npm_import_exposes_scoped_package_data_and_applies_tombstones(
     );
     assert_eq!(
         db::query!("SELECT downloads FROM npm_registry.packages WHERE name='@fixture/sample'")
+            .scalar::<i64>()
+            .await?,
+        Some(34)
+    );
+    assert_eq!(
+        db::query!("SELECT downloads FROM npm_registry.package_downloads WHERE date='2026-01-07'")
             .scalar::<i64>()
             .await?,
         Some(34)
@@ -137,5 +143,104 @@ async fn unpublished_packages_are_stored_as_deleted(app: Application) -> laravel
             .await?,
         Some(true)
     );
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn packages_without_download_statistics_are_checked_off_instead_of_failing(
+    app: Application,
+) -> laravel::Result<()> {
+    let _http = client::fake()
+        .prevent_stray_requests()
+        .with(
+            "*/_changes?since=0&limit=1000",
+            json!({"last_seq":3,"results":[{"id":"momo-ui","seq":3}]}),
+        )
+        .with(
+            "registry.npmjs.org/momo-ui",
+            json!({
+                "name":"momo-ui",
+                "versions":{"1.0.0":{"name":"momo-ui","version":"1.0.0"}},
+                "time":{"1.0.0":"2026-01-02T03:04:05.000Z"}
+            }),
+        )
+        .with(
+            "api.npmjs.org/downloads/point/last-day/momo-ui",
+            client::response().status(404),
+        );
+
+    app.job(DiscoverPackages).await.assert_succeeded();
+    app.job(FetchPackages).await.assert_succeeded();
+    app.job(RefreshDownloads).await.assert_succeeded();
+    assert_eq!(
+        db::query!(
+            "SELECT downloads_checked_at IS NOT NULL FROM npm_registry.packages WHERE name='momo-ui'"
+        )
+        .scalar::<bool>()
+        .await?,
+        Some(true)
+    );
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn a_rate_limited_download_run_ends_without_failing(
+    app: Application,
+) -> laravel::Result<()> {
+    db::query!(
+        "INSERT INTO npm_registry.packages (name, sequence, refreshed_at)
+         VALUES ('rate-limited-ui', 1, now())"
+    )
+    .statement()
+    .await?;
+    let _http = client::fake().prevent_stray_requests().with(
+        "api.npmjs.org/downloads/point/last-day/rate-limited-ui",
+        client::response().status(429),
+    );
+
+    // A rate limit means "come back later", not that the job failed: the
+    // package must stay due instead of being checked off or retried.
+    app.job(RefreshDownloads).await.assert_succeeded();
+    assert_eq!(
+        db::query!(
+            "SELECT downloads_checked_at IS NULL FROM npm_registry.packages WHERE name='rate-limited-ui'"
+        )
+        .scalar::<bool>()
+        .await?,
+        Some(true)
+    );
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn downloads_are_read_daily_for_busy_packages_and_rarely_for_the_tail(
+    app: Application,
+) -> laravel::Result<()> {
+    db::query!(
+        "INSERT INTO npm_registry.packages (name, sequence, refreshed_at, downloads, downloads_checked_at)
+         VALUES ('busy-today', 1, now(), 5000, now()),
+                ('busy-yesterday', 2, now(), 5000, now() - interval '2 days'),
+                ('quiet-recently-read', 3, now(), 3, now() - interval '2 days')"
+    )
+    .statement()
+    .await?;
+    // Only the busy package that has not been read since UTC midnight is due;
+    // a stray request for either of the others fails the job.
+    let _http = client::fake().prevent_stray_requests().with(
+        "api.npmjs.org/downloads/point/last-day/busy-yesterday",
+        json!({
+            "package":"busy-yesterday","downloads":5100,"start":"2026-01-07","end":"2026-01-07"
+        }),
+    );
+
+    app.job(RefreshDownloads).await.assert_succeeded();
+    assert_eq!(
+        db::query!("SELECT downloads FROM npm_registry.packages WHERE name='busy-yesterday'")
+            .scalar::<i64>()
+            .await?,
+        Some(5100)
+    );
+    app.assert_database_count("npm_registry.package_downloads", 1)
+        .await;
     Ok(())
 }

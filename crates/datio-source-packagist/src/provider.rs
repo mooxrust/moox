@@ -97,6 +97,10 @@ impl ServiceProvider for PackagistProvider {
                     .command("packagist:popular")
                     .every_minute()
                     .when(|| async { Ok(crate::commands::due(24 * 60, 17)) });
+                app.schedule()
+                    .command("packagist:dependents")
+                    .every_minute()
+                    .when(|| async { Ok(crate::commands::due(24 * 60, 23)) });
             }
         }
         app.singleton(async |app| Packagist::new(app.config().section::<Settings>().clone()));

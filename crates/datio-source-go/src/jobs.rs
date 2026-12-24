@@ -1,3 +1,4 @@
+use futures_util::{StreamExt, stream};
 use gomod_parser::GoMod;
 use laravel::config::Section;
 use laravel::console::command;
@@ -10,7 +11,6 @@ use crate::Settings;
 use crate::proxy::{IndexEntry, PAGE_SIZE, Registry};
 
 const PAGES_PER_JOB: usize = 30;
-const MODULES_PER_JOB: i64 = 100;
 
 #[command("go:sync")]
 pub async fn sync(settings: Section<Settings>) -> Result<()> {
@@ -163,56 +163,90 @@ struct PendingVersion {
     version: String,
 }
 
-#[job(queue = "go", unique_for = 15.minutes(), tries = 3, backoff = 2.minutes(), timeout = 5.minutes())]
+#[job(queue = "go", unique_for = 15.minutes(), tries = 3, backoff = 2.minutes(), timeout = 10.minutes())]
 impl FetchManifests {
     pub async fn handle(self) -> Result<()> {
         if !enabled() {
             return Ok(());
         }
+        let config = laravel::config();
+        let settings = config.section::<Settings>();
+        let limit = settings.versions_per_job;
         let versions: Vec<PendingVersion> = db::query!(
             "SELECT v.id, m.path, v.version FROM go_registry.versions v
              JOIN go_registry.modules m ON m.id=v.module_id
              WHERE v.manifest_status='pending' OR v.info_checked_at IS NULL
-             ORDER BY v.indexed_at DESC, v.id DESC LIMIT 40"
+             ORDER BY v.indexed_at DESC, v.id DESC LIMIT {limit}"
         )
         .select_as()
         .await?;
-        for chunk in versions.chunks(8) {
-            let mut tasks = Vec::new();
-            for version in chunk {
-                let pending = PendingVersion {
-                    id: version.id,
-                    path: version.path.clone(),
-                    version: version.version.clone(),
-                };
-                tasks.push(async move {
-                    let mut registry = Registry::new();
-                    fetch_manifest(&mut registry, &pending).await?;
-                    fetch_info(&mut registry, &pending).await
-                });
-            }
-            for result in futures_util::future::join_all(tasks).await {
-                result?;
+        // Requests are kept in flight individually rather than in waves, so one
+        // slow version does not hold up the rest, and a failing one does not
+        // discard the batch around it.
+        let mut failure = None;
+        let mut fetched = stream::iter(versions.into_iter().map(|pending| async move {
+            let mut registry = Registry::new();
+            let fetched = fetch_version(&mut registry, &pending, true, true).await;
+            (pending.id, fetched)
+        }))
+        .buffer_unordered(settings.concurrency.max(1) as usize);
+        while let Some((id, result)) = fetched.next().await {
+            match result {
+                Ok(fetched) => store_version(id, &fetched).await?,
+                Err(error) => failure = failure.or(Some(error)),
             }
         }
-        Ok(())
+        match failure {
+            Some(error) => Err(error),
+            None => Ok(()),
+        }
     }
 }
 
-async fn fetch_manifest(registry: &mut Registry, version: &PendingVersion) -> Result<()> {
-    let manifest = registry.manifest(&version.path, &version.version).await?;
-    store_manifest(version.id, manifest.as_deref()).await
+/// What the proxy serves for one version. Fetching and storing are kept apart:
+/// the requests run concurrently, the writes run one after another on the
+/// connection the job holds.
+#[derive(Default)]
+struct FetchedVersion {
+    manifest: Option<String>,
+    manifest_wanted: bool,
+    info: Option<Value>,
+    info_wanted: bool,
 }
 
-async fn fetch_info(registry: &mut Registry, version: &PendingVersion) -> Result<()> {
-    let info = registry.info(&version.path, &version.version).await?;
-    let id = version.id;
-    let checked_at = laravel::now().timestamp();
-    db::query!(
-        "UPDATE go_registry.versions SET info={info}, info_checked_at={checked_at} WHERE id={id}"
-    )
-    .statement()
-    .await?;
+async fn fetch_version(
+    registry: &mut Registry,
+    version: &PendingVersion,
+    manifest_wanted: bool,
+    info_wanted: bool,
+) -> Result<FetchedVersion> {
+    let mut fetched = FetchedVersion {
+        manifest_wanted,
+        info_wanted,
+        ..FetchedVersion::default()
+    };
+    if manifest_wanted {
+        fetched.manifest = registry.manifest(&version.path, &version.version).await?;
+    }
+    if info_wanted {
+        fetched.info = registry.info(&version.path, &version.version).await?;
+    }
+    Ok(fetched)
+}
+
+async fn store_version(id: i64, fetched: &FetchedVersion) -> Result<()> {
+    if fetched.manifest_wanted {
+        store_manifest(id, fetched.manifest.as_deref()).await?;
+    }
+    if fetched.info_wanted {
+        let info = fetched.info.clone();
+        let checked_at = laravel::now().timestamp();
+        db::query!(
+            "UPDATE go_registry.versions SET info={info}, info_checked_at={checked_at} WHERE id={id}"
+        )
+        .statement()
+        .await?;
+    }
     Ok(())
 }
 
@@ -230,13 +264,15 @@ struct ModuleDetails {
     info_missing: bool,
 }
 
-#[job(queue = "go", unique_for = 15.minutes(), tries = 3, backoff = 2.minutes(), timeout = 5.minutes())]
+#[job(queue = "go", unique_for = 15.minutes(), tries = 3, backoff = 2.minutes(), timeout = 10.minutes())]
 impl FetchModuleDetails {
     pub async fn handle(self) -> Result<()> {
         if !enabled() {
             return Ok(());
         }
-        let limit = MODULES_PER_JOB;
+        let config = laravel::config();
+        let settings = config.section::<Settings>();
+        let limit = settings.modules_per_job;
         let modules: Vec<ModuleDetails> = db::query!(
             "SELECT m.id AS module_id, v.id, m.path, v.version,
                     coalesce(v.manifest_status = 'pending', false) AS manifest_pending,
@@ -248,30 +284,57 @@ impl FetchModuleDetails {
         )
         .select_as()
         .await?;
-        let mut registry = Registry::new();
-        for module in modules {
-            if let (Some(id), Some(version)) = (module.id, module.version) {
-                let latest = PendingVersion {
+        // A module whose request failed stays unchecked, but it must not hold
+        // back the rest of its batch.
+        let mut failure = None;
+        let mut fetched = stream::iter(modules.into_iter().map(|module| {
+            let latest = match (module.id, module.version) {
+                (Some(id), Some(version)) => Some(PendingVersion {
                     id,
                     path: module.path,
                     version,
+                }),
+                _ => None,
+            };
+            async move {
+                let result = match latest {
+                    Some(latest) => {
+                        let mut registry = Registry::new();
+                        fetch_version(
+                            &mut registry,
+                            &latest,
+                            module.manifest_pending,
+                            module.info_missing,
+                        )
+                        .await
+                        .map(|fetched| Some((latest.id, fetched)))
+                    }
+                    None => Ok(None),
                 };
-                if module.manifest_pending {
-                    fetch_manifest(&mut registry, &latest).await?;
-                }
-                if module.info_missing {
-                    fetch_info(&mut registry, &latest).await?;
-                }
+                (module.module_id, result)
             }
-            let id = module.module_id;
-            let checked_at = laravel::now().timestamp();
-            db::query!(
-                "UPDATE go_registry.modules SET details_checked_at={checked_at} WHERE id={id}"
-            )
-            .statement()
-            .await?;
+        }))
+        .buffer_unordered(settings.concurrency.max(1) as usize);
+        while let Some((module_id, result)) = fetched.next().await {
+            match result {
+                Ok(latest) => {
+                    if let Some((id, fetched)) = latest {
+                        store_version(id, &fetched).await?;
+                    }
+                    let checked_at = laravel::now().timestamp();
+                    db::query!(
+                        "UPDATE go_registry.modules SET details_checked_at={checked_at} WHERE id={module_id}"
+                    )
+                    .statement()
+                    .await?;
+                }
+                Err(error) => failure = failure.or(Some(error)),
+            }
         }
-        Ok(())
+        match failure {
+            Some(error) => Err(error),
+            None => Ok(()),
+        }
     }
 }
 
@@ -299,15 +362,10 @@ async fn store_manifest(id: i64, raw: Option<&str>) -> Result<()> {
                     .collect(),
             )),
         ),
-        None if raw.is_none() => {
-            db::query!("DELETE FROM go_registry.versions WHERE id={id}")
-                .statement()
-                .await?;
-            db::query!("UPDATE go_registry.sync_state SET versions = greatest(versions - 1, 0)")
-                .statement()
-                .await?;
-            return Ok(());
-        }
+        // The index lists this version, so keep the row and record that the
+        // proxy serves no manifest for it instead of dropping it from the
+        // catalog.
+        None if raw.is_none() => ("unavailable", None, None, None),
         None => ("unparsed", None, None, None),
     };
     let checked_at = laravel::now().timestamp();

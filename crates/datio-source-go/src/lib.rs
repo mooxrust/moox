@@ -21,6 +21,18 @@ pub struct Settings {
         default = "Datio Worker/1.0 (https://datio.one; mailto:worker@datio.one)"
     )]
     pub agent: String,
+    /// Requests kept in flight. The proxy publishes no limit; the ceiling is
+    /// the machine and its line. A version costs about 305 bytes in a `.mod`
+    /// and an `.info` together, so the defaults are a few kilobytes a second.
+    #[env("GO_CONCURRENCY", default = 24)]
+    pub concurrency: u32,
+    /// Modules per `FetchModuleDetails` run, one minute apart. Most modules in
+    /// a batch need no request at all, so this is the cheapest of the three.
+    #[env("GO_MODULES_PER_JOB", default = 1200)]
+    pub modules_per_job: u32,
+    /// Versions per `FetchManifests` run, one minute apart.
+    #[env("GO_VERSIONS_PER_JOB", default = 480)]
+    pub versions_per_job: u32,
 }
 
 impl ServiceProvider for GoProvider {

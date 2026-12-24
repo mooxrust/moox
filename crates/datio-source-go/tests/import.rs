@@ -61,8 +61,26 @@ async fn go_import_replays_timestamp_boundaries_and_exposes_manifest_dependencie
 
     let summary = catalog().await?;
     assert_eq!(
-        (summary.modules, summary.versions, summary.parsed_manifests),
-        (2, 1, 1)
+        (
+            summary.modules,
+            summary.versions,
+            summary.parsed_manifests,
+            summary.unavailable_manifests
+        ),
+        (2, 2, 1, 1)
+    );
+    // The index lists the version, so a proxy that serves no manifest for it
+    // is recorded on the version instead of removing it from the catalog.
+    assert_eq!(
+        db::query!(
+            "SELECT manifest_status FROM go_registry.versions v
+             JOIN go_registry.modules m ON m.id=v.module_id
+             WHERE m.path='golang.org/x/sample'"
+        )
+        .scalar::<String>()
+        .await?
+        .as_deref(),
+        Some("unavailable")
     );
     assert_eq!(
         db::query!("SELECT cursor FROM go_registry.sync_state")

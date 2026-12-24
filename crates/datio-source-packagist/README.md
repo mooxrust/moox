@@ -37,7 +37,7 @@ and is built on [Moox](https://moox.org) as its base platform.
 
 ## Current
 
-State of the code on 2026-12-23.
+State of the code on 2026-12-24.
 
 ### Setup
 
@@ -274,6 +274,31 @@ Nothing planned.
 ## Known issues
 
 Mistakes made so far, kept as lessons:
+
+- **A job killed its own client.** `FetchPackage` carried no timeout, so it ran
+  in the one-minute default, while the client is allowed three retries with a
+  30-second transport timeout each — about ninety seconds for a single call.
+  The mismatch stayed invisible as long as Packagist answered in 100
+  milliseconds; when it went slow on 2026-12-24 the job was killed mid-request
+  and landed in the failed jobs although nothing was wrong with the package.
+  Every fetching job now has a timeout above its client's retry budget. A retry
+  budget is part of a job's runtime, not of the request's.
+
+- **A scheduled job existed without being scheduled.** `DeriveDependents` had a
+  job, a command and a line in this table, but no entry in the production
+  scheduler, so `dependents` was only rebuilt when someone ran
+  `laravel packagist:dependents` by hand. It stood still from 2026-12-23 10:36
+  until the registration was added. A job is only scheduled once the scheduler
+  names it.
+
+- **A deleted package was retried forever.** `FetchPackage` already recorded a
+  package Packagist no longer serves as deleted, but the metadata jobs did not
+  check the status: a `404` left an empty body that fell through to the
+  metadata parser and failed as "Missing metadata", four tries per run and
+  again after every six-hour refresh window. That single gap produced 1,179 of
+  1,956 failed jobs. A `404` now marks the package deleted, and a response that
+  omits the package reads as "no versions", the same as the empty array that
+  was already accepted.
 
 - **Phases blocked a feed that expires.** The change feed only keeps 24 hours;
   stopping it during initialization guarantees a full revalidation later.

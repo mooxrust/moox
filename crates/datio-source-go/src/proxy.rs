@@ -22,7 +22,9 @@ pub(crate) struct Registry {
 
 impl Registry {
     pub(crate) fn new() -> Self {
-        let agent = laravel::config().section::<crate::Settings>().agent.clone();
+        let config = laravel::config();
+        let settings = config.section::<crate::Settings>();
+        let agent = settings.agent.clone();
         Self {
             client: client::Client::new()
                 .configure_transport(|transport| {
@@ -30,7 +32,7 @@ impl Registry {
                 })
                 .user_agent(&agent)
                 .timeout(15.seconds()),
-            slots: Semaphore::new(8),
+            slots: Semaphore::new(settings.concurrency.max(1) as usize),
         }
     }
 
@@ -64,12 +66,14 @@ impl Registry {
         };
         let _permit = self.slot().await?;
         let response = self
-            .client
-            .get(format!(
+            .fetch(&format!(
                 "https://proxy.golang.org/cached-only/{path}/@v/{version}.mod"
             ))
             .await?;
-        if matches!(response.status().as_u16(), 404 | 410) {
+        // 403 means the proxy withholds this module (blocklist, invalid path or
+        // a version it refuses to serve); like 404/410 it is permanently absent,
+        // not a transient failure to retry.
+        if matches!(response.status().as_u16(), 403 | 404 | 410) {
             return Ok(None);
         }
         let response = response.ensure_successful()?;
@@ -84,12 +88,11 @@ impl Registry {
         };
         let _permit = self.slot().await?;
         let response = self
-            .client
-            .get(format!(
+            .fetch(&format!(
                 "https://proxy.golang.org/cached-only/{path}/@v/{version}.info"
             ))
             .await?;
-        if matches!(response.status().as_u16(), 404 | 410) {
+        if matches!(response.status().as_u16(), 403 | 404 | 410) {
             return Ok(None);
         }
         Ok(Some(response.ensure_successful()?.json()?))
@@ -103,6 +106,21 @@ impl Registry {
             .await?
             .ensure_successful()?
             .json()?)
+    }
+
+    /// Rate limits and server errors are transient, unlike the 403, 404 and 410
+    /// that mean the proxy has no manifest for a version, so they are retried
+    /// here instead of failing the surrounding batch.
+    async fn fetch(&self, url: &str) -> Result<client::Response> {
+        let mut response = self.client.get(url).await?;
+        for _ in 0..4 {
+            if response.status().as_u16() != 429 && !response.status().is_server_error() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            response = self.client.get(url).await?;
+        }
+        Ok(response)
     }
 
     async fn slot(&self) -> Result<tokio::sync::SemaphorePermit<'_>> {
