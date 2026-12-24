@@ -17,7 +17,7 @@ None.
 | [Retire the previous Worker app](work/issues/datio/worker_previous-app_ogt6s.md) | task | `datio/datio-worker` | no |
 | [Generate OpenAPI and typed clients from the REST code](work/issues/inbox/openapi_ucdz9.md) | feature |  | no |
 | [Add continuous integration](work/issues/repo/all_ci_y2q33.md) | task | `repo/*` | no |
-| [Make just lint pass on main](work/issues/repo/rust_lint-green_g9vfk.md) | bug | `repo/rust` | no |
+| [Add a license](work/issues/repo/all_license_v9mas.md) | task | `repo/*` | no |
 | [Detect changes outside the declared scope](work/issues/repo/xtask_scope-check_f7flg.md) | feature | `repo/xtask` | no |
 | [Show issues and plans across branches](work/issues/repo/xtask_work-overview_b3byi.md) | feature | `repo/xtask` | no |
 
