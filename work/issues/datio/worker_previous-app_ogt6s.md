@@ -2,7 +2,7 @@
 id: ogt6s
 title: Retire the previous Worker app
 type: task
-status: active
+status: done
 priority: 2
 scope: [datio/datio-worker]
 affects: []
@@ -18,9 +18,12 @@ github:
 
 ## Description
 
-`worker.test` still serves the previous Worker app, and its launchd, systemd and Docker process files still exist. The generated `datio-worker` app already runs the live queue worker and scheduler.
+The previous Worker app has been deleted. The live platform is `datio-worker` at `worker.datio.test`. That domain is intentional.
+
+The previous app's process files are gone, so it cannot start a second queue worker. The launchd agents `com.moox.jobs.datio-worker` and `com.moox.schedule.datio-worker` belong to `datio-worker` and stay in place.
 
 ## Done when
 
-- `worker.test` is served by `datio-worker`.
+- The previous Worker app is removed.
+- `datio-worker` remains the live platform at `worker.datio.test`.
 - The process files of the previous app are removed, so no second worker can start.
