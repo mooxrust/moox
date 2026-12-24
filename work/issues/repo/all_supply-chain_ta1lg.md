@@ -18,7 +18,7 @@ github:
 
 ## Description
 
-The [repository license](all_license_v9mas.md) does not check third-party license terms. Cover Rust and frontend dependencies, including transitive dependencies, and detect accidentally committed secrets. Coordinate PR checks with [CI](all_ci_y2q33.md).
+The [repository license](../../../LICENSE) does not check third-party license terms. Cover Rust and frontend dependencies, including transitive dependencies, and detect accidentally committed secrets. Coordinate PR checks with [CI](all_ci_y2q33.md).
 
 ## Done when
 

@@ -18,7 +18,7 @@ github:
 
 ## Description
 
-There is no CI. Nothing checks a pull request automatically. The commands exist: `just work-check`, `just check`, `just test` and `just lint`. Some of them need generated apps, the Laravel CLI and PostgreSQL. Amp's orb setup describes one development environment; CI must provision its own appropriate environment. The [existing lint issue](rust_lint-green_g9vfk.md) tracks a failing baseline on `main`; failures must not be hidden. CI provides evidence in the [PR review workflow](../../README.md#pull-request-review), not human approval.
+There is no CI. Nothing checks a pull request automatically. The commands exist: `just work-check`, `just check`, `just test` and `just lint`. Some of them need generated apps, the Laravel CLI and PostgreSQL. Amp's orb setup describes one development environment; CI must provision its own appropriate environment. The [lint baseline](https://github.com/mooxrust/moox/blob/8f7e38a9226fb8aff32b710a02931f869401dac9/work/issues/repo/rust_lint-green_g9vfk.md) was restored on `main`. CI must report regressions. CI provides evidence in the [PR review workflow](../../README.md#pull-request-review), not human approval.
 
 ## Done when
 
