@@ -3,7 +3,7 @@ id: tuay3
 title: Verify the crates.io recovery after an index squash in live operation
 type: task
 status: open
-priority: 3
+priority: 4
 scope: [datio/datio-source-crates-io]
 affects: []
 milestone:

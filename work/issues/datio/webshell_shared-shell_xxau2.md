@@ -3,7 +3,7 @@ id: xxau2
 title: Move the Datio dashboard into the shared admin shell
 type: feature
 status: open
-priority: 3
+priority: 4
 scope: [datio/datio-webshell]
 affects: [moox/moox-admin, datio/datio-core, datio/datio-worker]
 milestone:

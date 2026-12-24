@@ -2,7 +2,7 @@
 id: gcn2v
 title: Migrate issue priorities to P1–P7
 type: task
-status: active
+status: done
 priority: 4
 scope: [repo/xtask]
 affects: [repo/docs, moox/*, datio/*]
@@ -17,8 +17,6 @@ github:
 # Migrate issue priorities to P1–P7
 
 ## Description
-
-Proposed priority: P4 (important tooling change). The legacy field stores 4 until migration.
 
 The [priority definitions](../../README.md#priorities) already distinguish seven levels. The validator, issue template and status generator still use 1–4 and backlog. Migrate them together so contributors can record the agreed priorities and distinguish deferred work from issues awaiting triage.
 

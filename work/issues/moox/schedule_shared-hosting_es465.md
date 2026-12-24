@@ -3,7 +3,7 @@ id: es465
 title: Trigger the scheduler through a URL on shared hosting
 type: feature
 status: open
-priority: 4
+priority: 5
 scope: [moox/moox-schedule]
 affects: []
 milestone:

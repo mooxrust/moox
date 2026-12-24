@@ -3,7 +3,7 @@ id: bw8tv
 title: Translate the Jobs UI
 type: feature
 status: open
-priority: 3
+priority: 5
 scope: [moox/moox-jobs]
 affects: []
 milestone:

@@ -122,7 +122,7 @@ Template: [`templates/issue.md`](templates/issue.md).
 | `dropped` | Not planned, with the reason | A human |
 
 - `type` is `bug`, `feature`, `task` or `docs`.
-- `priority` follows the [priorities and temporary storage compatibility rules](#priorities).
+- `priority` follows the [priority definitions](#priorities).
 - Issues without a scope go to `issues/inbox/`. They move to their product when they become `ready`.
 - Finished issues stay in place, so references keep working.
 - `github` stays empty. It is reserved for a later sync with GitHub.
@@ -147,7 +147,7 @@ LC_ALL=C tr -dc 'a-z' </dev/urandom | head -c 1; LC_ALL=C tr -dc 'a-z0-9' </dev/
 
 Start at P1, subject to readiness, dependencies, scope and existing claims. P7 is for triage, not a normal implementation priority.
 
-**Storage transition:** These are the agreed priority definitions. The current issue front matter, template and `just status` / `just work-check` tooling still accept the legacy values `1` to `4` and `backlog`. The current generated index therefore has legacy priority labels, not verified P1–P7 classifications. Do not treat existing values as automatically reclassified, insert unsupported values or edit `STATUS.md` by hand. The next tooling change must migrate the validator, generator and template to numeric `1` through `7`, reassess the open issues (not mechanically renumber them), and regenerate and validate the index. Until then, keep compatible front matter and explicitly state the new classification for newly assessed work in its description. A local worker must validate the migration with `just status` and `just work-check`.
+**Priority storage:** Use an integer from `1` through `7` in issue front matter. The status index shows the corresponding P1–P7 labels. Issues closed before migration retain their historical numeric values.
 
 ### Identity registry
 

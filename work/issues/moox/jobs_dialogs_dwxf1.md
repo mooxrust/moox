@@ -3,7 +3,7 @@ id: dwxf1
 title: Complete dialogs, messages and toasts in the Jobs UI
 type: feature
 status: open
-priority: 3
+priority: 4
 scope: [moox/moox-jobs]
 affects: []
 milestone:

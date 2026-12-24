@@ -3,7 +3,7 @@ id: oa7w9
 title: Replace the skeleton frontends of the generated apps
 type: feature
 status: open
-priority: 3
+priority: 4
 scope: [repo/xtask]
 affects: []
 milestone:

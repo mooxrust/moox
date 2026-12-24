@@ -18,8 +18,6 @@ github:
 
 ## Description
 
-New priority assessment: P4 (important feature); the front matter uses the compatible legacy value until the priority-tooling migration.
-
 Implement the `just release <component> <patch|minor|major|stable>` entry point from the [versioning and release contract](../../../README.md#versioning-and-releases). A merge is not a release. Use the component-local `changes/` fragments and merged PR evidence to prepare versioned component changelogs and aggregate platform release notes without maintaining a second manual log. The `stable` action explicitly proposes `1.0.0` from `0.x` after a human has decided that the public contract is stable; it is not a PR impact value. Work out the exact release-tag and artifact convention before publishing.
 
 The [CI issue](all_ci_y2q33.md) is a prerequisite and supplies automated checks; [packaging and installation](xtask_packaging_hhj9g.md) and [licensing](all_license_v9mas.md) must be considered before actual distribution. This issue is open for planning and approval; it does not authorize publication or changes to product versions.

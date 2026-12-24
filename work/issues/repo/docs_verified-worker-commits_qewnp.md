@@ -18,8 +18,6 @@ github:
 
 ## Description
 
-Priority assessment: P4 (important improvement); the numeric front matter remains compatible with the current priority tooling. CI and licensing remain higher priorities.
-
 ChatGPT must be able to publish reviewable changes without requiring an additional worker solely to sign each commit. Prefer native GitHub capabilities over a new service. The active `protect_main` ruleset requires verified signatures and linear history on `main`. On 2026-12-24, PR #8 at `2f5afebe` was blocked: both introduced commits (`50eab90d`, `2f5afebe`) were unsigned. Existing REST contents API commits from PR #6 were also unsigned. Squash merging in the GitHub UI is not a reliable workaround: GitHub can reject the unsigned head commits during its mergeability check even if the final squash commit would be signed. Rebase merge does not preserve verified signatures. See [rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-signed-commits) and [signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification).
 
 ### Investigate simpler options first

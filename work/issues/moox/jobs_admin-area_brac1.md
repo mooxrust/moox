@@ -3,7 +3,7 @@ id: brac1
 title: Register Moox Jobs as an area of the shared admin
 type: feature
 status: open
-priority: 3
+priority: 4
 scope: [moox/moox-jobs]
 affects: [moox/moox-admin]
 milestone:

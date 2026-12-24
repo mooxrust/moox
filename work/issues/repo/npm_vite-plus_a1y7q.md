@@ -3,7 +3,7 @@ id: a1y7q
 title: Switch the packages from Vite to Vite+
 type: task
 status: open
-priority: 3
+priority: 5
 scope: [repo/npm]
 affects: [moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-worker, datio/datio-webshell]
 milestone:

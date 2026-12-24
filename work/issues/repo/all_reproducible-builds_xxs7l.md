@@ -3,7 +3,7 @@ id: xxs7l
 title: Ensure reproducible builds and pin dependency versions
 type: task
 status: open
-priority: 3
+priority: 7
 scope: [repo/*]
 affects: []
 milestone:
@@ -17,8 +17,6 @@ github:
 # Ensure reproducible builds and pin dependency versions
 
 ## Description
-
-Legacy priority 3. Proposed classification under the new scheme is P7 (pending triage) until an urgent defect is confirmed or another priority is agreed.
 
 Rust is pinned in [rust-toolchain.toml](../../../rust-toolchain.toml) and pnpm-lock.yaml is tracked. Cargo.lock is local by [repository policy](../../../README.md). App generation invokes the installed Laravel CLI without enforcing an exact CLI or skeleton version.
 

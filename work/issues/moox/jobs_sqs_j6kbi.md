@@ -3,7 +3,7 @@ id: j6kbi
 title: Support Amazon SQS as a queue mode
 type: feature
 status: open
-priority: backlog
+priority: 6
 scope: [moox/moox-jobs]
 affects: []
 milestone:

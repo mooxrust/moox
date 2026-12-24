@@ -3,7 +3,7 @@ id: zss1b
 title: Plan the sync of issues with GitHub
 type: task
 status: open
-priority: backlog
+priority: 6
 scope: [repo/docs]
 affects: [repo/xtask]
 milestone:

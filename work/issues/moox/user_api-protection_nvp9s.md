@@ -3,7 +3,7 @@ id: nvp9s
 title: Protect apps and APIs before any public exposure
 type: feature
 status: open
-priority: 4
+priority: 2
 scope: [moox/moox-user]
 affects: [moox/moox-permission, moox/moox-admin, moox/moox-jobs, datio/datio-core]
 milestone:

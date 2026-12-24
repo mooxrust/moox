@@ -3,7 +3,7 @@ id: nbz3a
 title: Decide how much of the Go manifest history Datio keeps
 type: task
 status: open
-priority: 3
+priority: 7
 scope: [datio/datio-source-go]
 affects: []
 milestone:

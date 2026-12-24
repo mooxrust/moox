@@ -3,7 +3,7 @@ id: p65c7
 title: Reduce the cost of the status collectors
 type: task
 status: open
-priority: backlog
+priority: 6
 scope: [datio/datio-source-*]
 affects: []
 milestone:

@@ -3,7 +3,7 @@ id: k4k1j
 title: Wire Unpoly, Motion and React islands into the website
 type: feature
 status: open
-priority: 3
+priority: 5
 scope: [moox/moox-theme]
 affects: [moox/moox-web, repo/npm]
 milestone:

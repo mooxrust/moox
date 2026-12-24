@@ -3,7 +3,7 @@ id: vjjq1
 title: Provide a shared SSE layer for admin packages
 type: feature
 status: open
-priority: 3
+priority: 4
 scope: [moox/moox-admin]
 affects: [moox/moox-jobs]
 milestone:

@@ -3,7 +3,7 @@ id: ywcs1
 title: Cache and prewarm website pages
 type: feature
 status: open
-priority: 3
+priority: 5
 scope: [moox/moox-web]
 affects: []
 milestone:

@@ -3,7 +3,7 @@ id: qil60
 title: Register the REST routes of crates automatically
 type: feature
 status: open
-priority: 3
+priority: 4
 scope: []
 affects: []
 milestone:

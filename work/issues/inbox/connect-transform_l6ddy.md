@@ -3,7 +3,7 @@ id: l6ddy
 title: Port Moox Connect and Transform to Rust
 type: feature
 status: open
-priority: 3
+priority: 6
 scope: []
 affects: []
 milestone:

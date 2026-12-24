@@ -3,7 +3,7 @@ id: cga12
 title: Support Laravel Cloud managed queues as a queue mode
 type: feature
 status: open
-priority: backlog
+priority: 6
 scope: [moox/moox-jobs]
 affects: []
 milestone:

@@ -3,7 +3,7 @@ id: ta1lg
 title: Introduce supply chain security, dependency auditing and license checks
 type: task
 status: open
-priority: 3
+priority: 7
 scope: [repo/*]
 affects: []
 milestone:
@@ -17,8 +17,6 @@ github:
 # Introduce supply chain security, dependency auditing and license checks
 
 ## Description
-
-Legacy priority 3. Proposed classification under the new scheme is P7 (pending triage) until an urgent defect is confirmed or another priority is agreed.
 
 The [repository license](all_license_v9mas.md) does not check third-party license terms. Cover Rust and frontend dependencies, including transitive dependencies, and detect accidentally committed secrets. Coordinate PR checks with [CI](all_ci_y2q33.md).
 
