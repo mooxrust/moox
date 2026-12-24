@@ -18,6 +18,7 @@ None.
 | [Register the REST routes of crates automatically](work/issues/inbox/rest-registration_qil60.md) | feature |  | no |
 | [Provide an admin panel with login and logout](work/issues/moox/admin_login_hrug9.md) | feature | `moox/moox-admin` | no |
 | [Deliver the shared admin UI](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
+| [Define and implement the multi-tenancy architecture](work/issues/moox/all_tenancy_hg426.md) | feature | `moox/*` | no |
 | [Enforce roles and permissions across admin and REST](work/issues/moox/permission_access-control_ycloa.md) | feature | `moox/moox-permission` | no |
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
