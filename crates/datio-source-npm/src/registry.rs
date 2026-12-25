@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use futures_util::StreamExt;
@@ -7,6 +8,7 @@ use laravel::time::{ToSpan, civil::Date};
 use laravel::{Error, Result};
 use serde::Deserialize;
 use serde_json::{Map, Value};
+use tokio::io::AsyncWriteExt;
 use tokio::sync::Semaphore;
 
 pub(crate) const PAGE_SIZE: usize = 1_000;
@@ -207,15 +209,51 @@ impl Registry {
         Ok(Reply::Data(downloads))
     }
 
-    pub(crate) async fn advisories(&mut self) -> Result<Vec<u8>> {
+    pub(crate) async fn advisories(&mut self, path: PathBuf) -> Result<()> {
         let _permit = self.slot().await?;
-        Ok(self
+        let response = self
             .client
             .get("https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip")
-            .await?
-            .ensure_successful()?
-            .bytes()
-            .to_vec())
+            .timeout(2.minutes())
+            .stream()
+            .await?;
+        if response.status().as_u16() != 200 {
+            return Err(Error::msg(format!(
+                "npm OSV download returned {}",
+                response.status()
+            )));
+        }
+        let dir = path
+            .parent()
+            .ok_or_else(|| Error::msg("Missing OSV directory"))?;
+        tokio::fs::create_dir_all(dir).await?;
+        let temp = tempfile::NamedTempFile::new_in(dir)?;
+        let mut file = tokio::fs::File::from_std(temp.reopen()?);
+        let mut chunks = response.chunks();
+        while let Some(chunk) = chunks.next().await {
+            file.write_all(&chunk?).await?;
+        }
+        file.flush().await?;
+        file.sync_all().await?;
+        drop(file);
+        let checked = tokio::task::spawn_blocking(move || -> Result<_> {
+            let mut archive = zip::ZipArchive::new(temp.reopen()?).map_err(std::io::Error::from)?;
+            let mut has_json = false;
+            for index in 0..archive.len() {
+                let mut entry = archive.by_index(index).map_err(std::io::Error::from)?;
+                has_json |= entry.name().ends_with(".json") && entry.size() > 0;
+                // Reading to EOF verifies each entry's CRC without extracting paths.
+                std::io::copy(&mut entry, &mut std::io::sink())?;
+            }
+            if !has_json {
+                return Err(Error::msg("No advisories in npm OSV archive"));
+            }
+            Ok(temp)
+        })
+        .await
+        .map_err(|error| Error::msg(error.to_string()))??;
+        checked.persist(path).map_err(|error| error.error)?;
+        Ok(())
     }
 
     async fn slot(&self) -> Result<tokio::sync::SemaphorePermit<'_>> {

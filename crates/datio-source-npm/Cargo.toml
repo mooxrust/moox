@@ -13,4 +13,6 @@ laravel-rust = { version = "0.5", default-features = false, features = ["databas
 reqwest = { version = "0.13", default-features = false, features = ["gzip"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["sync", "time"] }
+tempfile = "3"
+tokio = { version = "1", features = ["fs", "io-util", "sync", "time"] }
+zip = { version = "6", default-features = false, features = ["deflate"] }
