@@ -1472,7 +1472,7 @@ fn create_later_database() -> Application {
 }
 
 async fn prepare_later_platform() {
-    laravel::db::query!("DROP TABLE IF EXISTS moox_tenancy_impersonation_tokens, moox_tenancy_activity, moox_tenancy_audit, moox_tenancy_domains, moox_tenancy_tenants, moox_tenancy_settings, moox_tenancy_installation, users, migrations CASCADE")
+    laravel::db::query!("DROP TABLE IF EXISTS moox_tenancy_impersonation_tokens, moox_tenancy_activity, moox_tenancy_audit, moox_tenancy_domains, moox_tenancy_tenants, moox_tenancy_settings, users, migrations CASCADE")
         .statement()
         .await
         .ok();
