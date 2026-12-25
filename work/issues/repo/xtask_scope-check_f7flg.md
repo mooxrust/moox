@@ -2,7 +2,7 @@
 id: f7flg
 title: Detect changes outside the declared scope
 type: feature
-status: active
+status: done
 priority: 2
 scope: [repo/xtask]
 affects: [repo/docs]
@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-`just scope` is to compare a branch with `main` and fail on files outside `scope` and `affects`. Today the scope is only a rule.
+The [scope check](../../README.md#checking-changed-paths) validates the branch locally and in pull request CI.
 
 ## Done when
 

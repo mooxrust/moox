@@ -42,6 +42,14 @@ Reading is allowed everywhere. Changes outside both lists follow the [scope rule
 
 Store each issue under the product of its first scope. List additional affected components in `affects`.
 
+### Checking changed paths
+
+Run `just scope` after fetching. It compares the working tree with the merge base of HEAD and `origin/main`, including staged changes, unstaged changes and non-ignored untracked files. Moves check both paths. Set `MOOX_SCOPE_BASE` for another base revision. Pull request CI supplies the base SHA and uses `MOOX_SCOPE_BRANCH` for the source branch on a detached checkout.
+
+The check combines `scope` and `affects` from changed issue files assigned to that branch with status `active` or `done`. Issues already marked `done` at the merge base grant no scope, even if moved or edited. Keep new claims through review. Without a matching claim only shared paths pass. A parent issue grants no extra scope.
+
+The component directory under `crates/`, `packages/` or `blueprints/` identifies its [registered scope](scopes.md). The same registry lists repository paths and allowed wildcards. Unknown and ambiguous paths fail. A passing result describes path coverage across the branch. It cannot verify approval, attribute individual lines to issues or detect changes to an interface used by untouched consumers.
+
 ## What to read
 
 Start with [the index](../STATUS.md). Read the issue you are working on, its parent and relevant blockers. Check other issues whose `scope` or `affects` includes your component or a matching wildcard. Read their details when the work overlaps. Consult the component READMEs for current behavior.

@@ -106,6 +106,10 @@ status:
 work-check:
     cargo run --quiet -p xtask -- work-check
 
+# Validate branch changes against declared issue scopes.
+scope:
+    cargo run --quiet -p xtask -- scope
+
 # Update workspace dependencies.
 update:
     cargo update

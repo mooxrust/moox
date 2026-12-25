@@ -41,6 +41,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Install just and the repository Rust toolchain
         id: tools
@@ -57,6 +58,14 @@ jobs:
       - name: just work-check
         id: work
         run: just work-check
+
+      - name: just scope
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        id: scope
+        env:
+          MOOX_SCOPE_BASE: ${{ github.event.pull_request.base.sha }}
+          MOOX_SCOPE_BRANCH: ${{ github.head_ref }}
+        run: just scope
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
@@ -101,11 +110,12 @@ jobs:
           | Command | Result |
           | --- | --- |
           | `just work-check` | ${{ steps.work.outcome }} |
+          | `just scope` | ${{ steps.scope.outcome }} |
           | `just check` | ${{ steps.check.outcome }} |
           | `just test` | ${{ steps.test.outcome }} |
           | `just lint` | ${{ steps.lint.outcome }} |
 
-          `just scope` is pending implementation (f7flg). The Packagist live test requires an operator contact and sends real requests, so it is excluded from the automated suite.
+          The Packagist live test requires an operator contact and sends real requests, so it is excluded from the automated suite.
           SUMMARY
           if [[ "${{ steps.tools.outcome }}" != success || "${{ steps.setup.outcome }}" != success ]]; then
             echo "Checks skipped because prerequisites did not complete. See checkout, toolchain, Node and app setup above." >> "$GITHUB_STEP_SUMMARY"

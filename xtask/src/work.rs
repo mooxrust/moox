@@ -11,6 +11,8 @@ use std::{
 
 use crate::targets;
 
+pub mod scope;
+
 const INDEX: &str = "STATUS.md";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

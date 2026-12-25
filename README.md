@@ -438,6 +438,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | `just format` | Format Rust and package sources |
 | `just verify` | check, test and lint |
 | `just status` | Write `STATUS.md`, the index of `work/` |
+| `just scope` | [Check branch changes against declared scopes](work/README.md#checking-changed-paths) |
 | `just work-check` | Validate `work/` and check that `STATUS.md` is up to date |
 | `just migrate [app]` | Run migrations in one generated app |
 | `just queue-worker [app]` | Local start of one platform queue worker through `moox-jobs:work`. The operating contract is [`moox-jobs`](crates/moox-jobs/README.md) |
@@ -461,7 +462,7 @@ An exact app name takes precedence over a suite. Otherwise a suite selects names
 
 [CI](.github/workflows/ci.yml) runs on pull requests. The Ubuntu runner installs the pinned Rust toolchain, Node 24, the pnpm version from `package.json`, just and the Laravel CLI. It uses disposable PostgreSQL and Redis services, installs the frozen pnpm lockfile and generates all apps.
 
-The job summary shows `just work-check`, `just check`, `just test` and `just lint` separately. A failed check fails the job. Other checks continue when their prerequisites succeeded. If setup fails, inspect the failed step before retrying. [Review and human approval](work/README.md#pull-request-review) remain separate.
+The job summary shows `just work-check`, `just scope`, `just check`, `just test` and `just lint` separately. A failed check fails the job. Other checks continue when their prerequisites succeeded. If setup fails, inspect the failed step before retrying. [Review and human approval](work/README.md#pull-request-review) remain separate.
 
 ## Build
 

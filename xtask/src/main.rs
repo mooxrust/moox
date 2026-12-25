@@ -59,6 +59,8 @@ enum Command {
     Status,
     /// Validate work/ and check that STATUS.md is up to date.
     WorkCheck,
+    /// Check changed paths against the working branch declarations.
+    Scope,
 }
 
 fn lock_workspace(root: &Path) -> Result<File> {
@@ -102,5 +104,6 @@ fn main() -> Result<()> {
         }
         Command::Status => work::write_index(),
         Command::WorkCheck => work::check(),
+        Command::Scope => work::scope::check(),
     }
 }

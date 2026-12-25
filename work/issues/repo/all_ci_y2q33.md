@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-The [pull request workflow](../../../.github/workflows/ci.yml) runs the four repository checks with generated apps and disposable services. The [scope check](xtask_scope-check_f7flg.md) will join them when its command exists. GitHub-hosted execution still needs verification on the first pull request.
+The [pull request workflow](../../../.github/workflows/ci.yml) runs the five repository checks with generated apps and disposable services. GitHub-hosted execution still needs verification on the first pull request.
 
 ## Done when
 
