@@ -41,7 +41,7 @@ None.
 | [Complete dialogs, messages and toasts in the Jobs UI](work/issues/moox/jobs_dialogs_dwxf1.md) | feature | `moox/moox-jobs` | no |
 | [Notify operators about failures and stale workers](work/issues/moox/jobs_notifications_c60ww.md) | feature | `moox/moox-jobs` | no |
 | [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
-| [Optimize pull request checks by changed paths](work/issues/repo/all_optimize-pull-request-checks-by-changed-paths_l0hgk.md) | task | `repo/*` | no |
+| [Optimize pull request checks by changed paths](work/issues/repo/all_optimize-pull-request-checks-by-changed-paths_l0hgk.md) | task | `repo/*` | yes |
 | [Define test coverage targets and quality gates](work/issues/repo/all_quality-gates_d3d4f.md) | task | `repo/*` | no |
 | [Ensure reproducible builds and pin dependency versions](work/issues/repo/all_reproducible-builds_xxs7l.md) | task | `repo/*` | no |
 | [Introduce supply chain security, dependency auditing and license checks](work/issues/repo/all_supply-chain_ta1lg.md) | task | `repo/*` | no |

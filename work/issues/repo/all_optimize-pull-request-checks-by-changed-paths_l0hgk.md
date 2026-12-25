@@ -2,14 +2,14 @@
 id: l0hgk
 title: Optimize pull request checks by changed paths
 type: task
-status: open
+status: active
 priority: 4
 scope:
 - repo/*
 affects: []
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_codex_repo_optimize-ci
 github: null
 ---
 
