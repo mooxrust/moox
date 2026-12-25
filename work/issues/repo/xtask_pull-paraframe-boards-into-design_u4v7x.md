@@ -2,7 +2,7 @@
 id: u4v7x
 title: Pull Paraframe boards into design
 type: feature
-status: open
+status: active
 priority: 4
 scope:
 - repo/xtask
@@ -10,7 +10,7 @@ affects:
 - repo/docs
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_claude_repo_design-pull
 github: null
 ---
 
