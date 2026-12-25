@@ -92,31 +92,37 @@ pub async fn create_tenant_user(
         return Err(laravel::Error::msg("email already exists in this tenant"));
     }
     let hash = laravel::hash::make(password).await?;
-    db::table("users")
-        .insert(
-            Values::new()
-                .set("name", name)
-                .set("email", email)
-                .set("password", hash.as_str())
-                .set("tenant_id", tenant_id)
-                .set("super_admin", false)
-                .set("disabled", false),
-        )
-        .await?;
-    lookup_email(email)
-        .await?
-        .ok_or_else(|| laravel::Error::msg("tenant user was not stored"))
+    context::bind_current(async {
+        db::table("users")
+            .insert(
+                Values::new()
+                    .set("name", name)
+                    .set("email", email)
+                    .set("password", hash.as_str())
+                    .set("tenant_id", tenant_id)
+                    .set("super_admin", false)
+                    .set("disabled", false),
+            )
+            .await?;
+        lookup_email(email)
+            .await?
+            .ok_or_else(|| laravel::Error::msg("tenant user was not stored"))
+    })
+    .await
 }
 
 pub async fn email_taken(tenant_id: &str, email: &str) -> laravel::Result<bool> {
     let tenant_id = tenant_id.to_owned();
     let email = email.to_owned();
-    let row = db::query!(
-        "SELECT id FROM users WHERE email = {email} AND tenant_id = {tenant_id} AND super_admin = false"
-    )
-    .select_one()
-    .await?;
-    Ok(row.is_some())
+    context::bind_current(async {
+        let row = db::query!(
+            "SELECT id FROM users WHERE email = {email} AND tenant_id = {tenant_id} AND super_admin = false"
+        )
+        .select_one()
+        .await?;
+        Ok(row.is_some())
+    })
+    .await
 }
 
 pub async fn find_tenant_user(id: i64) -> laravel::Result<Option<User>> {
@@ -137,10 +143,13 @@ async fn lookup_id(id: i64) -> laravel::Result<Option<User>> {
         }
         State::Tenant => {
             let tenant_id = context::require()?.as_str().to_owned();
-            db::query!(
-                "SELECT id, name, email, password, remember_token, tenant_id, super_admin, disabled FROM users WHERE id = {id} AND tenant_id = {tenant_id} AND super_admin = false"
-            )
-            .select_one_as::<User>()
+            context::bind_current(async {
+                db::query!(
+                    "SELECT id, name, email, password, remember_token, tenant_id, super_admin, disabled FROM users WHERE id = {id} AND tenant_id = {tenant_id} AND super_admin = false"
+                )
+                .select_one_as::<User>()
+                .await
+            })
             .await
         }
         State::Outside => Ok(None),
@@ -154,10 +163,13 @@ async fn lookup_email(email: &str) -> laravel::Result<Option<User>> {
             let tenant = context::require()?;
             let email = email.to_owned();
             let tenant_id = tenant.as_str().to_owned();
-            db::query!(
-                "SELECT id, name, email, password, remember_token, tenant_id, super_admin, disabled FROM users WHERE email = {email} AND tenant_id = {tenant_id} AND super_admin = false"
-            )
-            .select_one_as::<User>()
+            context::bind_current(async {
+                db::query!(
+                    "SELECT id, name, email, password, remember_token, tenant_id, super_admin, disabled FROM users WHERE email = {email} AND tenant_id = {tenant_id} AND super_admin = false"
+                )
+                .select_one_as::<User>()
+                .await
+            })
             .await
         }
         State::Outside => Ok(None),
@@ -189,7 +201,7 @@ async fn with_user_store<T>(
     {
         with_central(work).await
     } else {
-        work.await
+        context::bind_current(work).await
     }
 }
 
@@ -204,9 +216,12 @@ async fn with_central<T>(
 }
 
 pub async fn disable_user(id: i64) -> laravel::Result<()> {
-    db::table("users")
-        .filter(col("id").eq(id))
-        .update(Values::new().set("disabled", true))
-        .await?;
-    Ok(())
+    context::bind_current(async {
+        db::table("users")
+            .filter(col("id").eq(id))
+            .update(Values::new().set("disabled", true))
+            .await?;
+        Ok(())
+    })
+    .await
 }

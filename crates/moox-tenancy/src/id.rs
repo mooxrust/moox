@@ -6,8 +6,8 @@ pub struct TenantId(String);
 impl TenantId {
     pub fn parse(value: impl AsRef<str>) -> laravel::Result<Self> {
         let value = value.as_ref();
-        if value.is_empty() || value.len() > 63 {
-            return Err(laravel::Error::msg("tenant id must be 1 to 63 characters"));
+        if value.is_empty() || value.len() > 51 {
+            return Err(laravel::Error::msg("tenant id must be 1 to 51 characters"));
         }
         if !value
             .bytes()

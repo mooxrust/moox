@@ -6,7 +6,7 @@ Datio platforms do not load this crate.
 
 ## Identification
 
-The server resolves the tenant from the request host. A domain or subdomain maps to an immutable tenant id of 1–63 characters. Unknown hosts fail closed. `/up` stays reachable.
+The server resolves the tenant from the request host. A domain or subdomain maps to an immutable tenant id of 1–51 characters, so `moox_tenant_` plus the id stays within the PostgreSQL identifier limit. Unknown hosts fail closed. `/up` stays reachable.
 
 The Super-Admin host comes from `MOOX_TENANCY_CENTRAL_HOST`. A Super-Admin session is valid only on that host. Cookies stay host-only while `SESSION_DOMAIN` is unset.
 
@@ -17,9 +17,9 @@ The Super-Admin host comes from `MOOX_TENANCY_CENTRAL_HOST`. A Super-Admin sessi
 | Mode | Behaviour |
 | --- | --- |
 | `shared` | One database, `tenant_id`, PostgreSQL RLS with `FORCE`. The app role must not be a superuser and must not have `BYPASSRLS`. |
-| `database` | Central database plus one database per tenant. Tenant work uses the tenant connection. Super-Admin lookup uses the central store. |
+| `database` | Central database plus one database per tenant. Tenant work uses a task-local tenant connection. Super-Admin lookup uses the central store. |
 
-Moox crates declare tenant tables with `register_table`. Deleting a tenant removes its rows and queued `jobs` / `failed_jobs` payloads before the id can be reused. Database-per-tenant mode keeps the queue on the central connection: set `DB_QUEUE_CONNECTION` and `DB_QUEUE_FAILED_CONNECTION` to `moox_tenancy_central`.
+Moox crates declare tenant tables with `register_table`. Shared mode applies RLS inside the tenant transaction. A registered table without `tenant_id` fails closed. Deleting a tenant takes it down, removes its rows, impersonation tokens and queued `jobs` / `failed_jobs` payloads, then frees the id. Database-per-tenant mode keeps the queue on the central connection: set `DB_QUEUE_CONNECTION` and `DB_QUEUE_FAILED_CONNECTION` to `moox_tenancy_central`.
 
 ## Super-Admin and impersonation
 

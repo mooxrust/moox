@@ -223,14 +223,14 @@ async fn the_same_email_can_exist_in_two_tenants(app: Application) {
     })
     .await;
 
-    app.post("https://acme.tenancy.test/api/tenancy/users")
+    app.post("https://acme.tenancy.test/tenancy/users")
         .json(json!({
             "name": "Ada",
             "email": "ada@example.test",
             "password": "secret-password"
         }))
         .await
-        .assert_status(500);
+        .assert_status(401);
 }
 
 #[laravel::test(app = create_shared)]
@@ -289,7 +289,9 @@ async fn tenants_cannot_read_each_others_users(app: Application) {
         moox_tenancy::users_create_for_test("globex", "ada@example.test")
             .await
             .expect("globex user");
-        let seen = Users.find(&acme.id).await.expect("lookup");
+        let seen = moox_tenancy::bind_current(async { Users.find(&acme.id).await })
+            .await
+            .expect("lookup");
         assert!(seen.is_none());
         moox_tenancy::leave().await.expect("leave");
     })
@@ -311,10 +313,13 @@ async fn jobs_keep_the_dispatching_tenant(app: Application) {
         enter(TenantId::parse("globex").expect("id"))
             .await
             .expect("enter globex");
-        let rows = laravel::db::query!(
-            "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
-        )
-        .select()
+        let rows = moox_tenancy::bind_current(async {
+            laravel::db::query!(
+                "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
+            )
+            .select()
+            .await
+        })
         .await
         .expect("activity");
         assert!(rows.is_empty());
@@ -322,10 +327,13 @@ async fn jobs_keep_the_dispatching_tenant(app: Application) {
         enter(TenantId::parse("acme").expect("id"))
             .await
             .expect("enter acme");
-        let rows = laravel::db::query!(
-            "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
-        )
-        .select()
+        let rows = moox_tenancy::bind_current(async {
+            laravel::db::query!(
+                "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
+            )
+            .select()
+            .await
+        })
         .await
         .expect("activity");
         assert_eq!(rows.len(), 1);
@@ -351,10 +359,13 @@ async fn a_worker_job_enters_the_payload_tenant(app: Application) {
         enter(TenantId::parse("globex").expect("id"))
             .await
             .expect("enter globex");
-        let rows = laravel::db::query!(
-            "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
-        )
-        .select()
+        let rows = moox_tenancy::bind_current(async {
+            laravel::db::query!(
+                "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
+            )
+            .select()
+            .await
+        })
         .await
         .expect("activity");
         assert!(rows.is_empty());
@@ -362,10 +373,13 @@ async fn a_worker_job_enters_the_payload_tenant(app: Application) {
         enter(TenantId::parse("acme").expect("id"))
             .await
             .expect("enter acme");
-        let rows = laravel::db::query!(
-            "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
-        )
-        .select()
+        let rows = moox_tenancy::bind_current(async {
+            laravel::db::query!(
+                "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
+            )
+            .select()
+            .await
+        })
         .await
         .expect("activity");
         assert_eq!(rows.len(), 1);
@@ -447,10 +461,13 @@ async fn impersonation_writes_audit_before_login(app: Application) {
         enter(TenantId::parse("acme").expect("id"))
             .await
             .expect("enter");
-        let activity = laravel::db::query!(
-            "SELECT COUNT(*) AS total FROM moox_tenancy_activity WHERE action = 'impersonation.start'"
-        )
-        .select_one()
+        let activity = moox_tenancy::bind_current(async {
+            laravel::db::query!(
+                "SELECT COUNT(*) AS total FROM moox_tenancy_activity WHERE action = 'impersonation.start'"
+            )
+            .select_one()
+            .await
+        })
         .await
         .expect("activity")
         .expect("row");
@@ -658,10 +675,13 @@ async fn deleting_a_tenant_removes_rows_and_queued_jobs(app: Application) {
         enter(TenantId::parse("globex").expect("id"))
             .await
             .expect("enter globex");
-        let users = laravel::db::query!("SELECT email FROM users WHERE email = 'ada@example.test'")
-            .select()
-            .await
-            .expect("users");
+        let users = moox_tenancy::bind_current(async {
+            laravel::db::query!("SELECT email FROM users WHERE email = 'ada@example.test'")
+                .select()
+                .await
+        })
+        .await
+        .expect("users");
         assert_eq!(users.len(), 1);
         moox_tenancy::leave().await.expect("leave");
         let jobs = laravel::db::query!("SELECT payload FROM jobs")
@@ -745,7 +765,10 @@ async fn database_mode_keeps_two_tenants_apart(app: Application) {
         moox_tenancy::users_create_for_test("globex", "bea@globex.test")
             .await
             .expect("globex user");
-        let seen = Users.find_for_login("ada@acme.test").await.expect("lookup");
+        let seen =
+            moox_tenancy::bind_current(async { Users.find_for_login("ada@acme.test").await })
+                .await
+                .expect("lookup");
         assert!(seen.is_none());
         moox_tenancy::leave().await.expect("leave");
     })
@@ -754,4 +777,122 @@ async fn database_mode_keeps_two_tenants_apart(app: Application) {
         .await
         .assert_ok()
         .assert_json_path("tenant", "globex");
+}
+
+fn create_shared_live() -> Application {
+    configure("shared", false).create()
+}
+
+async fn prepare_shared_live() {
+    laravel::db::migrate().await.expect("migrate");
+    laravel::db::query!("TRUNCATE moox_tenancy_impersonation_tokens, moox_tenancy_activity, moox_tenancy_audit, moox_tenancy_domains, moox_tenancy_tenants, users RESTART IDENTITY CASCADE")
+        .statement()
+        .await
+        .ok();
+}
+
+#[laravel::test(app = create_shared_live)]
+async fn shared_mode_isolates_without_a_test_transaction(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_shared_live().await;
+        seed_tenants().await;
+        enter(TenantId::parse("acme").expect("id"))
+            .await
+            .expect("enter acme");
+        moox_tenancy::users_create_for_test("acme", "ada@example.test")
+            .await
+            .expect("acme user");
+        moox_tenancy::leave().await.expect("leave");
+        enter(TenantId::parse("globex").expect("id"))
+            .await
+            .expect("enter globex");
+        let seen =
+            moox_tenancy::bind_current(async { Users.find_for_login("ada@example.test").await })
+                .await
+                .expect("lookup");
+        assert!(seen.is_none());
+        moox_tenancy::leave().await.expect("leave");
+        delete_tenant(&TenantId::parse("acme").expect("id"))
+            .await
+            .expect("delete");
+        create_tenant(
+            TenantId::parse("acme").expect("id"),
+            "Acme",
+            "acme.tenancy.test",
+        )
+        .await
+        .expect("reuse");
+        enter(TenantId::parse("acme").expect("id"))
+            .await
+            .expect("enter reused");
+        let leftover =
+            moox_tenancy::bind_current(async { Users.find_for_login("ada@example.test").await })
+                .await
+                .expect("lookup");
+        assert!(leftover.is_none());
+        moox_tenancy::leave().await.expect("leave");
+    })
+    .await;
+}
+
+#[laravel::test(app = create_shared_live)]
+async fn install_protects_an_existing_shared_database(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_shared_live().await;
+    })
+    .await;
+    app.command("moox:install --only=tenancy")
+        .await
+        .assert_successful();
+    app.scope(async || {
+        seed_tenants().await;
+        enter(TenantId::parse("acme").expect("id"))
+            .await
+            .expect("enter");
+        moox_tenancy::users_create_for_test("acme", "later@example.test")
+            .await
+            .expect("user");
+        moox_tenancy::leave().await.expect("leave");
+    })
+    .await;
+}
+
+#[laravel::test(app = create_shared)]
+async fn tenant_administration_requires_login(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || seed_tenants().await).await;
+    app.get("https://central.tenancy.test/tenancy/tenants")
+        .await
+        .assert_status(401);
+}
+
+#[laravel::test(app = create_database)]
+async fn database_mode_keeps_parallel_requests_apart(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_database_mode().await;
+        seed_tenants().await;
+        enter(TenantId::parse("acme").expect("id"))
+            .await
+            .expect("enter acme");
+        moox_tenancy::users_create_for_test("acme", "ada@acme.test")
+            .await
+            .expect("acme user");
+        moox_tenancy::leave().await.expect("leave");
+        enter(TenantId::parse("globex").expect("id"))
+            .await
+            .expect("enter globex");
+        moox_tenancy::users_create_for_test("globex", "bea@globex.test")
+            .await
+            .expect("globex user");
+        moox_tenancy::leave().await.expect("leave");
+    })
+    .await;
+    let acme = app.get("https://acme.tenancy.test/api/tenancy");
+    let globex = app.get("https://globex.tenancy.test/api/tenancy");
+    let (acme, globex) = tokio::join!(acme, globex);
+    acme.assert_ok().assert_json_path("tenant", "acme");
+    globex.assert_ok().assert_json_path("tenant", "globex");
 }

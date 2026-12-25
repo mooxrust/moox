@@ -46,34 +46,38 @@ pub async fn start(auth: Auth<User>, request: Request) -> laravel::Result<Redire
     let input: StartInput = request.parse()?;
     let tenant = store::find_active(&crate::id::TenantId::parse(&input.tenant)?).await?;
     let host = store::host_for(&tenant.id).await?;
-    context::enter(tenant.id.clone()).await?;
-    let target = users::find_tenant_user(input.user)
-        .await?
-        .ok_or_else(|| laravel::Error::msg("tenant user does not exist"))?;
-    audit::record_central(
+    let tenant_id = tenant.id.clone();
+    let target = context::within_tenant(tenant_id.clone(), async {
+        users::find_tenant_user(input.user)
+            .await?
+            .ok_or_else(|| laravel::Error::msg("tenant user does not exist"))
+    })
+    .await?;
+    let audit_id = audit::record_central(
         "impersonation.start",
         actor.id,
         Some(tenant.id.as_str()),
         &target.email,
     )
     .await?;
-    audit::record_activity(
-        tenant.id.as_str(),
-        "impersonation.start",
-        actor.id,
-        &target.email,
-    )
+    let activity_id = context::within_tenant(tenant_id.clone(), async {
+        audit::record_activity(
+            tenant_id.as_str(),
+            "impersonation.start",
+            actor.id,
+            &target.email,
+        )
+        .await
+    })
     .await?;
-    if audit::central_count("impersonation.start").await? == 0
-        || audit::activity_count("impersonation.start").await? == 0
+    if !audit::central_has(audit_id).await? || !activity_has(tenant_id.clone(), activity_id).await?
     {
-        context::leave().await?;
         return Err(laravel::abort(500));
     }
     let token = laravel::str::random(40);
     let expires =
         laravel::now().timestamp().as_second() + i64::from(settings().impersonation_minutes) * 60;
-    let tenant_id = tenant.id.as_str().to_owned();
+    let tenant_key = tenant.id.as_str().to_owned();
     let user_id = target.id;
     let actor_id = actor.id;
     database::on_central(async {
@@ -81,7 +85,7 @@ pub async fn start(auth: Auth<User>, request: Request) -> laravel::Result<Redire
             .insert(
                 laravel::db::Values::new()
                     .set("token", token.as_str())
-                    .set("tenant_id", tenant_id.as_str())
+                    .set("tenant_id", tenant_key.as_str())
                     .set("user_id", user_id)
                     .set("actor_id", actor_id)
                     .set("expires_at", expires)
@@ -91,11 +95,14 @@ pub async fn start(auth: Auth<User>, request: Request) -> laravel::Result<Redire
         Ok(())
     })
     .await?;
-    context::leave().await?;
     let scheme = if request.is_secure() { "https" } else { "http" };
     Ok(Redirect::to(format!(
         "{scheme}://{host}/tenancy/impersonate/consume?token={token}"
     )))
+}
+
+async fn activity_has(tenant: crate::id::TenantId, id: i64) -> laravel::Result<bool> {
+    context::within_tenant(tenant, async { audit::activity_has(id).await }).await
 }
 
 pub async fn consume(
@@ -109,35 +116,26 @@ pub async fn consume(
     let tenant = context::require()?;
     let token = query.token;
     let tenant_id = tenant.as_str().to_owned();
+    let now = laravel::now().timestamp().as_second();
     let row = database::on_central(async {
         laravel::db::query!(
-            "SELECT tenant_id, user_id, actor_id, expires_at, consumed FROM moox_tenancy_impersonation_tokens WHERE token = {token}"
+            "UPDATE moox_tenancy_impersonation_tokens SET consumed = true WHERE token = {token} AND consumed = false AND expires_at >= {now} RETURNING tenant_id, user_id, actor_id, expires_at"
         )
         .select_one()
         .await
     })
     .await?
-    .ok_or_else(|| laravel::Error::msg("impersonation token is invalid"))?;
+    .ok_or_else(|| laravel::abort(403))?;
     let token_tenant: String = row.try_get("tenant_id")?;
     let user_id: i64 = row.try_get("user_id")?;
     let actor_id: i64 = row.try_get("actor_id")?;
     let expires_at: i64 = row.try_get("expires_at")?;
-    let consumed: bool = row.try_get("consumed")?;
-    if consumed || token_tenant != tenant_id || laravel::now().timestamp().as_second() > expires_at
-    {
+    if token_tenant != tenant_id {
         return Err(laravel::abort(403));
     }
     let target = users::find_tenant_user(user_id)
         .await?
         .ok_or_else(|| laravel::Error::msg("tenant user does not exist"))?;
-    database::on_central(async {
-        laravel::db::table("moox_tenancy_impersonation_tokens")
-            .filter(laravel::db::col("token").eq(token.as_str()))
-            .update(laravel::db::Values::new().set("consumed", true))
-            .await?;
-        Ok(())
-    })
-    .await?;
     audit::record_central(
         "impersonation.consume",
         actor_id,
@@ -187,16 +185,21 @@ pub async fn stop(auth: Auth<User>, session: Session) -> laravel::Result<Redirec
     Ok(Redirect::to(format!("https://{host}/tenancy/me")))
 }
 
+pub fn expired(session: &Session) -> bool {
+    let expires = session.get::<i64>(EXPIRES).unwrap_or(0);
+    laravel::now().timestamp().as_second() > expires
+}
+
 pub async fn enforce(session: &Session, auth: &Auth<User>) -> laravel::Result<()> {
     if !active(session) {
         return Ok(());
     }
-    let expires = session.get::<i64>(EXPIRES).unwrap_or(0);
-    if laravel::now().timestamp().as_second() > expires {
+    if expired(session) {
         auth.logout().await?;
         session.forget(FLAG);
         session.forget(ACTOR);
         session.forget(EXPIRES);
+        return Err(laravel::abort(401));
     }
     Ok(())
 }

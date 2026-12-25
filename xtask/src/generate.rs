@@ -241,7 +241,7 @@ fn ensure_database(blueprint: &Blueprint) -> Result<()> {
         "Invalid database name for {}",
         blueprint.name
     );
-    ensure_database_role(&url, name)?;
+    ensure_database_role(&url)?;
     let exists = Command::new("psql")
         .args([
             "-U",
@@ -276,7 +276,7 @@ fn ensure_database(blueprint: &Blueprint) -> Result<()> {
     Ok(())
 }
 
-fn ensure_database_role(url: &str, database: &str) -> Result<()> {
+fn ensure_database_role(url: &str) -> Result<()> {
     let Some((user, password)) = database_login(url) else {
         return Ok(());
     };
@@ -322,7 +322,7 @@ fn ensure_database_role(url: &str, database: &str) -> Result<()> {
             .context("Failed to start psql")?;
         ensure!(created.success(), "CREATE ROLE {user} failed");
     }
-    grant_database_role(url, database)
+    Ok(())
 }
 
 fn grant_database_role(url: &str, database: &str) -> Result<()> {

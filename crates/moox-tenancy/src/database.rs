@@ -3,7 +3,6 @@ use std::future::Future;
 use laravel::config::database::ConnectionConfig;
 use laravel::db::{self, AssertSqlSafe};
 
-use crate::config::{Mode, settings};
 use crate::id::TenantId;
 
 const CENTRAL: &str = "moox_tenancy_central";
@@ -21,21 +20,18 @@ pub async fn prepare_central() -> laravel::Result<()> {
 }
 
 pub async fn on_central<T>(work: impl Future<Output = laravel::Result<T>>) -> laravel::Result<T> {
-    if settings().mode()? == Mode::Database {
+    if crate::config::settings().mode()? == crate::config::Mode::Database {
         db::using_connection(CENTRAL, work).await
     } else {
         work.await
     }
 }
 
-pub async fn enter_tenant(id: &TenantId) -> laravel::Result<()> {
-    register_tenant_connection(id).await?;
-    db::manager().set_default_connection(connection_name(id));
-    Ok(())
-}
-
-pub async fn leave_tenant() -> laravel::Result<()> {
-    db::manager().set_default_connection(CENTRAL);
+pub async fn register_tenant_connection(id: &TenantId) -> laravel::Result<()> {
+    let manager = db::manager();
+    let mut config = manager.configuration(CENTRAL)?;
+    config.source = rewrite_database(&config, &id.database_name())?;
+    manager.add_connection(connection_name(id), config);
     Ok(())
 }
 
@@ -46,7 +42,6 @@ pub async fn provision(id: &TenantId) -> laravel::Result<()> {
 }
 
 pub async fn drop_tenant(id: &TenantId) -> laravel::Result<()> {
-    leave_tenant().await.ok();
     let name = id.database_name();
     db::connection(CENTRAL)?
         .query(AssertSqlSafe(format!(
@@ -63,14 +58,6 @@ pub async fn drop_tenant(id: &TenantId) -> laravel::Result<()> {
 
 async fn migrate_tenant() -> laravel::Result<()> {
     db::migrate().await?;
-    Ok(())
-}
-
-async fn register_tenant_connection(id: &TenantId) -> laravel::Result<()> {
-    let manager = db::manager();
-    let mut config = manager.configuration(CENTRAL)?;
-    config.source = rewrite_database(&config, &id.database_name())?;
-    manager.add_connection(connection_name(id), config);
     Ok(())
 }
 
@@ -92,7 +79,7 @@ async fn create_database(id: &TenantId) -> laravel::Result<()> {
     Ok(())
 }
 
-fn connection_name(id: &TenantId) -> String {
+pub fn connection_name(id: &TenantId) -> String {
     format!("tenant_{}", id.as_str().replace('-', "_"))
 }
 

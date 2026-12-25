@@ -1,4 +1,4 @@
-use laravel::container::Registrar;
+use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
 
 use crate::{posts, status, tags};
@@ -26,5 +26,12 @@ impl ServiceProvider for MooxTestServiceProvider {
             route.get("/tags", tags::index);
             route.get("/tags/{tag}", tags::show);
         });
+    }
+
+    async fn boot(&self, _app: &Container) -> laravel::Result<()> {
+        moox_tenancy::register_table("posts");
+        moox_tenancy::register_table("tags");
+        moox_tenancy::register_table("post_tag");
+        Ok(())
     }
 }

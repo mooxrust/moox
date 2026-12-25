@@ -85,51 +85,58 @@ async fn enter_with(id: TenantId, allow_down: bool) -> laravel::Result<()> {
     leave().await?;
     laravel::context::add(STATE, "tenant".to_owned());
     laravel::context::add(TENANT, id.as_str().to_owned());
-    apply_for(&id).await
+    if settings().mode()? == Mode::Database {
+        database::register_tenant_connection(&id).await?;
+    }
+    Ok(())
 }
 
 pub async fn enter_from_context() -> laravel::Result<()> {
     match state() {
         State::Tenant => {
             let id = require()?;
-            apply_for(&id).await
+            if settings().mode()? == Mode::Database {
+                database::register_tenant_connection(&id).await?;
+            }
+            Ok(())
         }
         State::Central | State::Outside => Ok(()),
     }
 }
 
 pub async fn leave() -> laravel::Result<()> {
-    if state() == State::Tenant {
-        match settings().mode()? {
-            Mode::Shared => rls::reset().await?,
-            Mode::Database => database::leave_tenant().await?,
-        }
-    }
     laravel::context::forget(TENANT);
     laravel::context::forget(STATE);
     Ok(())
 }
 
-pub async fn run_tenant<T>(work: impl Future<Output = laravel::Result<T>>) -> laravel::Result<T> {
-    enter_from_context().await?;
-    if settings().mode()? == Mode::Shared && state() == State::Tenant {
-        let result = laravel::db::transaction(async |_tx| work.await).await;
-        let left = leave().await;
-        let value = result?;
-        left?;
-        Ok(value)
-    } else {
-        let result = work.await;
-        let left = leave().await;
-        let value = result?;
-        left?;
-        Ok(value)
+pub async fn bind_current<T>(work: impl Future<Output = laravel::Result<T>>) -> laravel::Result<T> {
+    match (settings().mode()?, state()) {
+        (Mode::Shared, State::Tenant) => {
+            laravel::db::transaction(async |_tx| {
+                let id = require()?;
+                rls::apply(&id).await?;
+                work.await
+            })
+            .await
+        }
+        (Mode::Database, State::Tenant) => {
+            let id = require()?;
+            database::register_tenant_connection(&id).await?;
+            laravel::db::using_connection(database::connection_name(&id), work).await
+        }
+        _ => work.await,
     }
 }
 
-async fn apply_for(id: &TenantId) -> laravel::Result<()> {
-    match settings().mode()? {
-        Mode::Shared => rls::apply(id).await,
-        Mode::Database => database::enter_tenant(id).await,
-    }
+pub async fn within_tenant<T>(
+    id: TenantId,
+    work: impl Future<Output = laravel::Result<T>>,
+) -> laravel::Result<T> {
+    enter(id).await?;
+    let result = bind_current(work).await;
+    let left = leave().await;
+    let value = result?;
+    left?;
+    Ok(value)
 }

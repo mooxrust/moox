@@ -98,3 +98,43 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | --- | --- | --- | --- |
 | `laraverse/laraverse` | Laraverse | Laravel package search | exists |
 | `alf/alf-mx` | Alf | Personal platform | exists |
+
+## Tenancy
+
+`shared` is one database with `tenant_id` and PostgreSQL RLS. `database` is one database per tenant. `later` starts without tenancy and tests later installation in both modes. `none` needs no tenancy and no tenancy test.
+
+| Scope | Tenancy |
+| --- | --- |
+| `moox/moox-central` | `database` |
+| `moox/moox-cloud` | `database` |
+| `moox/moox-build` | `shared` |
+| `moox/moox-test` | `shared` |
+| `moox/moox` | `later`, test `shared` and `database` |
+| `moox/moox-devops` | `later`, test `shared` and `database` |
+| `moox/moox-website` | `none` |
+| `moox/moox-demo` | `none` |
+| `moox/moox-hub` | `none` |
+| `moox/moox-registry` | `none` |
+| `moox/moox-builder` | `none` |
+| `moox/moox-designer` | `none` |
+| `datio/datio-worker` | `none` |
+| `datio/datio-source-crates-io` | `none` |
+| `datio/datio-source-go` | `none` |
+| `datio/datio-source-npm` | `none` |
+| `datio/datio-source-packagist` | `none` |
+| `datio/datio-sync` | `none` |
+| `datio/datio-webshell` | `none` |
+| `datio/datio-central` | `none` |
+| `datio/datio-core` | `none` |
+| `datio/datio-api` | `none` |
+| `datio/datio-web` | `none` |
+| `datio/datio-one` | `none` |
+| `datio/datio-hub` | `none` |
+| `laraverse/laraverse` | `none` |
+| `alf/alf-mx` | `none` |
+| `moox/moox-tenancy` | provides tenancy |
+| `moox/moox-core` | tenancy-capable |
+| `moox/moox-jobs` | tenancy-capable |
+| `moox/moox-schedule` | tenancy-capable |
+| `moox/moox-test` | tenancy-capable |
+| `moox/moox-webshell` | `none` |

@@ -154,7 +154,7 @@ Candidate test suites were not executed locally. The comparison uses crates.io, 
 | Moox PHP installs packages through `moox:install` in `moox/core` | Verified | local Moox PHP `packages/core` |
 | Moox Rust has no installer and no `moox-core` crate | Superseded | `moox-core` and `moox-tenancy` now exist on this branch |
 | Candidate isolation claims | Reviewed, not executed | candidate source and docs |
-| Shared-database RLS and database-per-tenant both work in Moox | Verified in crate tests | `cargo test -p moox-tenancy` on this branch |
+| Shared-database RLS and database-per-tenant both work in Moox | Verified in crate tests | `cargo test -p moox-tenancy` on this branch, including shared mode without a test transaction and parallel database-mode requests |
 | Database-per-tenant needs a separate remote test instance | False | Local tests create and drop `moox_tenant_*` databases with the `CREATEDB` role |
 
 Repository state used for this draft: `main` `8a52d45`. Implementation is on `alf_grok_moox_tenancy-plan` from claim `71f2656`.
@@ -165,8 +165,10 @@ Shipped on this branch:
 
 - `moox-core` installer with `moox:install --only/--skip`
 - `moox-tenancy` host resolution, shared RLS, database-per-tenant, Super-Admin install, impersonation consume/banner/return, payload-bound job middleware, `for_each_tenant`, `cache_key` and tenant delete cleanup of queue payloads
-- `moox-test` posts and tags keep a slug unique per tenant
+- Tenant work uses a task-local database connection and a shared-mode transaction. Administration routes require login. The installer fails closed when RLS cannot be applied.
+- `moox-test` posts and tags keep a slug unique per tenant and write `tenant_id` from the current tenant
 - `moox-test` blueprint loads Core and Tenancy and connects as `moox_tenancy`
+- Platform and crate tenancy marks live in [`work/scopes.md`](../../scopes.md)
 
 Still open against done-when, tracked in [jn8nj](tenancy_follow-up_jn8nj.md):
 

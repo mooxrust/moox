@@ -46,7 +46,9 @@ pub async fn protect(table: &str) -> laravel::Result<()> {
         return Ok(());
     }
     if !has_tenant_column(table).await? {
-        return Ok(());
+        return Err(laravel::Error::msg(format!(
+            "registered tenant table {table} has no tenant_id column"
+        )));
     }
     let ident = quote_ident(table)?;
     db::default_connection()?

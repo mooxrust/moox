@@ -1,6 +1,6 @@
 # Moox Core
 
-Core crate for the Moox installer. Register `moox_core::CoreProvider` in the application `app.rs`. Crates extend the installer with their own steps.
+Core crate for the Moox installer. Register `moox_core::CoreProvider` in the application `app.rs`. Crates extend the installer with their own steps. The crate is tenancy-capable and still runs without [`moox-tenancy`](../moox-tenancy/README.md).
 
 ## Installer
 

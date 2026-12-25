@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-[hg426](tenancy_architecture_hg426.md) ships the Moox tenancy crate, installer, host isolation, both operating modes, payload-bound jobs, impersonation and tenant delete cleanup. The remaining done-when items wait on crates that do not exist yet, on a later Moox audit crate, or on decisions that still need a maintainer.
+[hg426](tenancy_architecture_hg426.md) ships the Moox tenancy crate, installer, host isolation, both operating modes, payload-bound jobs, impersonation and tenant delete cleanup. The remaining done-when items wait on crates that do not exist yet, on a later Moox audit crate, or on decisions that still need a maintainer. Cache enforcement, tenant file isolation, tenant migrations for existing databases, a stored operating mode and later installation of tenancy on `moox` and `moox-devops` also remain.
 
 This issue holds that leftover work. It does not reopen the Eigenbau decision.
 
@@ -30,6 +30,11 @@ This issue holds that leftover work. It does not reopen the Eigenbau decision.
 - Tenant files are removed when a tenant is deleted, once tenant storage exists.
 - Super-Admin uses its own table and model when Laravel Rust can run a second session guard.
 - A maintainer has decided remember-me, the default impersonation duration, and whether `moox-devops` later loads tenancy.
+- Cache access on a tenancy installation is tenant-bound.
+- Tenant files are isolated and removed with the tenant.
+- Existing tenant databases receive later migrations.
+- An installation stores its operating mode.
+- Later installation of tenancy on `moox` and `moox-devops` is tested in both modes.
 
 ## Open
 

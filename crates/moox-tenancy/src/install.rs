@@ -21,7 +21,9 @@ impl InstallStep for TenancyInstall {
     fn install(&self) -> Pin<Box<dyn Future<Output = laravel::Result<()>> + Send + '_>> {
         Box::pin(async move {
             laravel::db::migrate().await?;
-            crate::rls::protect_registered().await.ok();
+            if crate::config::settings().mode()? == crate::config::Mode::Shared {
+                crate::rls::protect_registered().await?;
+            }
             let settings = settings();
             if settings.super_admin_email.trim().is_empty()
                 || settings.super_admin_password.is_empty()

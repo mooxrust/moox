@@ -12,15 +12,7 @@ where
             continue;
         }
         context::enter(tenant.id).await?;
-        let result = if crate::config::settings().mode()? == crate::config::Mode::Shared {
-            laravel::db::transaction(async |_tx| {
-                context::enter_from_context().await?;
-                work().await
-            })
-            .await
-        } else {
-            work().await
-        };
+        let result = context::bind_current(work()).await;
         context::leave().await?;
         result?;
     }

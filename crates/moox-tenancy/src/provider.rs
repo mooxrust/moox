@@ -22,6 +22,9 @@ impl ServiceProvider for TenancyProvider {
         app.singleton(async |_| Ok(crate::Users));
         app.migrations().add(crate::migrations());
         app.middleware().append(ResolveTenant);
+        app.middleware().web(|web| {
+            web.append(crate::middleware::EnforceImpersonation);
+        });
         app.routing().web(|route| {
             route.get("/tenancy/login", http::login_form);
             route.post("/tenancy/login", http::login);
@@ -30,12 +33,12 @@ impl ServiceProvider for TenancyProvider {
             route.post("/tenancy/impersonate", http::start_impersonation);
             route.get("/tenancy/impersonate/consume", http::consume_impersonation);
             route.post("/tenancy/impersonate/stop", http::stop_impersonation);
-        });
-        app.routing().api(|route| {
-            route.get("/tenancy", http::current);
             route.get("/tenancy/tenants", http::tenants);
             route.post("/tenancy/users", http::create_tenant_user);
             route.post("/tenancy/settings", http::write_central_setting);
+        });
+        app.routing().api(|route| {
+            route.get("/tenancy", http::current);
         });
     }
 

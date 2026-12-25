@@ -39,9 +39,13 @@ pub async fn current() -> laravel::Result<Json<serde_json::Value>> {
     })))
 }
 
-pub async fn tenants() -> laravel::Result<Json<Vec<serde_json::Value>>> {
+pub async fn tenants(auth: Auth<User>) -> laravel::Result<Json<Vec<serde_json::Value>>> {
     if context::state() != State::Central {
         return Err(laravel::abort(404));
+    }
+    let actor = auth.user().await?.ok_or_else(|| laravel::abort(401))?;
+    if !actor.super_admin {
+        return Err(laravel::abort(403));
     }
     let tenants = store::list_tenants().await?;
     Ok(Json(
@@ -120,8 +124,15 @@ pub async fn login_form() -> &'static str {
     "login"
 }
 
-pub async fn create_tenant_user(request: Request) -> laravel::Result<Json<serde_json::Value>> {
+pub async fn create_tenant_user(
+    auth: Auth<User>,
+    request: Request,
+) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = context::require()?;
+    let actor = auth.user().await?.ok_or_else(|| laravel::abort(401))?;
+    if actor.super_admin || actor.tenant_id.as_deref() != Some(tenant.as_str()) {
+        return Err(laravel::abort(403));
+    }
     let input: UserInput = request.parse()?;
     let user =
         users::create_tenant_user(tenant.as_str(), &input.name, &input.email, &input.password)
@@ -148,13 +159,13 @@ pub async fn write_central_setting(
         return Err(laravel::abort(403));
     }
     let input: SettingInput = request.parse()?;
-    laravel::db::table("moox_tenancy_settings")
-        .insert(
-            laravel::db::Values::new()
-                .set("key", input.key.as_str())
-                .set("value", input.value.as_str()),
-        )
-        .await?;
+    let key = input.key.clone();
+    let value = input.value.clone();
+    laravel::db::query!(
+        "INSERT INTO moox_tenancy_settings (key, value) VALUES ({key}, {value}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+    )
+    .statement()
+    .await?;
     audit::record_central("settings.update", actor.id, None, &input.key).await?;
     Ok(Json(
         serde_json::json!({ "key": input.key, "value": input.value }),

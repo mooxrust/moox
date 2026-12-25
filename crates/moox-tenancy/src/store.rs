@@ -116,11 +116,13 @@ pub async fn set_tenant_down(id: &TenantId, down: bool) -> laravel::Result<()> {
 
 pub async fn delete_tenant(id: &TenantId) -> laravel::Result<()> {
     find_active_or_down(id).await?;
+    set_tenant_down(id, true).await?;
     delete_queued_work(id).await?;
+    delete_impersonation_tokens(id).await?;
     match settings().mode()? {
         Mode::Shared => {
             crate::context::enter_including_down(id.clone()).await?;
-            let deleted = delete_shared_rows(id).await;
+            let deleted = crate::context::bind_current(delete_shared_rows(id)).await;
             crate::context::leave().await?;
             deleted?;
         }
@@ -152,9 +154,6 @@ async fn find_active_or_down(id: &TenantId) -> laravel::Result<Tenant> {
 
 async fn delete_shared_rows(id: &TenantId) -> laravel::Result<()> {
     for table in tables::registered_tables() {
-        if table == "users" {
-            continue;
-        }
         if db::default_connection()?.schema().has_table(&table).await? {
             db::table(table.as_str())
                 .filter(col("tenant_id").eq(id.as_str()))
@@ -163,6 +162,18 @@ async fn delete_shared_rows(id: &TenantId) -> laravel::Result<()> {
         }
     }
     Ok(())
+}
+
+async fn delete_impersonation_tokens(id: &TenantId) -> laravel::Result<()> {
+    let tenant = id.as_str().to_owned();
+    database::on_central(async {
+        db::table("moox_tenancy_impersonation_tokens")
+            .filter(col("tenant_id").eq(tenant.as_str()))
+            .delete()
+            .await?;
+        Ok(())
+    })
+    .await
 }
 
 async fn delete_queued_work(id: &TenantId) -> laravel::Result<()> {

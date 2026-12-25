@@ -22,13 +22,7 @@ pub fn registered_tables() -> Vec<String> {
 }
 
 pub fn register_defaults() {
-    for name in [
-        "users",
-        "posts",
-        "tags",
-        "post_tag",
-        "moox_tenancy_activity",
-    ] {
+    for name in ["users", "moox_tenancy_activity"] {
         register_table(name);
     }
 }

@@ -20,8 +20,8 @@ mod users;
 pub use cache::cache_key;
 pub use config::{Mode, Settings};
 pub use context::{
-    Snapshot, State, current, enter, enter_central, enter_from_context, leave, require, restore,
-    snapshot,
+    Snapshot, State, bind_current, current, enter, enter_central, enter_from_context, leave,
+    require, restore, snapshot, within_tenant,
 };
 pub use id::TenantId;
 pub use jobs::{TouchTenant, bind_tenant, dispatch_touch, enter_failed, leave_failed};
@@ -30,8 +30,12 @@ pub use schedule::for_each_tenant;
 pub use store::{Tenant, create_tenant, delete_tenant, list_tenants, set_tenant_down};
 pub use tables::{register_table, registered_tables};
 
-pub async fn store_find_for_test(id: &str) -> laravel::Result<Option<Tenant>> {
+pub async fn find_tenant(id: &str) -> laravel::Result<Option<Tenant>> {
     store::find(&TenantId::parse(id)?).await
+}
+
+pub async fn store_find_for_test(id: &str) -> laravel::Result<Option<Tenant>> {
+    find_tenant(id).await
 }
 pub use users::disable_user;
 pub use users::{User, Users};
