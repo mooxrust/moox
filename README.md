@@ -513,8 +513,9 @@ temporary until shared components and layouts replace the separate shells.
 ## Dev and run
 
 - `just dev` compiles the chosen apps and starts temporary copies of their binaries so Cargo can replace the originals.
-- `notify` watches app and crate sources plus website templates. Blueprint changes are applied by `just generate`, not by the watcher.
+- `notify` watches app and crate sources, website templates and frontend sources in `packages/` for `.rs`, `.ts`, `.tsx`, `.js`, `.jsx`, `.css`, `.svg`, `.html`, `.jinja`, `.sql` and the manifest files. Blueprint changes are applied by `just generate`, not by the watcher.
 - Package `dev` scripts run through pnpm. Generated Laravel apps still carry their own Vite+ process for the skeleton frontend.
+- Crates embed their bundled frontends at compile time with `laravel::embed!("…/dist")`. A frontend edit must go through a `just dev <app>` or `just build <app>` rebuild before the app binary serves it. `laravel dev` alone (what Herd starts for a generated app) does not rebuild embedded bundles; use `just dev <app>` from the workspace root when iterating on a shell or admin UI.
 - A failed compile leaves the running backends in place. Concurrent xtask sessions for the same app are unsupported.
 - `just run` builds in release mode and starts the selected binaries in their app directories.
 - On macOS, prefer Herd for local web development. Do not run `just dev` for the same app at the same time.

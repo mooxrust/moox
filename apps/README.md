@@ -17,6 +17,8 @@ just build <app>
 
 `build`, `dev` and `run` generate a missing app first. They do not refresh an existing one, and `dev` does not watch `blueprints/`. After a blueprint change, run `just generate <app>` before relying on the generated tree. The command index is in the [root README](../README.md#commands).
 
+Each crate embeds its frontend bundle at compile time through `laravel::embed!("…/dist")`. The bundle is produced by `just build <app>` or `just dev <app>`: the frontend runs first, its `dist/` is copied into the owning crate, and the app binary is compiled against it. Running `laravel dev` inside a generated app (for example what Herd starts) only watches the app's own Rust sources, not `packages/` or `crates/<name>/*/dist`. Frontend edits reach the running app only after `just dev <app>` or a fresh `just build <app>`.
+
 Cargo loads every workspace manifest before it can start `xtask`. If a removed crate blocks generation after a branch change, remove its obsolete dependency table from each affected `apps/<app>/Cargo.toml` and run `just generate` for all apps. Keep the app directories and their data in place.
 
 Do not edit generated app trees as the source of truth. Change the blueprint or a crate, then generate again.

@@ -70,7 +70,9 @@ fn relevant(event: &Event, root: &Path) -> bool {
         if generated {
             return false;
         }
-        // Vite handles JS/TS/CSS HMR; Rust and template changes require a rebuild.
+        // Crates embed their frontend bundles with `laravel::embed!`, so edits
+        // in `packages/` need a frontend rebuild and reinstall before the app
+        // binary picks them up.
         let name = path
             .file_name()
             .and_then(|part| part.to_str())
@@ -87,9 +89,23 @@ fn relevant(event: &Event, root: &Path) -> bool {
                 | "package.json"
                 | "pnpm-lock.yaml"
                 | "pnpm-workspace.yaml"
-        ) || matches!(extension, "rs" | "html" | "jinja" | "jinja2" | "j2" | "sql")
-            || (matches!(event.kind, EventKind::Create(_) | EventKind::Remove(_))
-                && extension.is_empty())
+        ) || matches!(
+            extension,
+            "rs" | "html"
+                | "jinja"
+                | "jinja2"
+                | "j2"
+                | "sql"
+                | "ts"
+                | "tsx"
+                | "js"
+                | "jsx"
+                | "mjs"
+                | "cjs"
+                | "css"
+                | "svg"
+        ) || (matches!(event.kind, EventKind::Create(_) | EventKind::Remove(_))
+            && extension.is_empty())
     })
 }
 
@@ -206,10 +222,12 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
-    fn ignores_generated_and_hmr_assets() {
+    fn ignores_generated_paths() {
         for path in [
-            "packages/moox-core-admin/src/App.tsx",
             "apps/moox/build/main.rs",
+            "packages/datio-webshell/dist/app.js",
+            "crates/datio-core/shell/dist/app.js",
+            "crates/moox-jobs/admin/dist/style.css",
         ] {
             let event =
                 Event::new(EventKind::Modify(ModifyKind::Any)).add_path(PathBuf::from(path));
@@ -218,10 +236,13 @@ mod tests {
     }
 
     #[test]
-    fn watches_rust_and_templates() {
+    fn watches_rust_templates_and_frontend_sources() {
         for path in [
             "crates/test/src/lib.rs",
             "crates/test/website/templates/index.html",
+            "packages/datio-webshell/src/routes/__root.tsx",
+            "packages/moox-jobs/src/ui.tsx",
+            "packages/moox-jobs/src/styles.css",
         ] {
             let event =
                 Event::new(EventKind::Modify(ModifyKind::Any)).add_path(PathBuf::from(path));

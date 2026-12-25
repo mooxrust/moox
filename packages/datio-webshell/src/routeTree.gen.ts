@@ -10,17 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as QueuesRouteImport } from './routes/queues'
 import { Route as SourcesSourceKeyRouteImport } from './routes/sources.$sourceKey'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QueuesRoute = QueuesRouteImport.update({
-  id: '/queues',
-  path: '/queues',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SourcesSourceKeyRoute = SourcesSourceKeyRouteImport.update({
@@ -31,31 +25,27 @@ const SourcesSourceKeyRoute = SourcesSourceKeyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/queues': typeof QueuesRoute
   '/sources/$sourceKey': typeof SourcesSourceKeyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/queues': typeof QueuesRoute
   '/sources/$sourceKey': typeof SourcesSourceKeyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/queues': typeof QueuesRoute
   '/sources/$sourceKey': typeof SourcesSourceKeyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/queues' | '/sources/$sourceKey'
+  fullPaths: '/' | '/sources/$sourceKey'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/queues' | '/sources/$sourceKey'
-  id: '__root__' | '/' | '/queues' | '/sources/$sourceKey'
+  to: '/' | '/sources/$sourceKey'
+  id: '__root__' | '/' | '/sources/$sourceKey'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  QueuesRoute: typeof QueuesRoute
   SourcesSourceKeyRoute: typeof SourcesSourceKeyRoute
 }
 
@@ -66,13 +56,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/queues': {
-      id: '/queues'
-      path: '/queues'
-      fullPath: '/queues'
-      preLoaderRoute: typeof QueuesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sources/$sourceKey': {
@@ -87,7 +70,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  QueuesRoute: QueuesRoute,
   SourcesSourceKeyRoute: SourcesSourceKeyRoute,
 }
 export const routeTree = rootRouteImport

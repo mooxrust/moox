@@ -197,7 +197,7 @@ function SourceRow({
                 </div>
               ))}
             </dl>
-            <a className="mt-4 inline-block text-sm underline" href="/queues">
+            <a className="mt-4 inline-block text-sm underline" href="/jobs">
               Queue dashboard
             </a>
           </div>
