@@ -28,6 +28,7 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | Scope | Name | Purpose | State |
 | --- | --- | --- | --- |
 | `moox/moox` | Moox App | The app that composes the components below | exists |
+| `moox/moox-tenancy` | Moox Tenancy | Tenancy for Laravel Rust | planned |
 | `moox/moox-core` | Moox Core | Not needed yet | unclear |
 | `moox/moox-jobs` | Moox Jobs | Queues, workers, jobs, status and control | exists |
 | `moox/moox-schedule` | Moox Schedule | Scheduled tasks | exists |

@@ -131,7 +131,7 @@ The tests ran in small experiments outside the repository, not in a Laravel Rust
 | A crate can bring `moox-admin`, duplicate entries are merged | Verified in source | laravel-rust 0.5.0 |
 | A query can name its database connection explicitly | Verified in source | laravel-rust 0.5.0 |
 | Laravel Rust passes values such as the tenant on to jobs | Verified in source | laravel-rust 0.5.0 |
-| Moox considers tenant separation through permissions and row-level security | Only indicated | See the [tenancy issue](all_tenancy_hg426.md) for the current scope |
+| Moox considers tenant separation through permissions and row-level security | Only indicated | See the [tenancy issue](tenancy_architecture_hg426.md) for the current scope |
 | Tenants are customers or organizations within a platform | Assumed | To be decided |
 | Separate databases per tenant work with this design | Assumed | Derived from source, not tested |
 
@@ -166,7 +166,7 @@ The technical design in this document, including the use of tweakcn.
 1. **What is a tenant?** Proposal: a customer or organization within a platform, with any number of domains. The key depends on this.
 2. **What may a tenant change?** Proposal: colors, font, radii and logo. Layout and status colors stay with the platform.
 3. **Does Jobs belong to the platform or the tenant?** Jobs manages all queues of the platform today. Proposal: it always shows the platform theme.
-4. **How are tenants separated?** One shared database or one per tenant. This proposal supports both. The decision belongs in the [tenancy issue](all_tenancy_hg426.md).
+4. **How are tenants separated?** One shared database or one per tenant. This proposal supports both. The decision belongs in the [tenancy issue](tenancy_architecture_hg426.md).
 5. **Does tenancy come before themes?** Proposal: no. The definition of a tenant is enough at first, the implementation can follow later.
 6. **Which finished themes do we ship?** All 42 from tweakcn or a small selection.
 
