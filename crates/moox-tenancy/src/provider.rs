@@ -49,7 +49,9 @@ impl ServiceProvider for TenancyProvider {
         match settings.mode()? {
             Mode::Shared => {
                 rls::refuse_bypass_role().await?;
-                rls::protect_registered().await?;
+                if rls::schema_ready().await? {
+                    rls::protect_registered().await?;
+                }
             }
             Mode::Database => {
                 database::prepare_central().await?;

@@ -66,11 +66,13 @@ pub async fn provision(id: &TenantId) -> laravel::Result<()> {
         }
         return Err(error);
     }
+    clear_provisioning(id).await?;
     Ok(())
 }
 
 pub async fn drop_tenant(id: &TenantId) -> laravel::Result<()> {
     if !database_exists(id).await? {
+        clear_provisioning(id).await?;
         return Ok(());
     }
     if !owns_database(id).await? {
@@ -89,6 +91,7 @@ pub async fn drop_tenant(id: &TenantId) -> laravel::Result<()> {
         .query(AssertSqlSafe(format!("DROP DATABASE IF EXISTS \"{name}\"")))
         .unprepared()
         .await?;
+    clear_provisioning(id).await?;
     Ok(())
 }
 
@@ -102,13 +105,17 @@ async fn create_database(id: &TenantId) -> laravel::Result<bool> {
         if owns_database(id).await? {
             return Ok(false);
         }
-        if empty_unmarked_database(id).await? && database_owned_by_current_role(id).await? {
-            return Ok(true);
+        if provisioning_recorded(id).await?
+            && empty_unmarked_database(id).await?
+            && database_owned_by_current_role(id).await?
+        {
+            return Ok(false);
         }
         return Err(laravel::Error::msg(
             "tenant database already exists and is not owned by this installation",
         ));
     }
+    record_provisioning(id).await?;
     let name = id.database_name();
     db::connection(CENTRAL)?
         .query(AssertSqlSafe(format!("CREATE DATABASE \"{name}\"")))
@@ -132,6 +139,7 @@ async fn drop_created_database(id: &TenantId) -> laravel::Result<()> {
         .query(AssertSqlSafe(format!("DROP DATABASE IF EXISTS \"{name}\"")))
         .unprepared()
         .await?;
+    clear_provisioning(id).await?;
     Ok(())
 }
 
@@ -227,10 +235,22 @@ async fn mark_owner(id: &TenantId) -> laravel::Result<()> {
         .statement()
         .await?;
         db::query!(
-            "INSERT INTO moox_tenancy_owner (tenant_id, installation_id) VALUES ({tenant}, {installation}) ON CONFLICT (tenant_id) DO UPDATE SET installation_id = EXCLUDED.installation_id"
+            "INSERT INTO moox_tenancy_owner (tenant_id, installation_id) VALUES ({tenant}, {installation}) ON CONFLICT (tenant_id) DO NOTHING"
         )
         .statement()
         .await?;
+        let row = db::query!(
+            "SELECT installation_id FROM moox_tenancy_owner WHERE tenant_id = {tenant}"
+        )
+        .select_one()
+        .await?
+        .ok_or_else(|| laravel::Error::msg("tenant database owner marker is missing"))?;
+        let marked: String = row.try_get("installation_id")?;
+        if marked != installation {
+            return Err(laravel::Error::msg(
+                "tenant database is not owned by this installation",
+            ));
+        }
         Ok(())
     })
     .await
@@ -250,6 +270,11 @@ async fn ensure_installation_inner() -> laravel::Result<()> {
             db::query!("CREATE TABLE IF NOT EXISTS moox_tenancy_installation (id TEXT PRIMARY KEY)")
                 .statement()
                 .await?;
+            db::query!(
+                "CREATE TABLE IF NOT EXISTS moox_tenancy_provisioning (tenant_id TEXT PRIMARY KEY, installation_id TEXT NOT NULL)"
+            )
+            .statement()
+            .await?;
             db::query!(
                 "DELETE FROM moox_tenancy_installation WHERE id <> (SELECT id FROM moox_tenancy_installation ORDER BY id LIMIT 1)"
             )
@@ -280,6 +305,45 @@ async fn installation_id() -> laravel::Result<String> {
             .await?
             .ok_or_else(|| laravel::Error::msg("tenancy installation id is missing"))?;
         row.try_get("id")
+    })
+    .await
+}
+
+async fn record_provisioning(id: &TenantId) -> laravel::Result<()> {
+    let tenant = id.as_str().to_owned();
+    let installation = installation_id().await?;
+    on_central(async {
+        db::query!(
+            "INSERT INTO moox_tenancy_provisioning (tenant_id, installation_id) VALUES ({tenant}, {installation}) ON CONFLICT (tenant_id) DO UPDATE SET installation_id = EXCLUDED.installation_id"
+        )
+        .statement()
+        .await?;
+        Ok(())
+    })
+    .await
+}
+
+async fn provisioning_recorded(id: &TenantId) -> laravel::Result<bool> {
+    let tenant = id.as_str().to_owned();
+    let installation = installation_id().await?;
+    on_central(async {
+        let row = db::query!(
+            "SELECT tenant_id FROM moox_tenancy_provisioning WHERE tenant_id = {tenant} AND installation_id = {installation}"
+        )
+        .select_one()
+        .await?;
+        Ok(row.is_some())
+    })
+    .await
+}
+
+async fn clear_provisioning(id: &TenantId) -> laravel::Result<()> {
+    let tenant = id.as_str().to_owned();
+    on_central(async {
+        db::query!("DELETE FROM moox_tenancy_provisioning WHERE tenant_id = {tenant}")
+            .statement()
+            .await?;
+        Ok(())
     })
     .await
 }

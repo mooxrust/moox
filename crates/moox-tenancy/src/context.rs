@@ -133,6 +133,9 @@ async fn bind_boxed<T: Send>(
             })
             .await
         }
+        (Mode::Database, State::Central) => {
+            laravel::db::using_connection(database::central_name(), work).await
+        }
         _ => work.await,
     }
 }

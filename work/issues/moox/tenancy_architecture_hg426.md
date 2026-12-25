@@ -170,8 +170,10 @@ Shipped on this branch:
 - `moox-test` posts and tags keep a slug unique per tenant and write `tenant_id` from the current tenant. `post_tag` attach writes `tenant_id`. Tenant tables are registered before RLS boot.
 - `moox-test` blueprint loads Core and Tenancy and connects as `moox_tenancy`
 - Platform and crate tenancy marks live in [`work/scopes.md`](../../scopes.md)
-- Tenant databases belong to one installation id. Provision writes the owner marker before migrate and drops the database it created when setup fails.
-- `moox-central` and `moox-cloud` start in `database` mode. `moox-build` starts in `shared` mode. `moox` and `moox-devops` start without tenancy. Later installation is tested once per mode.
+- Tenant databases belong to one installation id. Provision records that work in the central database, writes the owner marker before migrate, adopts an unmarked database only for that recorded provision, and drops only a database the same operation created.
+- Nested `within_central` in database mode binds the central connection and restores the tenant database afterwards.
+- A later installation can boot against an existing Laravel `users` table. Serving stays closed until `migrate` and `moox:install --only=tenancy` finish. The upgrade drops the global `users_email_unique` constraint and keeps uniqueness per tenant.
+- `moox-central` and `moox-cloud` start in `database` mode. `moox-build` starts in `shared` mode. `moox` and `moox-devops` start without tenancy. Later installation is tested once per mode against a Laravel `users` table that exists before boot.
 
 Still open against done-when, tracked in [jn8nj](tenancy_follow-up_jn8nj.md):
 
@@ -200,7 +202,7 @@ The two rejected candidates remain the measuring stick. Candidate suites were no
 | Schedule per tenant | `for_each_tenant` | tenant commands | migrate/seed each tenant |
 | Super-Admin central host | yes | central routes | central application |
 | Impersonation | token, session actor, banner, return, audit before login | yes | yes |
-| Same email in two tenants | yes | depends on user model | depends on user model |
+| Same email in two tenants | yes, after the users upgrade drops `users_email_unique` | depends on user model | depends on user model |
 | Tenant delete removes queued database jobs | yes | teardown helpers | tenant delete |
 | PostgreSQL schema per tenant | no, not in the Moox gates | yes | no |
 | Path, header, cookie identification | no, host only | yes | yes |

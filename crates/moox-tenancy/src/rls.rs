@@ -36,6 +36,34 @@ pub async fn reset() -> laravel::Result<()> {
     Ok(())
 }
 
+pub async fn schema_ready() -> laravel::Result<bool> {
+    for table in tables::registered_tables() {
+        if db::default_connection()?.schema().has_table(&table).await?
+            && !has_tenant_column(&table).await?
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+pub async fn ready_to_serve() -> laravel::Result<bool> {
+    if !schema_ready().await? {
+        return Ok(false);
+    }
+    if crate::config::settings().mode()? != crate::config::Mode::Shared {
+        return Ok(true);
+    }
+    for table in tables::registered_tables() {
+        if db::default_connection()?.schema().has_table(&table).await?
+            && !force_rls_enabled(&table).await?
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 pub async fn protect_registered() -> laravel::Result<()> {
     laravel::db::transaction(async |_tx| {
         let lock = RLS_LOCK;
@@ -90,6 +118,21 @@ pub async fn protect(table: &str) -> laravel::Result<()> {
         .statement()
         .await?;
     Ok(())
+}
+
+async fn force_rls_enabled(table: &str) -> laravel::Result<bool> {
+    let table = table.to_owned();
+    let row = db::query!(
+        "SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = {table} AND relnamespace = 'public'::regnamespace"
+    )
+    .select_one()
+    .await?;
+    let Some(row) = row else {
+        return Ok(false);
+    };
+    let enabled: bool = row.try_get("relrowsecurity")?;
+    let forced: bool = row.try_get("relforcerowsecurity")?;
+    Ok(enabled && forced)
 }
 
 async fn has_tenant_column(table: &str) -> laravel::Result<bool> {

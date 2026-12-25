@@ -15,6 +15,9 @@ impl Middleware for ResolveTenant {
         if request.path() == "/up" {
             return Ok(next.run(request).await);
         }
+        if !crate::rls::ready_to_serve().await? {
+            return Err(laravel::abort(503));
+        }
         let previous = context::snapshot();
         let result = resolve_and_run(request, next).await;
         let restored = context::restore(previous).await;

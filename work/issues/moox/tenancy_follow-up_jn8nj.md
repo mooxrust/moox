@@ -38,6 +38,7 @@ This issue holds that leftover work. It does not reopen the Eigenbau decision.
 - The scheduler isolates tenant work.
 - Sessions and cookies stay isolated per tenant host.
 - Deleting a tenant while a request or job is in flight leaves no usable leftover tenant state.
+- Later installation of tenancy onto `moox` and `moox-devops` is verified on those generated platforms.
 
 ## Open
 
