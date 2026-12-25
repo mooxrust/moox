@@ -14,7 +14,6 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
-| [Stage crates.io dumps and partition download history](work/issues/datio/source-crates-io_stage-dump_abov8.md) | bug | `datio/datio-source-crates-io` | yes |
 | [Generate OpenAPI and typed clients from the REST code](work/issues/inbox/openapi_ucdz9.md) | feature |  | no |
 | [Register the REST routes of crates automatically](work/issues/inbox/rest-registration_qil60.md) | feature |  | no |
 | [Provide an admin panel with login and logout](work/issues/moox/admin_login_hrug9.md) | feature | `moox/moox-admin` | no |
@@ -24,6 +23,7 @@ None.
 | [Define and implement the multi-tenancy architecture](work/issues/moox/tenancy_architecture_hg426.md) | feature | `moox/moox-tenancy` | yes |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
 | [Manage users in the admin panel](work/issues/moox/user_management_x0jb5.md) | feature | `moox/moox-user` | no |
+| [Rename scopes to parts and list them by app](work/issues/repo/xtask_rename-scopes-to-parts_iwdoa.md) | task | `repo/xtask` | no |
 
 ### P3 — Major bug
 

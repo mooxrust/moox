@@ -38,9 +38,17 @@ and is built on [Moox](https://moox.org) as its base platform.
 
 ## Current
 
-State of the code on 2026-12-23.
+State of the code on 2026-12-25.
 
 ### Setup
+
+Before upgrading an existing database, stop the dump importer and archive
+writer and take a backup. The one-time partition migration copies all download
+rows and builds a new primary key before dropping the original table in the
+same transaction. Allow space for both copies, index builds and WAL. Reads
+can continue during the copy. The importer needs schema creation and table
+ownership privileges. Use `CRATES_IO_TEST_DATABASE_URL` for an isolated
+PostgreSQL test database.
 
 1. The dump is downloaded and imported by `ImportDump`, or by hand with
    `laravel crates-io:import-dump /path/to/db-dump.tar.gz`. Re-import replaces
@@ -58,9 +66,14 @@ All jobs run on the queue `crates-io`. Process supervision follows
 `APP_ENV=local` the queue worker dispatches the recurring jobs every 30
 seconds; in other environments the scheduler does.
 
+crates.io creates its dump at 02:00 UTC and publishes it about ten minutes
+later, so the import runs at 03:00 UTC (04:00 CET, 05:00 CEST). The local
+worker imports immediately when no snapshot exists. Afterwards it imports once
+per UTC day after 03:00, and only while the stored snapshot predates that day.
+
 | Job | Does | Interval | API |
 |---|---|---|---|
-| `ImportDump` | Downloads and imports the daily dump | daily | no (CDN) |
+| `ImportDump` | Downloads and imports the daily dump | daily at 03:00 UTC | no (CDN) |
 | `DiscoverChanges` | Reads the Git index when it is cloned, and `recent-updates` for crate metadata | every 5 min | yes, for owners and crate fields |
 | `RefreshCrates` | Fetches metadata and owners for pending crates; applies sparse-index dependencies and yanks in the same transaction | every minute | metadata and owners |
 | `RefreshVersions` | Finishes pending versions by crate from the sparse index | every minute | no |
@@ -233,6 +246,26 @@ second for API calls, until the source is current again.
 The dump is imported every day and becomes the baseline at its snapshot time T.
 Live writes are not merged into it; they are replaced, and the catch-up from T
 repeats them where they are still current.
+
+The importer streams into `crates_io_stage` in one PostgreSQL transaction.
+The previous catalog and status stay readable during CSV loading, validation
+and index creation. Downloads are partitioned by calendar month. The importer
+keeps whole older partitions and copies the days preceding the window in its
+first month. An advisory lock lets an in-flight archive day finish before this
+copy; a new archive day yields without advancing its cursor.
+
+At cutover the importer exchanges the catalog tables and attaches the new
+months using validated date constraints. It resets the catch-up state and
+publishes the new snapshot in the same commit. A lock wait exceeding two
+seconds during cutover aborts the transaction; the queued job can retry.
+Catalog tables change PostgreSQL object IDs. Avoid dependent views and
+table-specific grants on these internal tables.
+
+Because the cutover no longer blocks the change feed, a `DiscoverChanges` scan
+captures the dump snapshot when it starts and re-checks it before saving each
+page. If a cutover committed a newer snapshot in between, the scan discards the
+page rather than restore the reset cursor, and the next scan resumes from the
+new snapshot.
 
 | Data | On re-import |
 |---|---|

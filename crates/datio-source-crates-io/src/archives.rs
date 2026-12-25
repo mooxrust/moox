@@ -75,7 +75,11 @@ impl RefreshDownloadArchive {
             };
             let (day, result) = result?;
             match result {
-                DayResult::Data(bytes) => store_day(day, &bytes).await?,
+                DayResult::Data(bytes) => {
+                    if !store_day(day, &bytes).await? {
+                        break;
+                    }
+                }
                 DayResult::Missing => mark_missing_day(day).await?,
                 DayResult::Stop => break,
             }
@@ -119,9 +123,15 @@ async fn mark_missing_day(day: Date) -> Result<()> {
     Ok(())
 }
 
-async fn store_day(day: Date, bytes: &[u8]) -> Result<()> {
+async fn store_day(day: Date, bytes: &[u8]) -> Result<bool> {
     let rows = parse_day(day, bytes)?;
     db::transaction(async |_| {
+        let writable: Option<bool> = db::query!("SELECT pg_try_advisory_xact_lock_shared(1940317, 2)")
+            .scalar()
+            .await?;
+        if writable != Some(true) {
+            return Ok(false);
+        }
         for batch in rows.chunks(ARCHIVE_BATCH) {
             let content = Json(batch);
             db::query!(
@@ -142,7 +152,7 @@ async fn store_day(day: Date, bytes: &[u8]) -> Result<()> {
         )
         .statement()
         .await?;
-        Ok(())
+        Ok(true)
     })
     .await
 }

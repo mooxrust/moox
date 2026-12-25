@@ -1,5 +1,7 @@
 # Scopes
 
+Attention: This is subject to change. As with Issue iwdoa - [Rename scopes to parts and list them by app](https://github.com/mooxrust/moox/blob/main/work/issues/repo/xtask_rename-scopes-to-parts_iwdoa.md), the new term will be `part`.
+
 This is the fixed list of scopes. Issues use only names from this list, plus the wildcards below. A missing scope is added here first, in a change that a human approves. How scopes are used is defined in [`README.md`](README.md#scope).
 
 The second part of a scope is the directory name of the crate, package or blueprint. Groups only order this list. They are not part of the name, because a component such as Moox Jobs is used by many apps.

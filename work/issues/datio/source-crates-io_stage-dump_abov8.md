@@ -2,7 +2,7 @@
 id: abov8
 title: Stage crates.io dumps and partition download history
 type: bug
-status: active
+status: done
 priority: 2
 scope: [datio/datio-source-crates-io]
 affects: []
@@ -26,3 +26,11 @@ Local repository, PostgreSQL and browser access.
 - Stage and validate the dump before a short atomic cutover.
 - Replace download partitions while retaining older history and archive progress.
 - Verify migration, repeat imports, concurrent reads and rollback in isolation.
+
+## Verification
+
+PostgreSQL 18: migrated a populated fixture and exercised cutover with
+100,000 rows. PostgreSQL reported a single index build and inferred the
+partition bound from the existing check. The crate tests cover concurrent
+reads, repeat imports, rollback, the partial first month and cursor retention.
+Production-scale timing and the live database migration remain untested.

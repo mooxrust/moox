@@ -6,7 +6,13 @@ use datio_source_crates_io::{
 use laravel::{db, http::client, queue, testing::prelude::*};
 use serde_json::json;
 
+fn test_url() -> String {
+    std::env::var("CRATES_IO_TEST_DATABASE_URL")
+        .unwrap_or_else(|_| "postgres://postgres@127.0.0.1/datio_worker".into())
+}
+
 fn create() -> Application {
+    let url = test_url();
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
@@ -22,7 +28,7 @@ fn create() -> Application {
             ("SESSION_DRIVER", "memory"),
             ("CACHE_STORE", "memory"),
             ("DB_CONNECTION", "postgres"),
-            ("DATABASE_URL", "postgres://postgres@127.0.0.1/datio_worker"),
+            ("DATABASE_URL", url.as_str()),
         ])
         .with_config(|config, _| {
             let db = &mut config.database;
@@ -34,6 +40,94 @@ fn create() -> Application {
         })
         .refresh_database()
         .create()
+}
+
+#[laravel::test(app=create)]
+async fn dump_cutover_is_atomic_and_keeps_archive_history(
+    _app: Application,
+) -> laravel::Result<()> {
+    let database: String = db::query!("SELECT current_database()")
+        .scalar()
+        .await?
+        .unwrap();
+    let mut config = test_url().parse::<tokio_postgres::Config>().unwrap();
+    config.dbname(&database);
+    let (mut writer, connection) = config.connect(tokio_postgres::NoTls).await.unwrap();
+    tokio::spawn(connection);
+    let (reader, connection) = config.connect(tokio_postgres::NoTls).await.unwrap();
+    tokio::spawn(connection);
+    reader
+        .batch_execute("SET statement_timeout = '2s'")
+        .await
+        .unwrap();
+    let mut fixture = writer.transaction().await.unwrap();
+    fixture.batch_execute(
+        "INSERT INTO crates_io.version_downloads VALUES
+            (1,1,'2025-11-30'), (1,2,'2025-12-01'), (1,3,'2025-12-15');
+         INSERT INTO crates_io.sync_state (name,through_at) VALUES ('download-archive','2025-11-30 UTC');
+         INSERT INTO crates_io.dump_import (snapshot_at,imported_at,metadata) VALUES (now(),now(),'{}')"
+    ).await.unwrap();
+    for (downloads, rollback) in [(7, false), (8, true), (9, false)] {
+        let tx = fixture.transaction().await.unwrap();
+        tx.batch_execute("SET LOCAL datio.dump_catalog = 'crates,versions,dependencies,metadata'")
+            .await
+            .unwrap();
+        tx.batch_execute(include_str!("../database/stage_dump.sql"))
+            .await
+            .unwrap();
+        tx.execute(
+            "INSERT INTO crates_io_stage.version_downloads VALUES
+                    (1,$1,'2025-12-15'),(1,4,'2026-01-02')",
+            &[&downloads],
+        )
+        .await
+        .unwrap();
+        if downloads == 7 {
+            reader
+                .batch_execute(
+                    "SELECT * FROM crates_io.dump_import;
+                                  SELECT * FROM crates_io.crates;
+                                  SELECT * FROM crates_io.version_downloads",
+                )
+                .await
+                .unwrap();
+        }
+        tx.batch_execute(include_str!("../database/publish_dump.sql"))
+            .await
+            .unwrap();
+        if rollback {
+            tx.rollback().await.unwrap();
+        } else {
+            tx.batch_execute(
+                "INSERT INTO crates_io.dump_import (snapshot_at,imported_at,metadata)
+                              VALUES (now(),now(),'{}')",
+            )
+            .await
+            .unwrap();
+            tx.commit().await.unwrap();
+        }
+        let values: Vec<i32> = fixture
+            .query_one(
+                "SELECT array_agg(downloads ORDER BY date) FROM crates_io.version_downloads",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(values, [1, 2, if rollback { 7 } else { downloads }, 4]);
+        let preserved: bool = fixture
+            .query_one(
+                "SELECT through_at = '2025-11-30 UTC'::timestamptz FROM crates_io.sync_state
+             WHERE name = 'download-archive'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert!(preserved);
+    }
+    fixture.rollback().await.unwrap();
+    Ok(())
 }
 
 #[laravel::test(app=create)]
