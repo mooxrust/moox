@@ -66,9 +66,14 @@ All jobs run on the queue `crates-io`. Process supervision follows
 `APP_ENV=local` the queue worker dispatches the recurring jobs every 30
 seconds; in other environments the scheduler does.
 
+crates.io creates its dump at 02:00 UTC and publishes it about ten minutes
+later, so the import runs at 03:00 UTC (04:00 CET, 05:00 CEST). The local
+worker imports immediately when no snapshot exists. Afterwards it imports once
+per UTC day after 03:00, and only while the stored snapshot predates that day.
+
 | Job | Does | Interval | API |
 |---|---|---|---|
-| `ImportDump` | Downloads and imports the daily dump | daily | no (CDN) |
+| `ImportDump` | Downloads and imports the daily dump | daily at 03:00 UTC | no (CDN) |
 | `DiscoverChanges` | Reads the Git index when it is cloned, and `recent-updates` for crate metadata | every 5 min | yes, for owners and crate fields |
 | `RefreshCrates` | Fetches metadata and owners for pending crates; applies sparse-index dependencies and yanks in the same transaction | every minute | metadata and owners |
 | `RefreshVersions` | Finishes pending versions by crate from the sparse index | every minute | no |
