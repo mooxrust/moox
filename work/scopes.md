@@ -1,5 +1,7 @@
 # Scopes
 
+Attention: This is subject to change. As with Issue iwdoa - [Rename scopes to parts and list them by app](https://github.com/mooxrust/moox/blob/main/work/issues/repo/xtask_rename-scopes-to-parts_iwdoa.md), the new term will be `part`.
+
 This is the fixed list of scopes. Issues use only names from this list, plus the wildcards below. A missing scope is added here first, in a change that a human approves. How scopes are used is defined in [`README.md`](README.md#scope).
 
 The second part of a scope is the directory name of the crate, package or blueprint. Groups only order this list. They are not part of the name, because a component such as Moox Jobs is used by many apps.
@@ -28,7 +30,8 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | Scope | Name | Purpose | State |
 | --- | --- | --- | --- |
 | `moox/moox` | Moox App | The app that composes the components below | exists |
-| `moox/moox-core` | Moox Core | Not needed yet | unclear |
+| `moox/moox-tenancy` | Moox Tenancy | Tenancy for Laravel Rust | planned |
+| `moox/moox-core` | Moox Core | Installer | planned |
 | `moox/moox-jobs` | Moox Jobs | Queues, workers, jobs, status and control | exists |
 | `moox/moox-schedule` | Moox Schedule | Scheduled tasks | exists |
 | `moox/moox-admin` | Moox Admin | Admin shell, components (shadcn/ui), layouts, admin themes | planned |
@@ -97,3 +100,14 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | --- | --- | --- | --- |
 | `laraverse/laraverse` | Laraverse | Laravel package search | exists |
 | `alf/alf-mx` | Alf | Personal platform | exists |
+
+## Tenancy
+
+| Scope | Tenancy |
+| --- | --- |
+| `moox/moox-central` | `database` |
+| `moox/moox-cloud` | `database` |
+| `moox/moox-build` | `shared` |
+| `moox/moox-test` | `shared` |
+| `moox/moox` | `later`, test `shared` and `database` |
+| `moox/moox-devops` | `later`, test `shared` and `database` |
