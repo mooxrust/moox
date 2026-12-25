@@ -294,16 +294,10 @@ impl FetchAdvisories {
             return Ok(());
         }
         let mut registry = Registry::new();
-        let bytes = registry.advisories().await?;
-        let fetched_at = laravel::now().timestamp();
-        db::query!(
-            "INSERT INTO npm_registry.sync_state (singleton, sequence, caught_up)
-             VALUES (true, 0, false)
-             ON CONFLICT (singleton) DO UPDATE SET last_poll_at = coalesce(npm_registry.sync_state.last_poll_at, {fetched_at})"
-        )
-        .statement()
-        .await?;
-        let _ = bytes;
-        Ok(())
+        let day = laravel::now().timestamp().strftime("%Y-%m-%d");
+        let path = laravel::config()
+            .app
+            .storage_path(format!("npm/osv/{day}.zip"));
+        registry.advisories(path).await
     }
 }

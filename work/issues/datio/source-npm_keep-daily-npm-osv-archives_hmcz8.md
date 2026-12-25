@@ -2,7 +2,7 @@
 id: hmcz8
 title: Keep daily npm OSV archives
 type: bug
-status: active
+status: done
 priority: 3
 scope:
 - datio/datio-source-npm

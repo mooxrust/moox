@@ -220,7 +220,12 @@ Requests run concurrently and back off on 429 or 5xx.
   work after four minutes. The rate limit makes the scoped half slow and
   unpredictable, so the run is bounded by time: what is left stays due for the
   next run rather than driving the job into its timeout.
-- **Advisories:** the OSV archive, daily.
+- **Advisories:** `FetchAdvisories` streams the complete OSV archive to
+  `storage/npm/osv/YYYY-MM-DD.zip` (UTC). Each day has its own file. The job
+  checks the ZIP entries and their CRCs before atomically replacing a same-day
+  snapshot. Failed downloads leave existing files intact. Archives are retained
+  without automatic pruning; monitor disk usage. This job does not advance the
+  package change cursor or index advisories in PostgreSQL.
 
 ### Backlog
 

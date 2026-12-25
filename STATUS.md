@@ -27,9 +27,7 @@ None.
 
 ### P3 — Major bug
 
-| Issue | Type | Scope | Ready |
-| --- | --- | --- | --- |
-| [Keep daily npm OSV archives](work/issues/datio/source-npm_keep-daily-npm-osv-archives_hmcz8.md) | bug | `datio/datio-source-npm` | yes |
+None.
 
 ### P4 — Important
 
