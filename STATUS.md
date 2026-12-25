@@ -23,6 +23,7 @@ None.
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
 | [Manage users in the admin panel](work/issues/moox/user_management_x0jb5.md) | feature | `moox/moox-user` | no |
+| [Rename scopes to parts and list them by app](work/issues/repo/xtask_rename-scopes-to-parts_iwdoa.md) | task | `repo/xtask` | no |
 
 ### P3 — Major bug
 
@@ -47,7 +48,6 @@ None.
 | [Compose features per app](work/issues/repo/xtask_app-composition_goio0.md) | feature | `repo/xtask` | no |
 | [Package and install apps outside the monorepo](work/issues/repo/xtask_packaging_hhj9g.md) | feature | `repo/xtask` | no |
 | [Automate component releases and changelogs](work/issues/repo/xtask_release_zfnzz.md) | feature | `repo/xtask` | no |
-| [Rename scopes to parts and list them by app](work/issues/repo/xtask_rename-scopes-to-parts_iwdoa.md) | task | `repo/xtask` | no |
 | [Replace the skeleton frontends of the generated apps](work/issues/repo/xtask_skeleton-frontends_oa7w9.md) | feature | `repo/xtask` | no |
 
 ### P5 — Enhancement

@@ -3,7 +3,7 @@ id: iwdoa
 title: Rename scopes to parts and list them by app
 type: task
 status: open
-priority: 4
+priority: 2
 scope: [repo/xtask]
 affects: [repo/docs]
 parent:
