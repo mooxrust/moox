@@ -97,6 +97,13 @@ pub async fn drop_tenant(id: &TenantId) -> laravel::Result<()> {
         return Ok(());
     }
     if !owns_database(id).await? {
+        if provisioning_recorded(id).await?
+            && empty_unmarked_database(id).await?
+            && database_owned_by_current_role(id).await?
+        {
+            drop_created_database(id).await?;
+            return Ok(());
+        }
         return Err(laravel::Error::msg(
             "tenant database is not owned by this installation",
         ));
@@ -126,7 +133,7 @@ async fn create_database(id: &TenantId) -> laravel::Result<bool> {
         if owns_database(id).await? {
             return Ok(false);
         }
-        if provisioning_recorded(id).await?
+        if provisioning_recorded_inner(id).await?
             && empty_unmarked_database(id).await?
             && database_owned_by_current_role(id).await?
         {
@@ -226,11 +233,36 @@ async fn empty_unmarked_database(id: &TenantId) -> laravel::Result<bool> {
             return Ok::<bool, laravel::Error>(false);
         }
         let row = db::query!(
-            "SELECT COUNT(*) AS total FROM pg_catalog.pg_tables WHERE schemaname = 'public'"
+            "SELECT COUNT(*) AS total FROM (
+                SELECT c.oid
+                FROM pg_catalog.pg_class c
+                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname <> 'pg_catalog'
+                  AND n.nspname <> 'information_schema'
+                  AND n.nspname NOT LIKE 'pg_toast%'
+                  AND n.nspname NOT LIKE 'pg_temp%'
+                  AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f', 'c')
+                UNION ALL
+                SELECT p.oid
+                FROM pg_catalog.pg_proc p
+                JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+                WHERE n.nspname <> 'pg_catalog'
+                  AND n.nspname <> 'information_schema'
+                  AND n.nspname NOT LIKE 'pg_toast%'
+                  AND n.nspname NOT LIKE 'pg_temp%'
+                UNION ALL
+                SELECT n.oid
+                FROM pg_catalog.pg_namespace n
+                WHERE n.nspname <> 'pg_catalog'
+                  AND n.nspname <> 'information_schema'
+                  AND n.nspname <> 'public'
+                  AND n.nspname NOT LIKE 'pg_toast%'
+                  AND n.nspname NOT LIKE 'pg_temp%'
+            ) objects"
         )
         .select_one()
         .await?
-        .ok_or_else(|| laravel::Error::msg("tenant database table list is missing"))?;
+        .ok_or_else(|| laravel::Error::msg("tenant database object list is missing"))?;
         let total: i64 = row.try_get("total")?;
         Ok(total == 0)
     })
@@ -319,7 +351,6 @@ async fn ensure_installation_inner() -> laravel::Result<()> {
 }
 
 async fn installation_id() -> laravel::Result<String> {
-    ensure_installation().await?;
     on_central(async {
         let row = db::query!("SELECT id FROM moox_tenancy_installation LIMIT 1")
             .select_one()
@@ -328,6 +359,10 @@ async fn installation_id() -> laravel::Result<String> {
         row.try_get("id")
     })
     .await
+}
+
+pub async fn provisioning_recorded(id: &TenantId) -> laravel::Result<bool> {
+    provisioning_recorded_inner(id).await
 }
 
 async fn record_provisioning(id: &TenantId) -> laravel::Result<()> {
@@ -344,7 +379,7 @@ async fn record_provisioning(id: &TenantId) -> laravel::Result<()> {
     .await
 }
 
-async fn provisioning_recorded(id: &TenantId) -> laravel::Result<bool> {
+async fn provisioning_recorded_inner(id: &TenantId) -> laravel::Result<bool> {
     let tenant = id.as_str().to_owned();
     let installation = installation_id().await?;
     on_central(async {

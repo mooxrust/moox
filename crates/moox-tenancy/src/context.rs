@@ -88,12 +88,12 @@ async fn enter_with_inner(id: TenantId, allow_down: bool) -> laravel::Result<()>
     if tenant.down && !allow_down {
         return Err(laravel::Error::msg("tenant is down"));
     }
-    leave().await?;
-    laravel::context::add(STATE, "tenant".to_owned());
-    laravel::context::add(TENANT, id.as_str().to_owned());
     if settings().mode()? == Mode::Database {
         database::use_tenant_connection(&id).await?;
     }
+    leave().await?;
+    laravel::context::add(STATE, "tenant".to_owned());
+    laravel::context::add(TENANT, id.as_str().to_owned());
     Ok(())
 }
 
@@ -152,7 +152,10 @@ async fn within_tenant_boxed<T: Send>(
     work: Pin<Box<dyn Future<Output = laravel::Result<T>> + Send + '_>>,
 ) -> laravel::Result<T> {
     let previous = snapshot();
-    enter(id).await?;
+    if let Err(error) = enter(id).await {
+        restore(previous).await?;
+        return Err(error);
+    }
     let result = bind_boxed(work).await;
     let restored = restore(previous).await;
     let value = result?;

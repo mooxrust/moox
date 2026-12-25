@@ -68,10 +68,13 @@ pub async fn list_tenants() -> laravel::Result<Vec<Tenant>> {
 }
 
 pub async fn create_tenant(id: TenantId, name: &str, host: &str) -> laravel::Result<Tenant> {
-    if find(&id).await?.is_some() {
+    let host = normalize_host(host)?;
+    if let Some(existing) = find(&id).await? {
+        if resume_incomplete(&id, &existing, &host).await? {
+            return finish_provision(id, existing.name, false).await;
+        }
         return Err(laravel::Error::msg("tenant already exists"));
     }
-    let host = normalize_host(host)?;
     database::on_central(async {
         laravel::db::transaction(async |_tx| {
             db::table("moox_tenancy_tenants")
@@ -94,18 +97,38 @@ pub async fn create_tenant(id: TenantId, name: &str, host: &str) -> laravel::Res
         .await
     })
     .await?;
+    finish_provision(id, name.to_owned(), true).await
+}
+
+async fn resume_incomplete(id: &TenantId, existing: &Tenant, host: &str) -> laravel::Result<bool> {
+    if !existing.down || settings().mode()? != Mode::Database {
+        return Ok(false);
+    }
+    if !database::provisioning_recorded(id).await? {
+        return Ok(false);
+    }
+    Ok(host_for(id).await? == host)
+}
+
+async fn finish_provision(
+    id: TenantId,
+    name: String,
+    abandon_on_error: bool,
+) -> laravel::Result<Tenant> {
     let provisioned = match settings().mode()? {
         Mode::Shared => rls::protect_registered().await,
         Mode::Database => database::provision(&id).await,
     };
     if let Err(error) = provisioned {
-        let _ = abandon_incomplete(&id).await;
+        if abandon_on_error {
+            let _ = abandon_incomplete(&id).await;
+        }
         return Err(error);
     }
     set_tenant_down(&id, false).await?;
     Ok(Tenant {
         id,
-        name: name.to_owned(),
+        name,
         down: false,
     })
 }
