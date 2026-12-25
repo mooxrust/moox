@@ -2,7 +2,7 @@
 id: y2q33
 title: Add continuous integration
 type: task
-status: active
+status: done
 priority: 2
 scope: [repo/*]
 affects: []
@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-There is no CI. Nothing checks a pull request automatically. The commands exist: `just work-check`, `just check`, `just test` and `just lint`. Some of them need generated apps, the Laravel CLI and PostgreSQL. Amp's orb setup describes one development environment; CI must provision its own appropriate environment. The [lint baseline](https://github.com/mooxrust/moox/blob/8f7e38a9226fb8aff32b710a02931f869401dac9/work/issues/repo/rust_lint-green_g9vfk.md) was restored on `main`. CI must report regressions. CI provides evidence in the [PR review workflow](../../README.md#pull-request-review), not human approval.
+The [pull request workflow](../../../.github/workflows/ci.yml) runs the four repository checks with generated apps and disposable services. The [scope check](xtask_scope-check_f7flg.md) will join them when its command exists. GitHub-hosted execution still needs verification on the first pull request.
 
 ## Done when
 

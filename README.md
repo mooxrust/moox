@@ -457,6 +457,12 @@ An exact app name takes precedence over a suite. Otherwise a suite selects names
 
 `just test` runs the `datio-worker` tests against the database `datio_worker`, so they never refresh the live database `worker`.
 
+## Pull request CI
+
+[CI](.github/workflows/ci.yml) runs on pull requests. The Ubuntu runner installs the pinned Rust toolchain, Node 24, the pnpm version from `package.json`, just and the Laravel CLI. It uses disposable PostgreSQL and Redis services, installs the frozen pnpm lockfile and generates all apps.
+
+The job summary shows `just work-check`, `just check`, `just test` and `just lint` separately. A failed check fails the job. Other checks continue when their prerequisites succeeded. If setup fails, inspect the failed step before retrying. [Review and human approval](work/README.md#pull-request-review) remain separate.
+
 ## Build
 
 `just build` resolves the selected apps with Cargo metadata, follows local crate dependencies, builds the enabled frontend packages described in [`crates/README.md`](crates/README.md), then compiles each binary with `cargo build --release`. Binaries go to Cargo's release directory, normally `target/release/`. This command does not install or start an app.

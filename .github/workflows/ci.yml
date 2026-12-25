@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      PGHOST: 127.0.0.1
+    services:
+      # Generated apps and test fixtures use passwordless loopback connections.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 127.0.0.1:6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install just and the repository Rust toolchain
+        id: tools
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-unknown-linux-musl.tar.gz -o just.tar.gz
+          echo '409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e  just.tar.gz' | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf just.tar.gz -C "$RUNNER_TEMP/bin" just
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          cd "$GITHUB_WORKSPACE"
+          rustup toolchain install
+
+      - name: just work-check
+        id: work
+        run: just work-check
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        id: node
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install dependencies and generate apps
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        id: setup
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/laravel/cli-releases/releases/download/v0.5.5/laravel-cli-x86_64-unknown-linux-gnu.tar.xz -o laravel.tar.xz
+          echo 'd0c3a526a409e2e078c12a26f1d8df258bd4a59d35dba0bd09b63119b80d1e60  laravel.tar.xz' | sha256sum -c -
+          tar -xJf laravel.tar.xz --strip-components=1 -C "$RUNNER_TEMP/bin" laravel-cli-x86_64-unknown-linux-gnu/laravel
+          cd "$GITHUB_WORKSPACE"
+          npm install --global --prefix "$RUNNER_TEMP" "$(node -p "require('./package.json').packageManager")"
+          just tools
+          pnpm install --frozen-lockfile
+          just generate all
+
+      - name: just check
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        id: check
+        run: just check
+
+      - name: just test
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        id: test
+        run: just test
+
+      - name: just lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        id: lint
+        run: just lint
+
+      - name: Summarize checks
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
+          | Command | Result |
+          | --- | --- |
+          | `just work-check` | ${{ steps.work.outcome }} |
+          | `just check` | ${{ steps.check.outcome }} |
+          | `just test` | ${{ steps.test.outcome }} |
+          | `just lint` | ${{ steps.lint.outcome }} |
+
+          `just scope` is pending implementation (f7flg). The Packagist live test requires an operator contact and sends real requests, so it is excluded from the automated suite.
+          SUMMARY
+          if [[ "${{ steps.tools.outcome }}" != success || "${{ steps.setup.outcome }}" != success ]]; then
+            echo "Checks skipped because prerequisites did not complete. See checkout, toolchain, Node and app setup above." >> "$GITHUB_STEP_SUMMARY"
+          fi
