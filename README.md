@@ -161,7 +161,7 @@ Public websites follow:
 
 > HTML First. Progressive Enhancement. Islands where needed.
 
-The agreed admin routing target is `/admin` as the common namespace. Administrative areas use `/admin/<area>`, for example `/admin/jobs`, `/admin/schedule` and `/admin/users`. A component must still be usable independently where its contract requires it; a standalone UI does not imply a separate admin namespace in a composed platform. The current standalone Jobs UI remains at `/jobs` until its [admin registration issue](work/issues/moox/jobs_admin-area_brac1.md) is implemented. Datio's `/queues` must migrate to `/admin/jobs` as part of the [shared admin migration](work/issues/datio/webshell_shared-shell_xxau2.md). These are target contracts, not claims that the routes have already changed.
+The agreed admin routing target is `/admin` as the common namespace. Administrative areas use `/admin/<area>`, for example `/admin/jobs`, `/admin/schedule` and `/admin/users`. A component must still be usable independently where its contract requires it; a standalone UI does not imply a separate admin namespace in a composed platform. The current standalone Jobs UI remains at `/jobs` until its [admin registration issue](work/issues/moox/jobs_admin-area_brac1.md) is implemented. Datio's shell links to the standalone `/jobs`; the [shared admin migration](work/issues/datio/webshell_shared-shell_xxau2.md) then switches that link to `/admin/jobs`. These are target contracts, not claims that the routes have already changed.
 
 Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the admin shell as a static SPA. Websites use MiniJinja, Tailwind CSS, Unpoly, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The website asset toolchain remains open.
 
@@ -513,7 +513,7 @@ temporary until shared components and layouts replace the separate shells.
 ## Dev and run
 
 - `just dev` compiles the chosen apps and starts temporary copies of their binaries so Cargo can replace the originals.
-- `notify` watches app and crate sources, website templates and frontend sources in `packages/` for `.rs`, `.ts`, `.tsx`, `.js`, `.jsx`, `.css`, `.svg`, `.html`, `.jinja`, `.sql` and the manifest files. Blueprint changes are applied by `just generate`, not by the watcher.
+- `notify` watches app and crate sources, website templates and frontend sources in `packages/` for `.rs`, `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.css`, `.svg`, `.html`, `.jinja`, `.jinja2`, `.j2`, `.sql` and the manifest files. Blueprint changes are applied by `just generate`, not by the watcher.
 - Package `dev` scripts run through pnpm. Generated Laravel apps still carry their own Vite+ process for the skeleton frontend.
 - Crates embed their bundled frontends at compile time with `laravel::embed!("…/dist")`. A frontend edit must go through a `just dev <app>` or `just build <app>` rebuild before the app binary serves it. `laravel dev` alone (what Herd starts for a generated app) does not rebuild embedded bundles; use `just dev <app>` from the workspace root when iterating on a shell or admin UI.
 - A failed compile leaves the running backends in place. Concurrent xtask sessions for the same app are unsupported.

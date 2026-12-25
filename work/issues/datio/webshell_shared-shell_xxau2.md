@@ -21,5 +21,5 @@ The dashboard is an island: `datio-webshell` is a second shell beside `moox-webs
 ## Done when
 
 - The Datio dashboard runs in the same shell as the other Moox packages under the common `/admin` namespace.
-- The existing `/queues` area is migrated to `/admin/jobs`, with navigation and links updated.
+- The Datio shell's `/jobs` link is migrated to `/admin/jobs`, with navigation and links updated.
 - `packages/datio-webshell` is removed.

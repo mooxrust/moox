@@ -169,8 +169,8 @@ pub fn execute(target: &str) -> Result<()> {
                 }
                 backends = Processes::default(); // stop old processes
                 backends = Processes::apps(built)?;
-                // Restart the selected Vite hosts after dependency/manifest changes.
-                // Vite handles ordinary JS/TS/CSS edits without this path.
+                // Restart the selected Vite hosts after the rebuild so they
+                // keep serving the current sources.
                 frontends = Processes::default();
                 frontends = frontend_processes(&workspace)?;
                 Ok(())
@@ -181,7 +181,9 @@ pub fn execute(target: &str) -> Result<()> {
                     "Waiting for changes; existing processes were kept if compilation failed."
                 );
             } else if initial {
-                println!("Watching selected Rust sources and templates. Press Ctrl-C to stop.");
+                println!(
+                    "Watching selected Rust sources, templates and frontend sources. Press Ctrl-C to stop."
+                );
                 initial = false;
             }
         }
