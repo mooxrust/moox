@@ -40,6 +40,7 @@ fn owner<'a>(path: &str, registry: &'a BTreeSet<String>) -> Result<Option<&'a st
         | "crates/README.md"
         | "packages/README.md" => "repo/docs",
         _ if path.starts_with("work/") => return Ok(None),
+        _ if path.starts_with("design/") => "repo/docs",
         _ if path.starts_with("xtask/") || path.starts_with(".github/workflows/") => "repo/xtask",
         _ => {
             let mut parts = path.split('/');
@@ -246,6 +247,7 @@ mod tests {
             ("Cargo.toml", "repo/rust"),
             ("vite.config.ts", "repo/npm"),
             ("packages/README.md", "repo/docs"),
+            ("design/admin-panel/frames/list--a1.html", "repo/docs"),
             (".github/workflows/ci.yml", "repo/xtask"),
         ] {
             assert_eq!(owner(path, &work.scopes).unwrap(), Some(scope));

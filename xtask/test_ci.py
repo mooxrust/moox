@@ -34,6 +34,7 @@ class Selection(unittest.TestCase):
         for files, expected in [
             (["STATUS.md", "work/issues/a.md", "crates/core/README.md"], NOTHING),
             (["blueprints/web/README.md"], NOTHING),
+            (["design/board/frames/list--a1.html", "design/boards.toml"], NOTHING),
             (["packages/a/view.tsx", "vite.config.ts", "README.md"], FRONTEND),
             (["packages/a/style.css", "packages/a/package.json", "pnpm-lock.yaml"], FRONTEND),
             (["blueprints/web/app.rs"], rust("web")),
