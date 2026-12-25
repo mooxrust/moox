@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-[CI](all_ci_y2q33.md) will run the checks and [package scripts](npm_quality-scripts_toh0g.md) will bring frontend packages into those checks. Neither issue defines what coverage to measure or which results should block a merge. Start with moox-schedule and datio-source-go, where test counts alone tell us little about the behavior covered.
+The [pull request CI](../../../README.md#pull-request-ci) runs the Rust checks and the lint, test and typecheck scripts of all [frontend packages](../../../packages/README.md). It does not define what coverage to measure or which results should block a merge. Start with moox-schedule and datio-source-go, where test counts alone tell us little about the behavior covered.
 
 ## Done when
 
