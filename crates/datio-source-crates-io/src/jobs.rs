@@ -83,6 +83,7 @@ struct Scan {
     through_at: Timestamp,
     scan_head: Option<Timestamp>,
     next_page: Option<String>,
+    snapshot: Timestamp,
 }
 
 #[derive(Deserialize)]
@@ -122,7 +123,8 @@ impl DiscoverChanges {
 
 async fn scan_recent_changes(api: &Api) -> Result<()> {
     let mut scan: Scan = db::query!(
-        "SELECT coalesce(s.through_at, d.snapshot_at) AS through_at, s.scan_head, s.next_page
+        "SELECT coalesce(s.through_at, d.snapshot_at) AS through_at, s.scan_head, s.next_page,
+                d.snapshot_at AS snapshot
              FROM crates_io.dump_import d LEFT JOIN crates_io.sync_state s ON s.name = 'changes'"
     )
     .select_one_as()
@@ -181,16 +183,29 @@ async fn scan_recent_changes(api: &Api) -> Result<()> {
                 .through_at
                 .max(scan.scan_head.take().unwrap_or(scan.through_at));
         }
-        save_page(&scan, Value::Array(observed), completed).await?;
-        if completed {
+        let persisted = save_page(&scan, Value::Array(observed), completed).await?;
+        if completed || !persisted {
             break;
         }
     }
     Ok(())
 }
 
-async fn save_page(scan: &Scan, observed: Value, completed: bool) -> Result<()> {
+/// Persist one scanned page. Returns `false` without writing when a dump import
+/// committed a newer snapshot since this scan began: its cutover resets the
+/// `changes` cursor and clears `pending_crates`, so writing this page's cursor
+/// back would resurrect a stale position and strand the changes since the new
+/// snapshot. The next scan restarts from the new snapshot. Mirrors the guard in
+/// `record_index_changes`.
+async fn save_page(scan: &Scan, observed: Value, completed: bool) -> Result<bool> {
     db::transaction(async |_| {
+        let current: Option<Timestamp> =
+            db::query!("SELECT snapshot_at FROM crates_io.dump_import FOR SHARE")
+                .scalar()
+                .await?;
+        if current != Some(scan.snapshot) {
+            return Ok(false);
+        }
         db::query!(
             "INSERT INTO crates_io.pending_crates (name, requested_at)
              SELECT name, requested_at FROM jsonb_to_recordset({observed}::jsonb) AS changes(name text, requested_at timestamptz)
@@ -198,14 +213,14 @@ async fn save_page(scan: &Scan, observed: Value, completed: bool) -> Result<()> 
              WHERE pending_crates.requested_at < excluded.requested_at"
         ).statement().await?;
         let finished_at = completed.then(|| laravel::now().timestamp());
-        let Scan { through_at, scan_head, next_page } = scan;
+        let Scan { through_at, scan_head, next_page, .. } = scan;
         db::query!(
             "INSERT INTO crates_io.sync_state (name, through_at, scan_head, next_page, finished_at)
              VALUES ('changes', {through_at}, {scan_head}, {next_page}, {finished_at})
              ON CONFLICT (name) DO UPDATE SET through_at = excluded.through_at, scan_head = excluded.scan_head,
                next_page = excluded.next_page, finished_at = coalesce(excluded.finished_at, sync_state.finished_at)"
         ).statement().await?;
-        Ok(())
+        Ok(true)
     }).await
 }
 
@@ -390,4 +405,108 @@ async fn mark_finished(name: &str, last_id: Option<i32>) -> Result<()> {
     .statement()
     .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Scan, save_page};
+    use laravel::db;
+    use laravel::testing::prelude::*;
+    use laravel::time::Timestamp;
+    use serde_json::json;
+
+    fn create() -> Application {
+        let url = std::env::var("CRATES_IO_TEST_DATABASE_URL")
+            .unwrap_or_else(|_| "postgres://postgres@127.0.0.1/datio_worker".into());
+        Application::configure()
+            .for_testing(env!("CARGO_MANIFEST_DIR"))
+            .with_providers(|providers| {
+                providers.add(crate::CratesIoProvider);
+            })
+            .with_envs([
+                ("CRATES_IO_ENABLED", "true"),
+                (
+                    "CRATES_IO_USER_AGENT",
+                    "Datio test (mailto:fixtures@datio.local)",
+                ),
+                ("QUEUE_CONNECTION", "sync"),
+                ("SESSION_DRIVER", "memory"),
+                ("CACHE_STORE", "memory"),
+                ("DB_CONNECTION", "postgres"),
+                ("DATABASE_URL", url.as_str()),
+            ])
+            .with_config(|config, _| {
+                let db = &mut config.database;
+                if let Some(connection) = db.connections.get_mut(&db.default) {
+                    *connection = connection
+                        .clone()
+                        .initialize("SET search_path TO public,crates_io");
+                }
+            })
+            .refresh_database()
+            .create()
+    }
+
+    fn scan_at(snapshot: &str) -> Scan {
+        let snapshot: Timestamp = snapshot.parse().unwrap();
+        Scan {
+            through_at: snapshot,
+            scan_head: None,
+            next_page: None,
+            snapshot,
+        }
+    }
+
+    // A changes scan captures the dump snapshot when it starts. Because the
+    // import no longer blocks the scan, a dump cutover can commit a newer
+    // snapshot before the scan saves its page: it resets the `changes` cursor
+    // and empties `pending_crates`. `save_page` must then discard the page
+    // instead of resurrecting the old cursor and re-queuing into the emptied
+    // table, which would strand every change since the new snapshot.
+    #[laravel::test(app = create)]
+    async fn save_page_discards_a_page_captured_before_a_cutover(
+        app: Application,
+    ) -> laravel::Result<()> {
+        let start = "2026-01-01T00:00:00Z";
+        let metadata = json!({ "timestamp": start });
+        db::query!(
+            "INSERT INTO crates_io.dump_import (snapshot_at, imported_at, metadata)
+             VALUES ({start}::timestamptz, now(), {metadata})"
+        )
+        .statement()
+        .await?;
+        let observed = json!([{ "name": "raced", "requested_at": "2026-01-03T00:00:00Z" }]);
+        let scan = scan_at(start);
+
+        // Snapshot unchanged since the scan began: the page is persisted.
+        assert!(save_page(&scan, observed.clone(), true).await?);
+        app.assert_database_has("crates_io.pending_crates", json!({ "name": "raced" }))
+            .await;
+
+        // A cutover bumps the snapshot, resets the feed cursor and empties the
+        // pending table, exactly as publish_dump.sql does.
+        let after = "2026-06-01T00:00:00Z";
+        db::query!("UPDATE crates_io.dump_import SET snapshot_at = {after}::timestamptz")
+            .statement()
+            .await?;
+        db::query!("DELETE FROM crates_io.sync_state WHERE name = 'changes'")
+            .statement()
+            .await?;
+        db::query!("TRUNCATE crates_io.pending_crates")
+            .statement()
+            .await?;
+
+        // The same scan, captured before the cutover, must now be discarded.
+        assert!(!save_page(&scan, observed, true).await?);
+        app.assert_database_count("crates_io.pending_crates", 0)
+            .await;
+        assert_eq!(
+            db::query!("SELECT name FROM crates_io.sync_state WHERE name = 'changes'")
+                .scalar::<String>()
+                .await?,
+            None,
+            "the reset changes cursor must not be restored"
+        );
+        Ok(())
+    }
 }

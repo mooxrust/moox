@@ -256,6 +256,12 @@ seconds during cutover aborts the transaction; the queued job can retry.
 Catalog tables change PostgreSQL object IDs. Avoid dependent views and
 table-specific grants on these internal tables.
 
+Because the cutover no longer blocks the change feed, a `DiscoverChanges` scan
+captures the dump snapshot when it starts and re-checks it before saving each
+page. If a cutover committed a newer snapshot in between, the scan discards the
+page rather than restore the reset cursor, and the next scan resumes from the
+new snapshot.
+
 | Data | On re-import |
 |---|---|
 | Dump tables | Replaced by the snapshot T |
