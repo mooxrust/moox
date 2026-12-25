@@ -44,20 +44,34 @@ run target="all":
     cargo run -p xtask -- run "{{target}}"
 
 # Check Rust and TypeScript.
-check:
+check: check-rust check-frontend
+
+check-rust:
     cargo check --workspace
+
+check-frontend:
     pnpm -r --if-present run typecheck
 
 # Run Rust and JavaScript tests.
-test:
+test: test-rust test-worker test-frontend
+
+test-rust:
     cargo test --workspace --exclude datio-worker
+
+test-worker:
     cd apps/datio-worker && DATABASE_URL=postgres://postgres@127.0.0.1/datio_worker cargo test -p datio-worker
+
+test-frontend:
     pnpm -r --if-present run test
 
 # Check formatting and linting.
-lint:
+lint: lint-rust lint-frontend
+
+lint-rust:
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets -- -D warnings
+
+lint-frontend:
     pnpm -r --if-present run lint
 
 # Format Rust and frontend source files.

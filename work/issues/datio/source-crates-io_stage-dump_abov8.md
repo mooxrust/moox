@@ -6,8 +6,6 @@ status: active
 priority: 2
 scope: [datio/datio-source-crates-io]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee: alf_herd_datio_stage-crates-dump

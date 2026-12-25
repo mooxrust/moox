@@ -458,15 +458,31 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 
 An exact app name takes precedence over a suite. Otherwise a suite selects names with the matching hyphen prefix, for example `datio` selects `datio-*`. Unknown targets fail. Without a target, commands use `all`.
 
-`just check`, `just test` and `just lint` cover the Cargo workspace and the pnpm packages under `packages/*`. `moox-test` serves the Moox shell. Other generated Laravel apps keep a Vite+ frontend until that host is composed into their blueprints. The three commands do not cover those app frontends.
+`just check`, `just test` and `just lint` cover the Cargo workspace and the pnpm packages under `packages/*`. Append `-rust` or `-frontend` to run one half, for example `just lint-frontend`. `moox-test` serves the Moox shell. Other generated Laravel apps keep a Vite+ frontend until that host is composed into their blueprints. The three commands do not cover those app frontends.
 
-`just test` runs the `datio-worker` tests against the database `datio_worker`, so they never refresh the live database `worker`.
+`just test` includes `just test-worker`, which runs the `datio-worker` tests against the database `datio_worker`, so they never refresh the live database `worker`.
 
 ## Pull request CI
 
-[CI](.github/workflows/ci.yml) runs on pull requests. The Ubuntu runner installs the pinned Rust toolchain, Node 24, the pnpm version from `package.json`, just and the Laravel CLI. It uses disposable PostgreSQL and Redis services, installs the frozen pnpm lockfile and generates all apps.
+[CI](.github/workflows/ci.yml) selects its jobs from the paths a pull request changes. [`xtask/ci.py`](xtask/ci.py) holds the rules.
 
-The job summary shows `just work-check`, `just scope`, `just check`, `just test` and `just lint` separately. A failed check fails the job. Other checks continue when their prerequisites succeeded. If setup fails, inspect the failed step before retrying. [Review and human approval](work/README.md#pull-request-review) remain separate.
+| Changed paths | Repository checks | Frontend job | Rust job | Generated apps |
+| --- | --- | --- | --- | --- |
+| Only Markdown | yes | no | no | none |
+| `packages/`, `pnpm-lock.yaml`, `vite.config.ts` | yes | yes | no | none |
+| Sources in `crates/` or `blueprints/` | yes | no | yes | Changed apps and apps that depend on a changed crate, also indirectly |
+| Everything else, for example a `Cargo.toml`, `xtask/`, the workflow or a removed component | yes | yes | yes | all |
+
+Mixed changes combine the rows. When the selection cannot resolve the dependencies, it selects everything. A push to `main` always checks everything.
+
+- **Repository checks** run `just work-check`, `just scope` (pull requests only) and the `xtask` tests, which embed files from `work/`.
+- **Frontend** runs `just check-frontend`, `just test-frontend` and `just lint-frontend` for all packages.
+- **Rust** runs `just check-rust`, `just test-rust` and `just lint-rust` for all crates and the generated apps, with disposable PostgreSQL and Redis services. `just test-worker` runs when `datio-worker` is generated.
+- **`verify`** summarizes the jobs and is the one check to require for merging. It fails when a needed job did not succeed. A skipped job was not needed.
+
+The Rust job caches the Cargo registry and compiled dependencies. `main` stores a new cache when the resolved dependencies change, and pull requests read the latest one. A pull request stores its own cache only when none exists. Raise the version in the cache key to discard existing caches.
+
+If setup fails, inspect the failed step before retrying. [Review and human approval](work/README.md#pull-request-review) remain separate.
 
 ## Build
 
