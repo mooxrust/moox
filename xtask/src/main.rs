@@ -56,7 +56,7 @@ enum Command {
     CleanCache,
     /// Remove generated artifacts, HTML caches and local npm dependencies.
     CleanAll,
-    /// Mirror the Paraframe boards in design/boards.toml into design/.
+    /// Mirror the Paraframe boards in design/boards.toml into design/ and show them.
     DesignPull { board: Option<String> },
     /// Write STATUS.md, the index of work/.
     Status,

@@ -1,0 +1,25 @@
+/* Stands in for the base styles that Paraframe adds below the CSS of a screen. */
+@layer base {
+  *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+  html { font: 14px/20px Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  ol, ul, menu { list-style: none; }
+  img, svg { display: block; }
+  img { max-width: 100%; }
+  table { border-collapse: collapse; text-indent: 0; }
+  button, input, select, textarea { font: inherit; color: inherit; background: none; }
+  h1, h2, h3, h4 { font-size: inherit; font-weight: inherit; }
+  a { color: inherit; text-decoration: inherit; }
+  :root {
+    --text: #27272a; --accent: #27272a; --text-muted: #71717b; --text-subtle: #9f9fa9;
+    --border: #e4e4e7; --rule: rgb(39 39 42 / .1); --border-lip: rgb(212 212 216 / .8);
+    --surface: #fff; --chrome: #fafafa; --chart: #2b7fff;
+    --danger: #e7000b; --down: #e7000b; --up: #00a63e;
+    --radius: 8px; --radius-lg: 12px;
+    --shadow-xs: 0 1px 2px rgb(0 0 0 / .05);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1);
+    --shadow-modal: 0 0 0 1px rgb(0 0 0 / .05), var(--shadow-lg);
+  }
+  body { color: var(--text); background: var(--surface); }
+  /* Icons that Paraframe resolves only while it shows the screen. */
+  icon { display: inline-block; width: 16px; height: 16px; border: 1px dashed; border-radius: 4px; opacity: .5; }
+}

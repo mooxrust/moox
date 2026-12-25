@@ -147,7 +147,7 @@ context scope:
 scope:
     cargo run --quiet -p xtask -- scope
 
-# Mirror Paraframe boards into design/. Paraframe must be open.
+# Mirror Paraframe boards into design/ and show them in the browser.
 design-pull board="":
     cargo run --quiet -p xtask -- design-pull {{quote(board)}}
 

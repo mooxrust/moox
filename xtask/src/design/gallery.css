@@ -1,0 +1,10 @@
+body { margin: 32px; font: 14px/20px Inter, system-ui, sans-serif; color: #27272a; background: #fafafa; }
+h1 { font-size: 24px; line-height: 32px; }
+h2 { margin: 32px 0 16px; font-size: 16px; }
+main { display: grid; grid-template-columns: repeat(auto-fill, 320px); gap: 24px; }
+a { display: block; color: inherit; text-decoration: none; }
+.view { width: 320px; height: 200px; overflow: hidden; border: 1px solid #e4e4e7; border-radius: 8px; background: #fff; box-sizing: border-box; }
+.view iframe { border: 0; transform-origin: 0 0; pointer-events: none; }
+b { display: block; margin-top: 8px; font-weight: 500; }
+small { color: #71717b; font-size: 12px; }
+code { user-select: all; }
