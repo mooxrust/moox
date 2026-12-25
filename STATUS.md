@@ -14,6 +14,7 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
+| [Import the crates.io dump after its daily publication](work/issues/datio/source-crates-io_dump-schedule_msbv9.md) | bug | `datio/datio-source-crates-io` | yes |
 | [Generate OpenAPI and typed clients from the REST code](work/issues/inbox/openapi_ucdz9.md) | feature |  | no |
 | [Register the REST routes of crates automatically](work/issues/inbox/rest-registration_qil60.md) | feature |  | no |
 | [Provide an admin panel with login and logout](work/issues/moox/admin_login_hrug9.md) | feature | `moox/moox-admin` | no |
