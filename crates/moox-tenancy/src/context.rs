@@ -78,6 +78,10 @@ pub async fn enter_including_down(id: TenantId) -> laravel::Result<()> {
 }
 
 async fn enter_with(id: TenantId, allow_down: bool) -> laravel::Result<()> {
+    Box::pin(enter_with_inner(id, allow_down)).await
+}
+
+async fn enter_with_inner(id: TenantId, allow_down: bool) -> laravel::Result<()> {
     let tenant = store::find(&id)
         .await?
         .ok_or_else(|| laravel::Error::msg("tenant does not exist"))?;

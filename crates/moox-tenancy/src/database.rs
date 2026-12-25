@@ -36,6 +36,10 @@ pub async fn register_tenant_connection(id: &TenantId) -> laravel::Result<()> {
 }
 
 pub async fn use_tenant_connection(id: &TenantId) -> laravel::Result<()> {
+    Box::pin(use_tenant_connection_inner(id)).await
+}
+
+async fn use_tenant_connection_inner(id: &TenantId) -> laravel::Result<()> {
     register_tenant_connection(id).await?;
     if owns_database(id).await? {
         Ok(())
@@ -154,6 +158,10 @@ async fn database_exists(id: &TenantId) -> laravel::Result<bool> {
 }
 
 async fn owns_database(id: &TenantId) -> laravel::Result<bool> {
+    Box::pin(owns_database_inner(id)).await
+}
+
+async fn owns_database_inner(id: &TenantId) -> laravel::Result<bool> {
     register_tenant_connection(id).await?;
     let tenant = id.as_str().to_owned();
     let installation = installation_id().await?;
@@ -229,6 +237,10 @@ async fn mark_owner(id: &TenantId) -> laravel::Result<()> {
 }
 
 async fn ensure_installation() -> laravel::Result<()> {
+    Box::pin(ensure_installation_inner()).await
+}
+
+async fn ensure_installation_inner() -> laravel::Result<()> {
     on_central(async {
         laravel::db::transaction(async |_tx| {
             let lock = 87236402;

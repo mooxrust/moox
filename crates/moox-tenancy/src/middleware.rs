@@ -25,6 +25,10 @@ impl Middleware for ResolveTenant {
 }
 
 async fn resolve_and_run(request: Request, next: Next) -> laravel::Result<Response> {
+    Box::pin(resolve_and_run_inner(request, next)).await
+}
+
+async fn resolve_and_run_inner(request: Request, next: Next) -> laravel::Result<Response> {
     let host = request.host().to_ascii_lowercase();
     let central = settings().central_host.trim().to_ascii_lowercase();
     if host == central {
@@ -42,6 +46,10 @@ async fn resolve_and_run(request: Request, next: Next) -> laravel::Result<Respon
 }
 
 async fn run_request(next: Next, request: Request) -> laravel::Result<Response> {
+    Box::pin(run_request_inner(next, request)).await
+}
+
+async fn run_request_inner(next: Next, request: Request) -> laravel::Result<Response> {
     if settings().mode()? == crate::config::Mode::Shared
         && matches!(context::state(), State::Central | State::Tenant)
     {
