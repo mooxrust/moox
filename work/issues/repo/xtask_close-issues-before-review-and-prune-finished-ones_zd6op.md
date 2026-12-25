@@ -2,7 +2,7 @@
 id: zd6op
 title: Close issues before review and prune finished ones
 type: task
-status: open
+status: active
 priority: 5
 scope:
 - repo/xtask
@@ -10,7 +10,7 @@ affects:
 - repo/docs
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_claude_repo_prune-issues
 github: null
 ---
 
