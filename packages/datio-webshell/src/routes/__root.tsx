@@ -24,12 +24,9 @@ function RootLayout() {
               >
                 Sources
               </Link>
-              <Link
-                to="/queues"
-                className="text-muted-foreground [&.active]:font-medium [&.active]:text-foreground"
-              >
+              <a href="/jobs" className="text-muted-foreground">
                 Queues
-              </Link>
+              </a>
             </nav>
           </div>
         </header>
