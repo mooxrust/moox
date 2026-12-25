@@ -27,7 +27,7 @@ Until Laravel Rust can run a second session guard, Super-Admin is the same `User
 
 The first Super-Admin is created by `moox:install` from `MOOX_TENANCY_SUPER_ADMIN_EMAIL` and `MOOX_TENANCY_SUPER_ADMIN_PASSWORD`.
 
-Every Super-Admin may impersonate every tenant user, including disabled users. Normal login rejects a disabled user. A later request with a disabled session is rejected unless impersonation is active. `POST /tenancy/users` stays closed until a permission model exists. Start writes the central audit and the tenant Activity-Log first, then issues a one-time token for the tenant host. Consume accepts the token only on that tenant host. Consume and stop write the same two logs. The session duration is `MOOX_TENANCY_IMPERSONATION_MINUTES`. The tenant session carries the Super-Admin id and shows a banner. Logout or `/tenancy/impersonate/stop` ends the tenant session and returns to the central host with the request scheme. The central session stays on the central host. The current central and activity tables live in `moox-tenancy` until a Moox audit crate exists.
+Every Super-Admin may impersonate every tenant user, including disabled users. Normal login rejects a disabled user. A later request with a disabled session is rejected unless impersonation is active. Tenant user creation stays closed until a permission model exists. Start writes the central audit and the tenant Activity-Log first, then issues a one-time token for the tenant host. Consume accepts the token only on that tenant host. Consume and stop write the same two logs. The session duration is `MOOX_TENANCY_IMPERSONATION_MINUTES`. The tenant session carries the Super-Admin id and shows a banner. Logout or `/tenancy/impersonate/stop` ends the tenant session and returns to the central host with the request scheme. The central session stays on the central host. The current central and activity tables live in `moox-tenancy` until a Moox audit crate exists.
 
 ## Jobs, schedule, cache
 
@@ -35,4 +35,4 @@ A tenant job carries its `tenant_id` in the payload and attaches `bind_tenant`. 
 
 ## Local database role
 
-Shared mode refuses to start as `postgres`. Create a non-superuser role without `BYPASSRLS` and point `DATABASE_URL` at it. Database-per-tenant tests drop only tenant databases that carry this installation's owner marker. That role needs `CREATEDB`.
+Shared mode refuses to start as `postgres`. Create a non-superuser role without `BYPASSRLS` and point `DATABASE_URL` at it. A tenant database belongs to one installation. The central database stores a stable installation id, and the tenant owner marker stores the same id. Database-per-tenant tests use unique tenant ids per run and drop only databases that run created. That role needs `CREATEDB`.

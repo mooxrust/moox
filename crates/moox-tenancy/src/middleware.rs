@@ -74,8 +74,9 @@ impl Middleware for EnforceImpersonation {
             && impersonation::active(session)
             && impersonation::expired(session)
         {
+            let actor = impersonation::actor_id(session).ok_or_else(|| laravel::abort(401))?;
+            impersonation::record_expired(actor).await?;
             session.invalidate()?;
-            let _ = impersonation::record_expired().await;
             return Err(laravel::abort(401));
         }
         Ok(next.run(request).await)

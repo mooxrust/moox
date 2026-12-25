@@ -88,7 +88,7 @@ async fn enter_with(id: TenantId, allow_down: bool) -> laravel::Result<()> {
     laravel::context::add(STATE, "tenant".to_owned());
     laravel::context::add(TENANT, id.as_str().to_owned());
     if settings().mode()? == Mode::Database {
-        database::register_tenant_connection(&id).await?;
+        database::use_tenant_connection(&id).await?;
     }
     Ok(())
 }
@@ -119,7 +119,7 @@ async fn bind_boxed<T: Send>(
         }
         (Mode::Database, State::Tenant) => {
             let id = require()?;
-            database::register_tenant_connection(&id).await?;
+            database::use_tenant_connection(&id).await?;
             laravel::db::using_connection(database::connection_name(&id), work).await
         }
         (Mode::Shared, State::Central) => {

@@ -62,12 +62,12 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-demo` | Moox Demo | Demo | planned |
 | `moox/moox-hub` | Moox Hub | Plugins and themes | planned |
 | `moox/moox-registry` | Moox Package Registry | Package registry, part of Moox Hub | planned |
-| `moox/moox-central` | Moox Central | Run many Moox apps, for resellers, agencies and companies | planned |
-| `moox/moox-devops` | Moox Devops | Monitor and deploy many Moox apps | planned |
-| `moox/moox-build` | Moox Build | Generate Moox apps | planned |
+| `moox/moox-central` | Moox Central | Run many Moox apps, for resellers, agencies and companies | exists |
+| `moox/moox-devops` | Moox Devops | Monitor and deploy many Moox apps | exists |
+| `moox/moox-build` | Moox Build | Generate Moox apps | exists |
 | `moox/moox-builder` | Moox Builder | Develop and distribute plugins, part of Moox Build | planned |
 | `moox/moox-designer` | Moox Designer | Develop and distribute themes, part of Moox Build | planned |
-| `moox/moox-cloud` | Moox Cloud | Managed Moox on Laravel Cloud | planned |
+| `moox/moox-cloud` | Moox Cloud | Managed Moox on Laravel Cloud | exists |
 
 ### Development
 

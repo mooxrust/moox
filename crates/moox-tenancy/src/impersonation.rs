@@ -186,11 +186,11 @@ pub async fn stop(
     Ok(Redirect::to(format!("{scheme}://{host}/tenancy/me")))
 }
 
-pub async fn record_expired() -> laravel::Result<()> {
+pub async fn record_expired(actor: i64) -> laravel::Result<()> {
     let tenant = context::current();
     audit::record_central(
         "impersonation.expired",
-        0,
+        actor,
         tenant.as_ref().map(crate::id::TenantId::as_str),
         "impersonation.expired",
     )
@@ -199,7 +199,7 @@ pub async fn record_expired() -> laravel::Result<()> {
         audit::record_activity(
             tenant.as_str(),
             "impersonation.expired",
-            0,
+            actor,
             "impersonation.expired",
         )
         .await?;

@@ -35,7 +35,6 @@ impl ServiceProvider for TenancyProvider {
             route.get("/tenancy/impersonate/consume", http::consume_impersonation);
             route.post("/tenancy/impersonate/stop", http::stop_impersonation);
             route.get("/tenancy/tenants", http::tenants);
-            route.post("/tenancy/users", http::create_tenant_user);
             route.post("/tenancy/settings", http::write_central_setting);
         });
         app.routing().api(|route| {

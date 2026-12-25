@@ -16,7 +16,7 @@ pub async fn prepare_central() -> laravel::Result<()> {
     let current = manager.default_connection_name();
     let config = manager.configuration(&current)?;
     manager.add_connection(CENTRAL, config);
-    Ok(())
+    ensure_installation().await
 }
 
 pub async fn on_central<T>(work: impl Future<Output = laravel::Result<T>>) -> laravel::Result<T> {
@@ -35,17 +35,34 @@ pub async fn register_tenant_connection(id: &TenantId) -> laravel::Result<()> {
     Ok(())
 }
 
+pub async fn use_tenant_connection(id: &TenantId) -> laravel::Result<()> {
+    register_tenant_connection(id).await?;
+    if owns_database(id).await? {
+        Ok(())
+    } else {
+        Err(laravel::Error::msg(
+            "tenant database is not owned by this installation",
+        ))
+    }
+}
+
 pub async fn provision(id: &TenantId) -> laravel::Result<()> {
     let created = create_database(id).await?;
     register_tenant_connection(id).await?;
-    let migrated = db::using_connection(connection_name(id), migrate_tenant()).await;
-    if let Err(error) = migrated {
+    if let Err(error) = mark_owner(id).await {
         if created {
-            drop_tenant(id).await?;
+            let _ = drop_created_database(id).await;
         }
         return Err(error);
     }
-    mark_owner(id).await
+    let migrated = db::using_connection(connection_name(id), migrate_tenant()).await;
+    if let Err(error) = migrated {
+        if created {
+            let _ = drop_tenant(id).await;
+        }
+        return Err(error);
+    }
+    Ok(())
 }
 
 pub async fn drop_tenant(id: &TenantId) -> laravel::Result<()> {
@@ -81,6 +98,9 @@ async fn create_database(id: &TenantId) -> laravel::Result<bool> {
         if owns_database(id).await? {
             return Ok(false);
         }
+        if empty_unmarked_database(id).await? && database_owned_by_current_role(id).await? {
+            return Ok(true);
+        }
         return Err(laravel::Error::msg(
             "tenant database already exists and is not owned by this installation",
         ));
@@ -91,6 +111,35 @@ async fn create_database(id: &TenantId) -> laravel::Result<bool> {
         .unprepared()
         .await?;
     Ok(true)
+}
+
+async fn drop_created_database(id: &TenantId) -> laravel::Result<()> {
+    if !database_exists(id).await? {
+        return Ok(());
+    }
+    let name = id.database_name();
+    db::connection(CENTRAL)?
+        .query(AssertSqlSafe(format!(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{name}' AND pid <> pg_backend_pid()"
+        )))
+        .select()
+        .await?;
+    db::connection(CENTRAL)?
+        .query(AssertSqlSafe(format!("DROP DATABASE IF EXISTS \"{name}\"")))
+        .unprepared()
+        .await?;
+    Ok(())
+}
+
+async fn database_owned_by_current_role(id: &TenantId) -> laravel::Result<bool> {
+    let name = id.database_name();
+    let row = db::connection(CENTRAL)?
+        .query(AssertSqlSafe(format!(
+            "SELECT 1 AS present FROM pg_database d JOIN pg_roles r ON r.oid = d.datdba WHERE d.datname = '{name}' AND r.rolname = current_user"
+        )))
+        .select_one()
+        .await?;
+    Ok(row.is_some())
 }
 
 async fn database_exists(id: &TenantId) -> laravel::Result<bool> {
@@ -107,6 +156,7 @@ async fn database_exists(id: &TenantId) -> laravel::Result<bool> {
 async fn owns_database(id: &TenantId) -> laravel::Result<bool> {
     register_tenant_connection(id).await?;
     let tenant = id.as_str().to_owned();
+    let installation = installation_id().await?;
     db::using_connection(connection_name(id), async {
         if !db::default_connection()?
             .schema()
@@ -115,28 +165,108 @@ async fn owns_database(id: &TenantId) -> laravel::Result<bool> {
         {
             return Ok(false);
         }
-        let row = db::query!("SELECT tenant_id FROM moox_tenancy_owner WHERE tenant_id = {tenant}")
-            .select_one()
-            .await?;
+        if !has_installation_column().await? {
+            return Ok(false);
+        }
+        let row = db::query!(
+            "SELECT tenant_id FROM moox_tenancy_owner WHERE tenant_id = {tenant} AND installation_id = {installation}"
+        )
+        .select_one()
+        .await?;
         Ok(row.is_some())
     })
     .await
 }
 
+async fn empty_unmarked_database(id: &TenantId) -> laravel::Result<bool> {
+    register_tenant_connection(id).await?;
+    match db::using_connection(connection_name(id), async {
+        if db::default_connection()?
+            .schema()
+            .has_table("moox_tenancy_owner")
+            .await?
+        {
+            return Ok::<bool, laravel::Error>(false);
+        }
+        let row = db::query!(
+            "SELECT COUNT(*) AS total FROM information_schema.tables WHERE table_schema = 'public'"
+        )
+        .select_one()
+        .await?
+        .ok_or_else(|| laravel::Error::msg("tenant database table list is missing"))?;
+        let total: i64 = row.try_get("total")?;
+        Ok(total == 0)
+    })
+    .await
+    {
+        Ok(empty) => Ok(empty),
+        Err(_) => Ok(false),
+    }
+}
+
 async fn mark_owner(id: &TenantId) -> laravel::Result<()> {
     let tenant = id.as_str().to_owned();
+    let installation = installation_id().await?;
     db::using_connection(connection_name(id), async {
-        db::query!("CREATE TABLE IF NOT EXISTS moox_tenancy_owner (tenant_id TEXT PRIMARY KEY)")
-            .statement()
-            .await?;
         db::query!(
-            "INSERT INTO moox_tenancy_owner (tenant_id) VALUES ({tenant}) ON CONFLICT (tenant_id) DO NOTHING"
+            "CREATE TABLE IF NOT EXISTS moox_tenancy_owner (tenant_id TEXT PRIMARY KEY, installation_id TEXT NOT NULL)"
+        )
+        .statement()
+        .await?;
+        db::query!(
+            "ALTER TABLE moox_tenancy_owner ADD COLUMN IF NOT EXISTS installation_id TEXT"
+        )
+        .statement()
+        .await?;
+        db::query!(
+            "INSERT INTO moox_tenancy_owner (tenant_id, installation_id) VALUES ({tenant}, {installation}) ON CONFLICT (tenant_id) DO UPDATE SET installation_id = EXCLUDED.installation_id"
         )
         .statement()
         .await?;
         Ok(())
     })
     .await
+}
+
+async fn ensure_installation() -> laravel::Result<()> {
+    on_central(async {
+        db::query!("CREATE TABLE IF NOT EXISTS moox_tenancy_installation (id TEXT PRIMARY KEY)")
+            .statement()
+            .await?;
+        let existing = db::query!("SELECT id FROM moox_tenancy_installation LIMIT 1")
+            .select_one()
+            .await?;
+        if existing.is_some() {
+            return Ok(());
+        }
+        let id = laravel::str::random(32);
+        db::query!("INSERT INTO moox_tenancy_installation (id) VALUES ({id})")
+            .statement()
+            .await?;
+        Ok(())
+    })
+    .await
+}
+
+async fn installation_id() -> laravel::Result<String> {
+    ensure_installation().await?;
+    on_central(async {
+        let row = db::query!("SELECT id FROM moox_tenancy_installation LIMIT 1")
+            .select_one()
+            .await?
+            .ok_or_else(|| laravel::Error::msg("tenancy installation id is missing"))?;
+        row.try_get("id")
+    })
+    .await
+}
+
+async fn has_installation_column() -> laravel::Result<bool> {
+    let row = db::query!(
+        "SELECT 1 AS present FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'moox_tenancy_owner' AND column_name = 'installation_id'"
+    )
+    .select_one()
+    .await?;
+    Ok(row.is_some())
 }
 
 pub fn connection_name(id: &TenantId) -> String {

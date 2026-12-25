@@ -59,9 +59,6 @@ pub async fn protect(table: &str) -> laravel::Result<()> {
             "registered tenant table {table} has no tenant_id column"
         )));
     }
-    if already_protected(table).await? {
-        return Ok(());
-    }
     let ident = quote_ident(table)?;
     db::default_connection()?
         .query(AssertSqlSafe(format!(
@@ -93,22 +90,6 @@ pub async fn protect(table: &str) -> laravel::Result<()> {
         .statement()
         .await?;
     Ok(())
-}
-
-async fn already_protected(table: &str) -> laravel::Result<bool> {
-    let table = table.to_owned();
-    let row = db::query!(
-        "SELECT c.relrowsecurity, c.relforcerowsecurity, EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = {table} AND policyname = 'moox_tenancy_isolation') AS has_policy FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = {table}"
-    )
-    .select_one()
-    .await?;
-    let Some(row) = row else {
-        return Ok(false);
-    };
-    let enabled: bool = row.try_get("relrowsecurity")?;
-    let forced: bool = row.try_get("relforcerowsecurity")?;
-    let policy: bool = row.try_get("has_policy")?;
-    Ok(enabled && forced && policy)
 }
 
 async fn has_tenant_column(table: &str) -> laravel::Result<bool> {

@@ -447,7 +447,8 @@ fn replace_skeleton_database_url(env_path: &Path, example: &str) -> Result<()> {
         return Ok(());
     };
     let example_user = database_login(example_url).map(|(user, _)| user);
-    if current_url == "postgres://postgres@127.0.0.1/laravel"
+    if (current_url == "postgres://postgres@127.0.0.1/laravel"
+        || current_url == "postgres://postgres@127.0.0.1/moox_test")
         && example_user
             .as_deref()
             .is_some_and(|user| user != "postgres")
@@ -474,7 +475,29 @@ fn replace_skeleton_app_url(env_path: &Path, example: &str) -> Result<()> {
         values.insert("APP_URL".into(), example_url.clone());
         fs::write(env_path, render_env(&current, &values))?;
     }
-    replace_legacy_central_host(env_path, example)
+    replace_legacy_central_host(env_path, example)?;
+    replace_empty_queue_connections(env_path, example)
+}
+
+fn replace_empty_queue_connections(env_path: &Path, example: &str) -> Result<()> {
+    let current = fs::read_to_string(env_path)?;
+    let mut values = parse_env(&current);
+    let example_values = parse_env(example);
+    let mut changed = false;
+    for key in ["DB_QUEUE_CONNECTION", "DB_QUEUE_FAILED_CONNECTION"] {
+        let current_empty = values.get(key).is_none_or(|value| value.trim().is_empty());
+        if current_empty
+            && let Some(example_value) = example_values.get(key)
+            && !example_value.trim().is_empty()
+        {
+            values.insert(key.into(), example_value.clone());
+            changed = true;
+        }
+    }
+    if changed {
+        fs::write(env_path, render_env(&current, &values))?;
+    }
+    Ok(())
 }
 
 fn replace_legacy_central_host(env_path: &Path, example: &str) -> Result<()> {

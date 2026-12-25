@@ -168,6 +168,32 @@ fn database_exists(name: &str) -> bool {
     ) == "1"
 }
 
+fn run_suffix() -> String {
+    static SUFFIX: OnceLock<String> = OnceLock::new();
+    SUFFIX
+        .get_or_init(|| std::process::id().to_string())
+        .clone()
+}
+
+fn db_acme() -> String {
+    format!("a{}", run_suffix())
+}
+
+fn db_globex() -> String {
+    format!("g{}", run_suffix())
+}
+
+fn db_name(id: &str) -> String {
+    format!("moox_tenant_{}", id.replace('-', "_"))
+}
+
+fn installation_id() -> String {
+    psql(
+        "postgres://moox_tenancy:moox_tenancy@127.0.0.1/moox_tenancy_test",
+        "SELECT id FROM moox_tenancy_installation LIMIT 1",
+    )
+}
+
 fn owned_tenant_database(name: &str, tenant: &str) -> bool {
     if !database_exists(name) {
         return false;
@@ -179,19 +205,16 @@ fn owned_tenant_database(name: &str, tenant: &str) -> bool {
     if !has_table {
         return false;
     }
+    let installation = installation_id();
+    if installation.is_empty() {
+        return false;
+    }
     psql(
         &format!("postgres://postgres@127.0.0.1/{name}"),
-        &format!("SELECT tenant_id FROM moox_tenancy_owner WHERE tenant_id = '{tenant}'"),
-    ) == tenant
-}
-
-fn database_owner(name: &str) -> String {
-    psql(
-        "postgres://postgres@127.0.0.1/postgres",
         &format!(
-            "SELECT r.rolname FROM pg_database d JOIN pg_roles r ON r.oid = d.datdba WHERE d.datname = '{name}'"
+            "SELECT tenant_id FROM moox_tenancy_owner WHERE tenant_id = '{tenant}' AND installation_id = '{installation}'"
         ),
-    )
+    ) == tenant
 }
 
 fn drop_foreign_database(name: &str) {
@@ -225,46 +248,46 @@ fn drop_owned_tenant_database(name: &str, tenant: &str) {
     if !database_exists(name) {
         return;
     }
-    let owned = owned_tenant_database(name, tenant);
-    let leftover = !owned && database_owner(name) == "moox_tenancy";
     assert!(
-        owned || leftover,
+        owned_tenant_database(name, tenant),
         "refusing to drop unowned tenant database {name}"
     );
-    let terminated = Command::new("psql")
-        .args([
-            "postgres://postgres@127.0.0.1/postgres",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-c",
-            &format!(
-                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{name}' AND pid <> pg_backend_pid();"
-            ),
-        ])
-        .output()
-        .expect("terminate tenant connections");
-    assert!(terminated.status.success());
-    let dropped = Command::new("psql")
-        .args([
-            "postgres://postgres@127.0.0.1/postgres",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-c",
-            &format!("DROP DATABASE IF EXISTS \"{name}\";"),
-        ])
-        .output()
-        .expect("drop tenant database");
-    assert!(dropped.status.success());
+    drop_foreign_database(name);
+}
+
+fn drop_run_tenant_databases() {
+    let acme = db_acme();
+    let globex = db_globex();
+    drop_owned_tenant_database(&db_name(&acme), &acme);
+    drop_owned_tenant_database(&db_name(&globex), &globex);
 }
 
 async fn prepare_database_mode() {
-    drop_owned_tenant_database("moox_tenant_acme", "acme");
-    drop_owned_tenant_database("moox_tenant_globex", "globex");
     laravel::db::migrate().await.expect("migrate");
     laravel::db::query!("TRUNCATE moox_tenancy_impersonation_tokens, moox_tenancy_activity, moox_tenancy_audit, moox_tenancy_domains, moox_tenancy_tenants, users RESTART IDENTITY CASCADE")
         .statement()
         .await
         .ok();
+    drop_run_tenant_databases();
+}
+
+async fn seed_database_tenants() {
+    let acme = db_acme();
+    let globex = db_globex();
+    create_tenant(
+        TenantId::parse(&acme).expect("id"),
+        "Acme",
+        "acme.tenancy.test",
+    )
+    .await
+    .expect("acme");
+    create_tenant(
+        TenantId::parse(&globex).expect("id"),
+        "Globex",
+        "globex.tenancy.test",
+    )
+    .await
+    .expect("globex");
 }
 
 async fn current_database() -> String {
@@ -345,7 +368,7 @@ async fn the_same_email_can_exist_in_two_tenants(app: Application) {
             "password": "secret-password"
         }))
         .await
-        .assert_status(401);
+        .assert_status(404);
 }
 
 #[laravel::test(app = create_shared)]
@@ -743,7 +766,7 @@ async fn a_tenant_user_cannot_create_another_user(app: Application) {
             "password": "secret-password"
         }))
         .await
-        .assert_status(403);
+        .assert_status(404);
 }
 
 #[laravel::test(app = create_shared)]
@@ -957,10 +980,11 @@ async fn database_mode_creates_a_tenant_database(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
         prepare_database_mode().await;
-        seed_tenants().await;
-        in_tenant("acme", async {
-            assert_eq!(moox_tenancy::current().expect("tenant").as_str(), "acme");
-            assert_eq!(current_database().await, "moox_tenant_acme");
+        seed_database_tenants().await;
+        let acme = db_acme();
+        in_tenant(&acme, async {
+            assert_eq!(moox_tenancy::current().expect("tenant").as_str(), acme);
+            assert_eq!(current_database().await, db_name(&acme));
             Ok(())
         })
         .await;
@@ -974,7 +998,7 @@ async fn database_mode_creates_a_tenant_database(app: Application) {
     app.get("https://acme.tenancy.test/api/tenancy")
         .await
         .assert_ok()
-        .assert_json_path("tenant", "acme");
+        .assert_json_path("tenant", db_acme());
 }
 
 #[laravel::test(app = create_database)]
@@ -982,13 +1006,15 @@ async fn database_mode_keeps_two_tenants_apart(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
         prepare_database_mode().await;
-        seed_tenants().await;
-        in_tenant("acme", async {
-            moox_tenancy::users_create_for_test("acme", "ada@acme.test").await
+        seed_database_tenants().await;
+        let acme = db_acme();
+        let globex = db_globex();
+        in_tenant(&acme, async {
+            moox_tenancy::users_create_for_test(&acme, "ada@acme.test").await
         })
         .await;
-        in_tenant("globex", async {
-            moox_tenancy::users_create_for_test("globex", "bea@globex.test").await?;
+        in_tenant(&globex, async {
+            moox_tenancy::users_create_for_test(&globex, "bea@globex.test").await?;
             let seen = Users.find_for_login("ada@acme.test").await?;
             assert!(seen.is_none());
             Ok(())
@@ -999,7 +1025,7 @@ async fn database_mode_keeps_two_tenants_apart(app: Application) {
     app.get("https://globex.tenancy.test/api/tenancy")
         .await
         .assert_ok()
-        .assert_json_path("tenant", "globex");
+        .assert_json_path("tenant", db_globex());
 }
 
 #[laravel::test(app = create_database)]
@@ -1007,6 +1033,13 @@ async fn database_mode_refuses_a_foreign_tenant_database(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
         prepare_database_mode().await;
+        if database_exists("moox_tenant_keepme") {
+            assert!(
+                !owned_tenant_database("moox_tenant_keepme", "keepme"),
+                "refusing to replace an owned keepme database"
+            );
+            drop_foreign_database("moox_tenant_keepme");
+        }
         let created = Command::new("psql")
             .args([
                 "postgres://postgres@127.0.0.1/postgres",
@@ -1045,6 +1078,13 @@ async fn database_mode_refuses_a_foreign_tenant_database(app: Application) {
 async fn database_mode_setup_leaves_an_unowned_database(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
+        if database_exists("moox_tenant_keepme") {
+            assert!(
+                !owned_tenant_database("moox_tenant_keepme", "keepme"),
+                "refusing to replace an owned keepme database"
+            );
+            drop_foreign_database("moox_tenant_keepme");
+        }
         let created = Command::new("psql")
             .args([
                 "postgres://postgres@127.0.0.1/postgres",
@@ -1160,13 +1200,15 @@ async fn database_mode_keeps_parallel_requests_apart(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
         prepare_database_mode().await;
-        seed_tenants().await;
-        in_tenant("acme", async {
-            moox_tenancy::users_create_for_test("acme", "ada@acme.test").await
+        seed_database_tenants().await;
+        let acme = db_acme();
+        let globex = db_globex();
+        in_tenant(&acme, async {
+            moox_tenancy::users_create_for_test(&acme, "ada@acme.test").await
         })
         .await;
-        in_tenant("globex", async {
-            moox_tenancy::users_create_for_test("globex", "bea@globex.test").await
+        in_tenant(&globex, async {
+            moox_tenancy::users_create_for_test(&globex, "bea@globex.test").await
         })
         .await;
     })
@@ -1202,4 +1244,305 @@ async fn database_mode_keeps_parallel_requests_apart(app: Application) {
         .await
         .assert_redirect()
         .assert_guest();
+}
+
+#[laravel::test(app = create_database)]
+async fn database_mode_refuses_another_installations_tenant_database(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_database_mode().await;
+        let tenant = format!("o{}", run_suffix());
+        let name = db_name(&tenant);
+        if database_exists(&name) {
+            assert!(
+                !owned_tenant_database(&name, &tenant),
+                "refusing to replace an owned database {name}"
+            );
+            drop_foreign_database(&name);
+        }
+        let created = Command::new("psql")
+            .args([
+                "postgres://postgres@127.0.0.1/postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &format!("CREATE DATABASE \"{name}\""),
+            ])
+            .status()
+            .expect("create foreign database");
+        assert!(created.success());
+        let marked = Command::new("psql")
+            .args([
+                &format!("postgres://postgres@127.0.0.1/{name}"),
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &format!(
+                    "CREATE TABLE moox_tenancy_owner (tenant_id TEXT PRIMARY KEY, installation_id TEXT NOT NULL); INSERT INTO moox_tenancy_owner (tenant_id, installation_id) VALUES ('{tenant}', 'other-installation');"
+                ),
+            ])
+            .status()
+            .expect("mark foreign database");
+        assert!(marked.success());
+        let error = create_tenant(
+            TenantId::parse(&tenant).expect("id"),
+            "Other",
+            "other.tenancy.test",
+        )
+        .await
+        .expect_err("foreign installation");
+        assert!(error.to_string().contains("not owned by this installation"));
+        assert!(database_exists(&name));
+        drop_foreign_database(&name);
+    })
+    .await;
+}
+
+#[laravel::test(app = create_database)]
+async fn database_mode_reclaims_an_empty_unmarked_database(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_database_mode().await;
+        let tenant = format!("r{}", run_suffix());
+        let name = db_name(&tenant);
+        if database_exists(&name) {
+            assert!(
+                !owned_tenant_database(&name, &tenant),
+                "refusing to replace an owned database {name}"
+            );
+            drop_foreign_database(&name);
+        }
+        let created = Command::new("psql")
+            .args([
+                "postgres://postgres@127.0.0.1/postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &format!("CREATE DATABASE \"{name}\" OWNER moox_tenancy"),
+            ])
+            .status()
+            .expect("create empty database");
+        assert!(created.success());
+        let granted = Command::new("psql")
+            .args([
+                &format!("postgres://postgres@127.0.0.1/{name}"),
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                "GRANT ALL ON SCHEMA public TO moox_tenancy; ALTER SCHEMA public OWNER TO moox_tenancy;",
+            ])
+            .output()
+            .expect("grant empty database");
+        assert!(granted.status.success());
+        create_tenant(
+            TenantId::parse(&tenant).expect("id"),
+            "Reclaim",
+            "reclaim.tenancy.test",
+        )
+        .await
+        .expect("reclaim");
+        assert!(owned_tenant_database(&name, &tenant));
+        delete_tenant(&TenantId::parse(&tenant).expect("id"))
+            .await
+            .expect("delete");
+        assert!(!database_exists(&name));
+    })
+    .await;
+}
+
+#[laravel::test(app = create_database)]
+async fn database_mode_hides_a_tenant_after_the_installation_id_changes(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_database_mode().await;
+        seed_database_tenants().await;
+        let acme = db_acme();
+        let original = installation_id();
+        laravel::db::query!("UPDATE moox_tenancy_installation SET id = 'other-installation'")
+            .statement()
+            .await
+            .expect("rewrite installation");
+        let hidden = within_tenant(TenantId::parse(&acme).expect("id"), async { Ok(()) }).await;
+        assert!(hidden.is_err());
+        laravel::db::query!("UPDATE moox_tenancy_installation SET id = {original}")
+            .statement()
+            .await
+            .expect("restore installation");
+        delete_tenant(&TenantId::parse(&acme).expect("id"))
+            .await
+            .expect("delete");
+        delete_tenant(&TenantId::parse(db_globex()).expect("id"))
+            .await
+            .expect("delete globex");
+    })
+    .await;
+}
+
+fn ensure_named_database(name: &str) {
+    let exists = psql(
+        "postgres://postgres@127.0.0.1/postgres",
+        &format!("SELECT 1 FROM pg_database WHERE datname = '{name}'"),
+    );
+    if exists != "1" {
+        let created = Command::new("psql")
+            .args([
+                "postgres://postgres@127.0.0.1/postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &format!("CREATE DATABASE \"{name}\" OWNER moox_tenancy"),
+            ])
+            .status()
+            .expect("create later database");
+        assert!(created.success());
+    }
+    let granted = Command::new("psql")
+        .args([
+            &format!("postgres://postgres@127.0.0.1/{name}"),
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-c",
+            "GRANT ALL ON SCHEMA public TO moox_tenancy; ALTER SCHEMA public OWNER TO moox_tenancy;",
+        ])
+        .output()
+        .expect("grant later database");
+    assert!(granted.status.success());
+}
+
+fn configure_later(mode: &'static str, database: &'static str) -> ApplicationBuilder {
+    prepare_database();
+    ensure_named_database(database);
+    let url = match database {
+        "moox_tenancy_later_shared" => {
+            "postgres://moox_tenancy:moox_tenancy@127.0.0.1/moox_tenancy_later_shared"
+        }
+        "moox_tenancy_later_database" => {
+            "postgres://moox_tenancy:moox_tenancy@127.0.0.1/moox_tenancy_later_database"
+        }
+        _ => panic!("unknown later database"),
+    };
+    let mut envs = vec![
+        ("DB_CONNECTION", "postgres"),
+        ("DATABASE_URL", url),
+        ("CACHE_STORE", "memory"),
+        ("SESSION_DRIVER", "memory"),
+        (
+            "APP_KEY",
+            "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        ),
+        ("APP_URL", "https://central.tenancy.test"),
+        ("MOOX_TENANCY_MODE", mode),
+        ("MOOX_TENANCY_CENTRAL_HOST", "central.tenancy.test"),
+        ("MOOX_TENANCY_SUPER_ADMIN_EMAIL", "admin@tenancy.test"),
+        ("MOOX_TENANCY_SUPER_ADMIN_PASSWORD", "secret-password"),
+        ("MOOX_TENANCY_IMPERSONATION_MINUTES", "15"),
+    ];
+    if mode == "database" {
+        envs.push(("QUEUE_CONNECTION", "database"));
+        envs.push(("DB_QUEUE_CONNECTION", "moox_tenancy_central"));
+        envs.push(("DB_QUEUE_FAILED_CONNECTION", "moox_tenancy_central"));
+    } else {
+        envs.push(("QUEUE_CONNECTION", "sync"));
+    }
+    Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs(envs)
+        .with_providers(|providers| {
+            providers.add(CoreProvider);
+            providers.add(TenancyProvider);
+        })
+        .with_auth(|auth, _| {
+            auth.session::<Users>();
+        })
+        .with_routing(|routing, _| {
+            routing.health("/up");
+        })
+}
+
+fn create_later_shared() -> Application {
+    configure_later("shared", "moox_tenancy_later_shared").create()
+}
+
+fn create_later_database() -> Application {
+    configure_later("database", "moox_tenancy_later_database").create()
+}
+
+async fn prepare_later_platform() {
+    laravel::db::query!("DROP TABLE IF EXISTS moox_tenancy_impersonation_tokens, moox_tenancy_activity, moox_tenancy_audit, moox_tenancy_domains, moox_tenancy_tenants, moox_tenancy_settings, moox_tenancy_installation, users, migrations CASCADE")
+        .statement()
+        .await
+        .ok();
+    laravel::db::query!("CREATE TABLE users (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, password TEXT NOT NULL, remember_token TEXT)")
+        .statement()
+        .await
+        .expect("users");
+}
+
+#[laravel::test(app = create_later_shared)]
+async fn later_install_shared_isolates_two_tenants(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_later_platform().await;
+    })
+    .await;
+    app.command("migrate").await.assert_successful();
+    app.command("moox:install --only=tenancy")
+        .await
+        .assert_successful();
+    app.scope(async || {
+        seed_tenants().await;
+        in_tenant("acme", async {
+            moox_tenancy::users_create_for_test("acme", "ada@example.test").await
+        })
+        .await;
+        in_tenant("globex", async {
+            let seen = Users.find_for_login("ada@example.test").await?;
+            assert!(seen.is_none());
+            Ok(())
+        })
+        .await;
+    })
+    .await;
+    app.get("https://acme.tenancy.test/api/tenancy")
+        .await
+        .assert_ok()
+        .assert_json_path("tenant", "acme");
+}
+
+#[laravel::test(app = create_later_database)]
+async fn later_install_database_isolates_two_tenants(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_later_platform().await;
+    })
+    .await;
+    app.command("migrate").await.assert_successful();
+    app.command("moox:install --only=tenancy")
+        .await
+        .assert_successful();
+    app.scope(async || {
+        seed_database_tenants().await;
+        let acme = db_acme();
+        let globex = db_globex();
+        in_tenant(&acme, async {
+            moox_tenancy::users_create_for_test(&acme, "ada@acme.test").await
+        })
+        .await;
+        in_tenant(&globex, async {
+            let seen = Users.find_for_login("ada@acme.test").await?;
+            assert!(seen.is_none());
+            Ok(())
+        })
+        .await;
+        delete_tenant(&TenantId::parse(&acme).expect("id"))
+            .await
+            .expect("delete acme");
+        delete_tenant(&TenantId::parse(&globex).expect("id"))
+            .await
+            .expect("delete globex");
+    })
+    .await;
+    app.get("https://acme.tenancy.test/api/tenancy")
+        .await
+        .assert_not_found();
 }

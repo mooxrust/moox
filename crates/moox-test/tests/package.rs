@@ -255,6 +255,54 @@ async fn attaching_a_tag_writes_the_current_tenant(app: Application) -> laravel:
     .await
 }
 
+#[laravel::test(app = create_tenancy)]
+async fn posts_and_tags_stay_inside_the_current_tenant(app: Application) -> laravel::Result<()> {
+    create_tenant(
+        TenantId::parse("acme").expect("id"),
+        "Acme",
+        "acme.moox-test.test",
+    )
+    .await?;
+    create_tenant(
+        TenantId::parse("globex").expect("id"),
+        "Globex",
+        "globex.moox-test.test",
+    )
+    .await?;
+    within_tenant(TenantId::parse("acme").expect("id"), async {
+        let tag = Tag::factory().create().await?;
+        let post = Post::factory().create().await?;
+        post.tags().attach(&tag).await?;
+        Ok(())
+    })
+    .await?;
+    within_tenant(TenantId::parse("globex").expect("id"), async {
+        let posts = Post::all().await?;
+        let tags = Tag::all().await?;
+        assert!(posts.is_empty());
+        assert!(tags.is_empty());
+        Ok(())
+    })
+    .await?;
+    app.get("https://globex.moox-test.test/api/posts")
+        .await
+        .assert_ok()
+        .assert_json_path("total", 0);
+    app.get("https://globex.moox-test.test/api/tags")
+        .await
+        .assert_ok()
+        .assert_json_path("total", 0);
+    app.get("https://acme.moox-test.test/api/posts")
+        .await
+        .assert_ok()
+        .assert_json_path("total", 1);
+    app.get("https://acme.moox-test.test/api/tags")
+        .await
+        .assert_ok()
+        .assert_json_path("total", 1);
+    Ok(())
+}
+
 async fn insert_tag(slug: &str, tenant_id: Option<&str>) -> laravel::Result<()> {
     laravel::db::table("tags")
         .insert(

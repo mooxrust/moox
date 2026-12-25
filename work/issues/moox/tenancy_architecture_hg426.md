@@ -5,7 +5,7 @@ type: feature
 status: active
 priority: 2
 scope: [moox/moox-tenancy]
-affects: [moox/moox-core, moox/moox-jobs, moox/moox-schedule, moox/moox-user, moox/moox-permission, moox/moox-admin, moox/moox-test, moox/moox, repo/docs, repo/rust, repo/xtask]
+affects: [moox/moox-core, moox/moox-jobs, moox/moox-schedule, moox/moox-user, moox/moox-permission, moox/moox-admin, moox/moox-test, moox/moox, moox/moox-central, moox/moox-cloud, moox/moox-build, moox/moox-devops, repo/docs, repo/rust, repo/xtask]
 parent:
 blocked_by: []
 assignee: alf_grok_moox_tenancy-plan
@@ -170,6 +170,8 @@ Shipped on this branch:
 - `moox-test` posts and tags keep a slug unique per tenant and write `tenant_id` from the current tenant. `post_tag` attach writes `tenant_id`. Tenant tables are registered before RLS boot.
 - `moox-test` blueprint loads Core and Tenancy and connects as `moox_tenancy`
 - Platform and crate tenancy marks live in [`work/scopes.md`](../../scopes.md)
+- Tenant databases belong to one installation id. Provision writes the owner marker before migrate and drops the database it created when setup fails.
+- `moox-central` and `moox-cloud` start in `database` mode. `moox-build` starts in `shared` mode. `moox` and `moox-devops` start without tenancy. Later installation is tested once per mode.
 
 Still open against done-when, tracked in [jn8nj](tenancy_follow-up_jn8nj.md):
 

@@ -131,15 +131,6 @@ pub async fn login_form() -> &'static str {
     "login"
 }
 
-pub async fn create_tenant_user(auth: Auth<User>) -> laravel::Result<Json<serde_json::Value>> {
-    context::require()?;
-    let actor = auth.user().await?.ok_or_else(|| laravel::abort(401))?;
-    if actor.disabled {
-        return Err(laravel::abort(401));
-    }
-    Err(laravel::abort(403))
-}
-
 pub async fn write_central_setting(
     auth: Auth<User>,
     request: Request,
