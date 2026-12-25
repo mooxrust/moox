@@ -14,6 +14,7 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
+| [Stage crates.io dumps and partition download history](work/issues/datio/source-crates-io_stage-dump_abov8.md) | bug | `datio/datio-source-crates-io` | yes |
 | [Generate OpenAPI and typed clients from the REST code](work/issues/inbox/openapi_ucdz9.md) | feature |  | no |
 | [Add continuous integration](work/issues/repo/all_ci_y2q33.md) | task | `repo/*` | no |
 | [Detect changes outside the declared scope](work/issues/repo/xtask_scope-check_f7flg.md) | feature | `repo/xtask` | no |
