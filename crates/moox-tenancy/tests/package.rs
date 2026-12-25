@@ -1358,16 +1358,20 @@ async fn database_mode_hides_a_tenant_after_the_installation_id_changes(app: App
         seed_database_tenants().await;
         let acme = db_acme();
         let original = installation_id();
-        laravel::db::query!("UPDATE moox_tenancy_installation SET id = 'other-installation'")
-            .statement()
-            .await
-            .expect("rewrite installation");
+        laravel::db::query!(
+            "UPDATE moox_tenancy_installation SET id = 'other-installation' WHERE id = {original}"
+        )
+        .statement()
+        .await
+        .expect("rewrite installation");
         let hidden = within_tenant(TenantId::parse(&acme).expect("id"), async { Ok(()) }).await;
         assert!(hidden.is_err());
-        laravel::db::query!("UPDATE moox_tenancy_installation SET id = {original}")
-            .statement()
-            .await
-            .expect("restore installation");
+        laravel::db::query!(
+            "UPDATE moox_tenancy_installation SET id = {original} WHERE id = 'other-installation'"
+        )
+        .statement()
+        .await
+        .expect("restore installation");
         delete_tenant(&TenantId::parse(&acme).expect("id"))
             .await
             .expect("delete");

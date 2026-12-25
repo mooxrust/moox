@@ -230,20 +230,32 @@ async fn mark_owner(id: &TenantId) -> laravel::Result<()> {
 
 async fn ensure_installation() -> laravel::Result<()> {
     on_central(async {
-        db::query!("CREATE TABLE IF NOT EXISTS moox_tenancy_installation (id TEXT PRIMARY KEY)")
+        laravel::db::transaction(async |_tx| {
+            let lock = 87236402;
+            db::query!("SELECT pg_advisory_xact_lock({lock})")
+                .select_one()
+                .await?;
+            db::query!("CREATE TABLE IF NOT EXISTS moox_tenancy_installation (id TEXT PRIMARY KEY)")
+                .statement()
+                .await?;
+            db::query!(
+                "DELETE FROM moox_tenancy_installation WHERE id <> (SELECT id FROM moox_tenancy_installation ORDER BY id LIMIT 1)"
+            )
             .statement()
             .await?;
-        let existing = db::query!("SELECT id FROM moox_tenancy_installation LIMIT 1")
-            .select_one()
-            .await?;
-        if existing.is_some() {
-            return Ok(());
-        }
-        let id = laravel::str::random(32);
-        db::query!("INSERT INTO moox_tenancy_installation (id) VALUES ({id})")
-            .statement()
-            .await?;
-        Ok(())
+            let existing = db::query!("SELECT id FROM moox_tenancy_installation LIMIT 1")
+                .select_one()
+                .await?;
+            if existing.is_some() {
+                return Ok(());
+            }
+            let id = laravel::str::random(32);
+            db::query!("INSERT INTO moox_tenancy_installation (id) VALUES ({id})")
+                .statement()
+                .await?;
+            Ok(())
+        })
+        .await
     })
     .await
 }
