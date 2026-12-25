@@ -86,7 +86,7 @@ Without the tenancy crate, there is no tenant context and packages run as today.
 
 Moox Rust gets a core installer, as Moox PHP has `moox:install`. The installer lives in `moox-core`. Crates extend it with their own installation steps.
 
-The first Super-Admin is created by the tenancy installation step, not by a seeder hidden in a blueprint. `moox-core` is currently marked unclear in the scope list. This design needs that crate for the installer.
+The first Super-Admin is created by the tenancy installation step, not by a seeder hidden in a blueprint. The installer lives in `moox-core`.
 
 ### Jobs, schedule, cache
 
@@ -163,7 +163,7 @@ Repository state used for this draft: `main` `8a52d45`.
 | App still connects as `postgres` | RLS does not apply | non-superuser role and startup check |
 | Laravel 0.5 one session guard | Super-Admin cannot keep a second model yet | interim `User` carrier; isolate login in `moox-user` |
 | No Spatie crates in this repository yet | Permission, Media and Activitylog isolation cannot be finished here | keep tenant context in `moox-tenancy`; finish those wrappers with their crates |
-| `moox-core` is still marked unclear | installer work has no confirmed crate home | confirm `moox-core` before treating the installer as approved scope |
+| Installer and tenancy land together | Super-Admin creation has no host | `moox-core` owns the installer; tenancy adds its install step |
 | Later Laravel guards or a replacement tenancy package | this design breaks | keep the break in tenancy and user login |
 | Tenant delete races | leftover rows, files or jobs | delete tenant data before id reuse; reject deleted tenants |
 
@@ -199,11 +199,11 @@ Repository state used for this draft: `main` `8a52d45`.
 - The Super-Admin login host is set by config or env.
 - The first Super-Admin is created by the tenancy installation step.
 - Moox Rust gets a core installer like Moox PHP. Crates extend that installer.
+- The installer lives in `moox-core`.
 
 ### Proposed
 
 - Block admin login, user management, permissions and API protection on this issue.
-- Confirm `moox/moox-core` as a needed crate and put the installer there.
 - Env names: `MOOX_TENANCY_MODE`, `MOOX_TENANCY_CENTRAL_HOST`.
 
 ### Open
@@ -211,7 +211,6 @@ Repository state used for this draft: `main` `8a52d45`.
 1. Remember-me for Super-Admin and tenant users.
 2. Default impersonation session duration.
 3. Whether `moox-devops` later loads tenancy always, with single-tenant meaning one tenant.
-4. Confirm that the installer belongs in `moox-core`, whose scope is still `unclear`.
 
 ## Sources
 
