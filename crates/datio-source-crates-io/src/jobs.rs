@@ -3,16 +3,12 @@ use std::time::{Duration, Instant};
 use futures_util::{StreamExt, stream};
 use laravel::console::command;
 use laravel::queue::{self, Job, Queueable, job};
-use laravel::time::{Timestamp, ToSpan, ZonedDateTimeArithmetic};
+use laravel::time::{Timestamp, ToSpan, ZonedDateTimeArithmetic, civil};
 use laravel::{Error, Result, cache, db};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::{
-    api::{Api, has_snapshot},
-    archives::RefreshDownloadArchive,
-    refresh,
-};
+use crate::{api::Api, archives::RefreshDownloadArchive, refresh};
 
 const RECENT: &str = "/crates?sort=recent-updates&per_page=100";
 const CHANGES_BUDGET: Duration = Duration::from_secs(600);
@@ -38,14 +34,24 @@ pub async fn sync() -> Result<()> {
 }
 
 pub(crate) async fn dispatch_locally() -> Result<()> {
-    dispatch_due(
-        "crates-io:dispatch:dump",
-        24.hours(),
-        crate::dump::ImportDump,
-    )
-    .await?;
-    if !has_snapshot().await? {
-        return Ok(());
+    let snapshot: Option<Timestamp> = db::query!("SELECT snapshot_at FROM crates_io.dump_import")
+        .scalar()
+        .await?;
+    let Some(snapshot) = snapshot else {
+        return dispatch_due(
+            "crates-io:dispatch:dump",
+            24.hours(),
+            crate::dump::ImportDump,
+        )
+        .await;
+    };
+    if let Some(day) = dump_due(snapshot)? {
+        dispatch_due(
+            &format!("crates-io:dispatch:dump:{day}"),
+            24.hours(),
+            crate::dump::ImportDump,
+        )
+        .await?;
     }
 
     dispatch_due("crates-io:dispatch:discovery", 5.minutes(), DiscoverChanges).await?;
@@ -59,6 +65,20 @@ pub(crate) async fn dispatch_locally() -> Result<()> {
     )
     .await?;
     Ok(())
+}
+
+/// The UTC day whose dump is due: after the import hour, while the stored
+/// snapshot predates that day.
+fn dump_due(snapshot: Timestamp) -> Result<Option<civil::Date>> {
+    // laravel::now() is in UTC, the time zone crates.io publishes in.
+    let now = laravel::now();
+    let midnight = now
+        .start_of_day()
+        .map_err(|error| Error::msg(error.to_string()))?;
+    Ok(
+        (now.hour() >= crate::dump::IMPORT_HOUR_UTC && snapshot < midnight.timestamp())
+            .then(|| now.date()),
+    )
 }
 
 async fn dispatch_due(
@@ -410,10 +430,54 @@ async fn mark_finished(name: &str, last_id: Option<i32>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{Scan, save_page};
-    use laravel::db;
+    use crate::dump::ImportDump;
     use laravel::testing::prelude::*;
     use laravel::time::Timestamp;
+    use laravel::{db, queue};
     use serde_json::json;
+
+    fn at(time: &str) -> Timestamp {
+        time.parse().unwrap()
+    }
+
+    async fn set_snapshot(snapshot: &str) -> laravel::Result<()> {
+        let metadata = json!({ "timestamp": snapshot });
+        db::query!(
+            "INSERT INTO crates_io.dump_import (snapshot_at, imported_at, metadata)
+             VALUES ({snapshot}::timestamptz, now(), {metadata})
+             ON CONFLICT (singleton) DO UPDATE SET snapshot_at = excluded.snapshot_at"
+        )
+        .statement()
+        .await?;
+        Ok(())
+    }
+
+    // crates.io publishes the dump shortly after 02:00 UTC. The local worker must
+    // wait for 03:00 UTC, import once per day, and skip a day whose dump it
+    // already has, so it never imports the previous day's dump.
+    #[laravel::test(app = create)]
+    async fn the_dump_is_imported_once_after_its_daily_publication(
+        app: Application,
+    ) -> laravel::Result<()> {
+        let queue = queue::fake();
+        set_snapshot("2026-03-09T02:00:12Z").await?;
+
+        app.travel_to(at("2026-03-10T02:59:00Z"));
+        app.tick("crates-io:dispatch").await?;
+        queue.assert_not_pushed::<ImportDump>();
+
+        app.travel_to(at("2026-03-10T03:00:00Z"));
+        app.tick("crates-io:dispatch").await?;
+        app.travel_to(at("2026-03-10T05:00:00Z"));
+        app.tick("crates-io:dispatch").await?;
+        queue.assert_pushed_times::<ImportDump>(1);
+
+        set_snapshot("2026-03-11T02:00:12Z").await?;
+        app.travel_to(at("2026-03-11T04:00:00Z"));
+        app.tick("crates-io:dispatch").await?;
+        queue.assert_pushed_times::<ImportDump>(1);
+        Ok(())
+    }
 
     fn create() -> Application {
         let url = std::env::var("CRATES_IO_TEST_DATABASE_URL")

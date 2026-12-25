@@ -65,6 +65,10 @@ struct Table {
 
 use laravel::queue::{Queueable, job};
 
+/// crates.io creates its dump daily at 02:00 UTC and publishes it about ten
+/// minutes later. Importing earlier fetches the previous day's dump.
+pub(crate) const IMPORT_HOUR_UTC: i8 = 3;
+
 #[derive(Queueable)]
 pub struct ImportDump;
 

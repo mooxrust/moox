@@ -2,7 +2,7 @@
 id: msbv9
 title: Import the crates.io dump after its daily publication
 type: bug
-status: active
+status: done
 priority: 2
 scope: [datio/datio-source-crates-io]
 affects: []

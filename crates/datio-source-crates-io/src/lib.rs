@@ -130,7 +130,10 @@ impl ServiceProvider for CratesIoProvider {
             .when(move |host| local && host.is_worker())
             .immediately();
         if !local {
-            app.schedule().job(dump::ImportDump).daily().on_one_runner();
+            app.schedule()
+                .job(dump::ImportDump)
+                .daily_at(format!("{:02}:00", dump::IMPORT_HOUR_UTC))
+                .on_one_runner();
             app.schedule()
                 .job(jobs::DiscoverChanges)
                 .every_five_minutes()
