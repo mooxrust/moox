@@ -11,7 +11,22 @@ use std::{
 
 use crate::targets;
 
+pub mod overview;
 pub mod scope;
+
+fn git(root: &Path, args: &[&str]) -> Result<String> {
+    let output = std::process::Command::new("git")
+        .current_dir(root)
+        .args(args)
+        .output()?;
+    ensure!(
+        output.status.success(),
+        "git {} failed: {}",
+        args.join(" "),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).context("Git returned a non-UTF-8 path or revision")
+}
 
 const INDEX: &str = "STATUS.md";
 

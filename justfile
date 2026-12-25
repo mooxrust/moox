@@ -106,6 +106,14 @@ status:
 work-check:
     cargo run --quiet -p xtask -- work-check
 
+# List issues in this worktree and on local and cached remote branches.
+issues scope="":
+    cargo run --quiet -p xtask -- issues {{quote(scope)}}
+
+# Show the reading list for a scope, including parents and blockers.
+context scope:
+    cargo run --quiet -p xtask -- context {{quote(scope)}}
+
 # Validate branch changes against declared issue scopes.
 scope:
     cargo run --quiet -p xtask -- scope

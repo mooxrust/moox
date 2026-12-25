@@ -61,6 +61,10 @@ enum Command {
     WorkCheck,
     /// Check changed paths against the working branch declarations.
     Scope,
+    /// List open issues and changes on locally available branches.
+    Issues { scope: Option<String> },
+    /// List relevant issues with their parents and blockers.
+    Context { scope: String },
 }
 
 fn lock_workspace(root: &Path) -> Result<File> {
@@ -105,5 +109,9 @@ fn main() -> Result<()> {
         Command::Status => work::write_index(),
         Command::WorkCheck => work::check(),
         Command::Scope => work::scope::check(),
+        Command::Issues { scope } => {
+            work::overview::show(scope.as_deref().filter(|s| !s.is_empty()), false)
+        }
+        Command::Context { scope } => work::overview::show(Some(&scope), true),
     }
 }

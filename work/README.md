@@ -54,6 +54,20 @@ The component directory under `crates/`, `packages/` or `blueprints/` identifies
 
 Start with [the index](../STATUS.md). Read the issue you are working on, its parent and relevant blockers. Check other issues whose `scope` or `affects` includes your component or a matching wildcard. Read their details when the work overlaps. Consult the component READMEs for current behavior.
 
+### Branch overview
+
+```sh
+just issues
+just issues 'datio/datio-source-*'
+just context moox/moox-jobs
+```
+
+Both commands are read-only and use local Git data. Run `git fetch --all` separately to refresh remote-tracking refs. Only this worktree includes uncommitted edits. Other branches contribute their committed issue versions. Branch ages refer to tip commits. Identical tips share one source label.
+
+The overview starts with this checkout and compares local and remote branches with `origin/main` (fallback: `main`, then HEAD). Base-only issues remain visible until merged. Older priority labels appear as `legacy:`. Branches contribute changes since their common ancestor. Exact issue blobs already in the base history are suppressed on other branches, including identical squash results. This comparison cannot prove that a branch was merged when the issue text changed.
+
+Filters match `scope` and `affects`, including registered wildcards. Distinct active assignees for one ID produce a `CONFLICT` warning even when only one claim matches the filter. Follow the [claim protocol](#claim-an-issue) before taking work. `just context` also follows parents and blockers across scopes, including completed prerequisites. Use the source and issue path to inspect another version with `git show <ref>:<path>`.
+
 ## References
 
 Use issue IDs in front matter. Store each relationship on the dependent issue.

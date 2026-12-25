@@ -1,19 +1,8 @@
 //! Check the net branch diff, including local edits, against its claimed issues.
-use super::{IssueStatus, Work};
+use super::{IssueStatus, Work, git};
 use crate::targets;
 use anyhow::{Context, Result, bail, ensure};
-use std::{collections::BTreeSet, env, path::Path, process::Command};
-
-fn git(root: &Path, args: &[&str]) -> Result<String> {
-    let output = Command::new("git").current_dir(root).args(args).output()?;
-    ensure!(
-        output.status.success(),
-        "git {} failed: {}",
-        args.join(" "),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8(output.stdout).context("Git returned a non-UTF-8 path or revision")
-}
+use std::{collections::BTreeSet, env, path::Path};
 
 fn merge_base(root: &Path, base: &str) -> Result<String> {
     let common = git(root, &["merge-base", "--", base, "HEAD"])
