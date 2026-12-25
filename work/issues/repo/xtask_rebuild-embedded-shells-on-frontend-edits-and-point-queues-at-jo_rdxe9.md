@@ -2,7 +2,7 @@
 id: rdxe9
 title: Rebuild embedded shells on frontend edits and point Queues at /jobs
 type: bug
-status: open
+status: active
 priority: 4
 scope:
 - repo/xtask
@@ -12,7 +12,7 @@ affects:
 - datio/datio-worker
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_herd_repo_shell-rebuild-and-queues-link
 github: null
 ---
 
