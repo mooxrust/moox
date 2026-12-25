@@ -2,7 +2,7 @@
 id: zd6op
 title: Close issues before review and prune finished ones
 type: task
-status: active
+status: done
 priority: 5
 scope:
 - repo/xtask

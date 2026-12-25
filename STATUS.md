@@ -61,7 +61,6 @@ None.
 | [Trigger the scheduler through a URL on shared hosting](work/issues/moox/schedule_shared-hosting_es465.md) | feature | `moox/moox-schedule` | no |
 | [Wire Unpoly, Motion and React islands into the website](work/issues/moox/theme_interactive-pages_k4k1j.md) | feature | `moox/moox-theme` | no |
 | [Cache and prewarm website pages](work/issues/moox/web_page-cache_ywcs1.md) | feature | `moox/moox-web` | no |
-| [Close issues before review and prune finished ones](work/issues/repo/xtask_close-issues-before-review-and-prune-finished-ones_zd6op.md) | task | `repo/xtask` | yes |
 
 ### P6 — Backlog / waiting
 

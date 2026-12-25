@@ -116,6 +116,11 @@ issue-create +args:
 issue-claim +args:
     cargo run --quiet -p xtask -- issue-claim "$@"
 
+# Remove finished issues that nothing refers to. Use --dry-run to list them.
+[positional-arguments]
+issue-prune *args:
+    cargo run --quiet -p xtask -- issue-prune "$@"
+
 # List issues in this worktree and on local and cached remote branches.
 issues scope="":
     cargo run --quiet -p xtask -- issues {{quote(scope)}}
