@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-[hg426](tenancy_architecture_hg426.md) ships the Moox tenancy crate, installer, host isolation, both operating modes, payload-bound jobs, impersonation and tenant delete cleanup. The remaining done-when items wait on crates that do not exist yet, on a later Moox audit crate, or on decisions that still need a maintainer. Cache enforcement, tenant file isolation, tenant migrations for existing databases, a stored operating mode, a visible impersonation banner, a job dispatch guard, scheduler isolation, session or cookie isolation and in-flight tenant delete also remain.
+[hg426](tenancy_architecture_hg426.md) ships the Moox tenancy crate, installer, host isolation, both operating modes, payload-bound jobs, impersonation and tenant delete cleanup. The remaining done-when items wait on crates that do not exist yet, on a later Moox audit crate, or on decisions that still need a maintainer. Cache enforcement, tenant file isolation, tenant migrations for existing databases, a stored operating mode, a visible impersonation banner, a job dispatch guard, scheduler isolation, session or cookie isolation, in-flight tenant delete, recovery bound to the created database OID, and a per-tenant lock around create and delete also remain.
 
 This issue holds that leftover work. It does not reopen the Eigenbau decision.
 
@@ -38,6 +38,8 @@ This issue holds that leftover work. It does not reopen the Eigenbau decision.
 - The scheduler isolates tenant work.
 - Sessions and cookies stay isolated per tenant host.
 - Deleting a tenant while a request or job is in flight leaves no usable leftover tenant state.
+- Interrupted tenant recovery resumes or drops a database only when the stored `pg_database.oid` still matches the database this installation created, in addition to the emptiness check.
+- Creating or deleting a tenant holds a per-tenant lock for the whole provision or delete, so a concurrent create is not treated as an interrupted provision.
 - Later installation of tenancy onto `moox` and `moox-devops` is verified on those generated platforms.
 
 ## Open

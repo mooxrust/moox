@@ -182,6 +182,8 @@ Still open against done-when, tracked in [jn8nj](tenancy_follow-up_jn8nj.md):
 - Other crates' jobs must carry `tenant_id` and attach `bind_tenant`; Laravel 0.5 has no global job middleware
 - A later Moox audit crate does not exist yet; impersonation currently writes `moox_tenancy_audit` and the tenant Activity-Log
 - Tenant delete removes rows and database queue payloads. Redis payloads and tenant files wait on those stores
+- Interrupted recovery still enumerates catalog categories. Binding resume and drop to the created `pg_database.oid` waits in jn8nj
+- Concurrent `create_tenant` can join an in-progress provision. A per-tenant lock around create and delete waits in jn8nj
 - Remember-me, default impersonation duration and later `moox-devops` loading stay open
 
 ## Measuring stick
