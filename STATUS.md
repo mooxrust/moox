@@ -23,7 +23,7 @@ None.
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
 | [Manage users in the admin panel](work/issues/moox/user_management_x0jb5.md) | feature | `moox/moox-user` | no |
-| [Detect changes outside the declared scope](work/issues/repo/xtask_scope-check_f7flg.md) | feature | `repo/xtask` | no |
+| [Detect changes outside the declared scope](work/issues/repo/xtask_scope-check_f7flg.md) | feature | `repo/xtask` | yes |
 | [Show issues across branches](work/issues/repo/xtask_work-overview_b3byi.md) | feature | `repo/xtask` | no |
 
 ### P3 — Major bug

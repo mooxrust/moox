@@ -2,13 +2,13 @@
 id: f7flg
 title: Detect changes outside the declared scope
 type: feature
-status: open
+status: active
 priority: 2
 scope: [repo/xtask]
 affects: [repo/docs]
 parent:
 blocked_by: []
-assignee:
+assignee: alf_codex_repo_add-issues
 github:
 ---
 
