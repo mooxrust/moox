@@ -49,7 +49,7 @@ None.
 | [Compose features per app](work/issues/repo/xtask_app-composition_goio0.md) | feature | `repo/xtask` | no |
 | [Package and install apps outside the monorepo](work/issues/repo/xtask_packaging_hhj9g.md) | feature | `repo/xtask` | no |
 | [Automate component releases and changelogs](work/issues/repo/xtask_release_zfnzz.md) | feature | `repo/xtask` | no |
-| [Show pulled designs in a local gallery](work/issues/repo/xtask_show-pulled-designs-in-a-local-gallery_v95o0.md) | feature | `repo/xtask` | no |
+| [Show pulled designs in a local gallery](work/issues/repo/xtask_show-pulled-designs-in-a-local-gallery_v95o0.md) | feature | `repo/xtask` | yes |
 | [Replace the skeleton frontends of the generated apps](work/issues/repo/xtask_skeleton-frontends_oa7w9.md) | feature | `repo/xtask` | no |
 
 ### P5 — Enhancement

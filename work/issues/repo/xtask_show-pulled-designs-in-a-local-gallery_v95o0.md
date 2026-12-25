@@ -2,7 +2,7 @@
 id: v95o0
 title: Show pulled designs in a local gallery
 type: feature
-status: open
+status: active
 priority: 4
 scope:
 - repo/xtask
@@ -10,7 +10,7 @@ affects:
 - repo/docs
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_claude_repo_design-gallery
 github: null
 ---
 
