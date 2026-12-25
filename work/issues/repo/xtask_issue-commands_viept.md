@@ -2,13 +2,13 @@
 id: viept
 title: Create and claim issues from the command line
 type: feature
-status: open
+status: active
 priority: 2
 scope: [repo/xtask]
 affects: [repo/docs]
 parent: b3byi
 blocked_by: []
-assignee:
+assignee: alf_codex_repo_add-issues
 github:
 ---
 
