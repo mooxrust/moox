@@ -5,7 +5,7 @@ type: feature
 status: active
 priority: 2
 scope: [moox/moox-tenancy]
-affects: [moox/moox-core, moox/moox-jobs, moox/moox-schedule, moox/moox-user, moox/moox-permission, moox/moox-admin, moox/moox-test, moox/moox, repo/docs, repo/rust]
+affects: [moox/moox-core, moox/moox-jobs, moox/moox-schedule, moox/moox-user, moox/moox-permission, moox/moox-admin, moox/moox-test, moox/moox, repo/docs, repo/rust, repo/xtask]
 parent:
 blocked_by: []
 assignee: alf_grok_moox_tenancy-plan

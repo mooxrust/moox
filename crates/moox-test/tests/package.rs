@@ -1,13 +1,48 @@
+use std::process::Command;
+use std::sync::OnceLock;
+
 use laravel::foundation::ApplicationBuilder;
 use laravel::testing::prelude::*;
 use moox_test_crate::{MooxTestServiceProvider, Post, Tag};
 
+fn prepare_database() {
+    static READY: OnceLock<()> = OnceLock::new();
+    READY.get_or_init(|| {
+        let role = Command::new("psql")
+            .args([
+                "postgres://postgres@127.0.0.1/postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'moox_tenancy') THEN CREATE ROLE moox_tenancy LOGIN PASSWORD 'moox_tenancy' NOSUPERUSER NOBYPASSRLS CREATEDB; END IF; END $$;",
+            ])
+            .output()
+            .expect("role");
+        assert!(role.status.success());
+        let granted = Command::new("psql")
+            .args([
+                "postgres://postgres@127.0.0.1/moox_test",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                "GRANT ALL ON DATABASE moox_test TO moox_tenancy; GRANT ALL ON SCHEMA public TO moox_tenancy; ALTER SCHEMA public OWNER TO moox_tenancy;",
+            ])
+            .output()
+            .expect("grant");
+        assert!(granted.status.success());
+    });
+}
+
 fn configure() -> ApplicationBuilder {
+    prepare_database();
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
             ("DB_CONNECTION", "postgres"),
-            ("DATABASE_URL", "postgres://postgres@127.0.0.1/moox_test"),
+            (
+                "DATABASE_URL",
+                "postgres://moox_tenancy:moox_tenancy@127.0.0.1/moox_test",
+            ),
         ])
         .with_providers(|providers| {
             providers.add(MooxTestServiceProvider);
