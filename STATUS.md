@@ -48,6 +48,7 @@ None.
 | [Reduce AI agent token consumption and operating costs](work/issues/repo/docs_agent-token-cost_n2048.md) | task | `repo/docs` | no |
 | [Compose features per app](work/issues/repo/xtask_app-composition_goio0.md) | feature | `repo/xtask` | no |
 | [Package and install apps outside the monorepo](work/issues/repo/xtask_packaging_hhj9g.md) | feature | `repo/xtask` | no |
+| [Rebuild embedded shells on frontend edits and point Queues at /jobs](work/issues/repo/xtask_rebuild-embedded-shells-on-frontend-edits-and-point-queues-at-jo_rdxe9.md) | bug | `repo/xtask` | no |
 | [Automate component releases and changelogs](work/issues/repo/xtask_release_zfnzz.md) | feature | `repo/xtask` | no |
 | [Replace the skeleton frontends of the generated apps](work/issues/repo/xtask_skeleton-frontends_oa7w9.md) | feature | `repo/xtask` | no |
 
