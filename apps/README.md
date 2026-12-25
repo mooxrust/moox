@@ -13,7 +13,7 @@ just build
 just build <app>
 ```
 
-`generate` creates missing apps and refreshes blueprint overlays. `rebuild` removes the generated skeleton and creates it again. `build` builds the selected frontends and compiles the app binaries in release mode. Without a target, each command uses `all`. Both generate and rebuild preserve `.env`, `data/` and `storage/`. An existing `.env` keeps its current values. Generate adds only keys from the blueprint `env.example` that are missing in `.env`. It also disables Laravel Rust Inertia and removes the Inertia files, middleware, npm packages and `INERTIA_*` keys of the skeleton.
+`generate` creates missing apps and refreshes blueprint overlays. `rebuild` removes the generated skeleton and creates it again. `build` builds the selected frontends and compiles the app binaries in release mode. Without a target, each command uses `all`. Both generate and rebuild preserve `.env`, `data/` and `storage/`. An existing `.env` keeps its current values. Generate adds only keys from the blueprint `env.example` that are missing in `.env`. It also disables Laravel Rust Inertia and removes the Inertia files, middleware, npm packages and `INERTIA_*` keys of the skeleton. When a blueprint provides `src/testing.rs` or `tests/`, generate copies those files over the skeleton.
 
 `build`, `dev` and `run` generate a missing app first. They do not refresh an existing one, and `dev` does not watch `blueprints/`. After a blueprint change, run `just generate <app>` before relying on the generated tree. The command index is in the [root README](../README.md#commands).
 

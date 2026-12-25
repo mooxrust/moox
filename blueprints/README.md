@@ -11,6 +11,8 @@ Each blueprint contains:
 | `README.md` | What this app is for. |
 | `app.rs` | Application bootstrap copied to `src/app.rs`. Laravel Rust does not auto-register package service providers, so this file is the explicit composition root. |
 | `database/seeders/` | Optional. Generate copies this directory over the skeleton seeders. |
+| `src/testing.rs` | Optional. Generate copies this file over the skeleton test bootstrap after Inertia is removed. |
+| `tests/` | Optional. Generate copies this directory over the skeleton tests. |
 
 `lib.rs` and `LICENSE.md` stay with the Laravel skeleton. Generate writes `src/main.rs` with the native Laravel Rust entry point `app::configure().run()`.
 

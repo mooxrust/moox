@@ -34,19 +34,74 @@ impl InstallStep for TenancyInstall {
             }
             if users::find_super_admin_email(&settings.super_admin_email)
                 .await?
-                .is_some()
+                .is_none()
             {
-                return Ok(());
+                users::create_super_admin(
+                    &settings.super_admin_name,
+                    &settings.super_admin_email,
+                    &settings.super_admin_password,
+                )
+                .await?;
             }
-            users::create_super_admin(
-                &settings.super_admin_name,
-                &settings.super_admin_email,
-                &settings.super_admin_password,
-            )
-            .await?;
+            mark_complete().await?;
             Ok(())
         })
     }
+}
+
+pub async fn complete() -> laravel::Result<bool> {
+    crate::database::on_central(async {
+        if !laravel::db::default_connection()?
+            .schema()
+            .has_table("moox_tenancy_settings")
+            .await?
+        {
+            return Ok(false);
+        }
+        let key = "tenancy_installed";
+        let row = laravel::db::query!("SELECT value FROM moox_tenancy_settings WHERE key = {key}")
+            .select_one()
+            .await?;
+        if row
+            .map(|row| row.try_get::<String>("value"))
+            .transpose()?
+            .as_deref()
+            == Some("1")
+        {
+            return Ok(true);
+        }
+        if laravel::db::default_connection()?
+            .schema()
+            .has_column("users", "super_admin")
+            .await?
+        {
+            let existing =
+                laravel::db::query!("SELECT id FROM users WHERE super_admin = true LIMIT 1")
+                    .select_one()
+                    .await?;
+            if existing.is_some() {
+                mark_complete_on_current().await?;
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    })
+    .await
+}
+
+async fn mark_complete() -> laravel::Result<()> {
+    crate::database::on_central(mark_complete_on_current()).await
+}
+
+async fn mark_complete_on_current() -> laravel::Result<()> {
+    let key = "tenancy_installed";
+    let value = "1";
+    laravel::db::query!(
+        "INSERT INTO moox_tenancy_settings (key, value) VALUES ({key}, {value}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+    )
+    .statement()
+    .await?;
+    Ok(())
 }
 
 pub async fn register() -> laravel::Result<()> {

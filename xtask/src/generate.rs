@@ -198,6 +198,8 @@ fn apply_blueprint(blueprint: &Blueprint, app_dir: &Path, overlay_env: bool) -> 
     write_herd(blueprint, app_dir)?;
     patch_vite(blueprint, app_dir)?;
     strip_inertia(app_dir)?;
+    overlay_testing(blueprint, app_dir)?;
+    overlay_tests(blueprint, app_dir)?;
     use_jobs_worker(&app_dir.join("package.json"), &blueprint.name)?;
     ensure_database(blueprint)?;
     remove_if_exists(&app_dir.join("Cargo.lock"))?;
@@ -210,6 +212,23 @@ fn overlay_seeders(blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
         return Ok(());
     }
     copy_entry(&source, &app_dir.join("database/seeders"))
+}
+
+fn overlay_testing(blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
+    let source = blueprint.root.join("src/testing.rs");
+    if !source.is_file() {
+        return Ok(());
+    }
+    fs::copy(source, app_dir.join("src/testing.rs"))?;
+    Ok(())
+}
+
+fn overlay_tests(blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
+    let source = blueprint.root.join("tests");
+    if !source.is_dir() {
+        return Ok(());
+    }
+    copy_entry(&source, &app_dir.join("tests"))
 }
 
 fn write_main(app_dir: &Path) -> Result<()> {

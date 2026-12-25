@@ -157,9 +157,6 @@ pub async fn delete_tenant(id: &TenantId) -> laravel::Result<()> {
 }
 
 async fn abandon_incomplete(id: &TenantId) -> laravel::Result<()> {
-    if settings().mode()? == Mode::Database {
-        let _ = database::drop_tenant(id).await;
-    }
     database::on_central(async {
         db::table("moox_tenancy_domains")
             .filter(col("tenant_id").eq(id.as_str()))

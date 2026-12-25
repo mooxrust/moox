@@ -205,7 +205,7 @@ async fn empty_unmarked_database(id: &TenantId) -> laravel::Result<bool> {
             return Ok::<bool, laravel::Error>(false);
         }
         let row = db::query!(
-            "SELECT COUNT(*) AS total FROM information_schema.tables WHERE table_schema = 'public'"
+            "SELECT COUNT(*) AS total FROM pg_catalog.pg_tables WHERE schemaname = 'public'"
         )
         .select_one()
         .await?

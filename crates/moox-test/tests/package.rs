@@ -257,6 +257,9 @@ async fn attaching_a_tag_writes_the_current_tenant(app: Application) -> laravel:
 
 #[laravel::test(app = create_tenancy)]
 async fn posts_and_tags_stay_inside_the_current_tenant(app: Application) -> laravel::Result<()> {
+    app.command("moox:install --only=tenancy")
+        .await
+        .assert_successful();
     create_tenant(
         TenantId::parse("acme").expect("id"),
         "Acme",

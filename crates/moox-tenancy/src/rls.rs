@@ -51,6 +51,9 @@ pub async fn ready_to_serve() -> laravel::Result<bool> {
     if !schema_ready().await? {
         return Ok(false);
     }
+    if !crate::install::complete().await? {
+        return Ok(false);
+    }
     if crate::config::settings().mode()? != crate::config::Mode::Shared {
         return Ok(true);
     }
