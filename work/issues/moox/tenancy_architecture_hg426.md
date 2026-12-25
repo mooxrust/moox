@@ -174,6 +174,7 @@ Still open against done-when, tracked in [jn8nj](tenancy_follow-up_jn8nj.md):
 - Permission, Media and Activitylog wrappers wait on those crates
 - Other crates' jobs must carry `tenant_id` and attach `bind_tenant`; Laravel 0.5 has no global job middleware
 - A later Moox audit crate does not exist yet; impersonation currently writes `moox_tenancy_audit` and the tenant Activity-Log
+- Tenant delete removes rows and database queue payloads. Redis payloads and tenant files wait on those stores
 - Remember-me, default impersonation duration and later `moox-devops` loading stay open
 
 ## Measuring stick

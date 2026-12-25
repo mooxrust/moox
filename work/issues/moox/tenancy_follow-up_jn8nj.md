@@ -27,6 +27,7 @@ This issue holds that leftover work. It does not reopen the Eigenbau decision.
 - Every tenant job in later crates carries `tenant_id` and attaches `bind_tenant`.
 - Impersonation and other tenant-sensitive actions write through the later Moox audit crate, while the current `moox_tenancy_audit` and Activity-Log records stay the source until that crate exists.
 - Redis queue payloads for a deleted tenant are removed when a platform uses the Redis queue driver.
+- Tenant files are removed when a tenant is deleted, once tenant storage exists.
 - Super-Admin uses its own table and model when Laravel Rust can run a second session guard.
 - A maintainer has decided remember-me, the default impersonation duration, and whether `moox-devops` later loads tenancy.
 
