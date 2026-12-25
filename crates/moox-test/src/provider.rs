@@ -10,6 +10,9 @@ pub struct MooxTestServiceProvider;
 impl ServiceProvider for MooxTestServiceProvider {
     fn register(&self, app: &mut Registrar) {
         app.discover(env!("CARGO_CRATE_NAME"));
+        moox_tenancy::register_table("posts");
+        moox_tenancy::register_table("tags");
+        moox_tenancy::register_table("post_tag");
         app.migrations().add(migrations());
         app.views()
             .namespace("moox-test", laravel::embed!("resources/views"));
@@ -29,9 +32,6 @@ impl ServiceProvider for MooxTestServiceProvider {
     }
 
     async fn boot(&self, _app: &Container) -> laravel::Result<()> {
-        moox_tenancy::register_table("posts");
-        moox_tenancy::register_table("tags");
-        moox_tenancy::register_table("post_tag");
         Ok(())
     }
 }

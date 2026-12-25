@@ -73,28 +73,36 @@ pub async fn create_tenant(id: TenantId, name: &str, host: &str) -> laravel::Res
     }
     let host = normalize_host(host)?;
     database::on_central(async {
-        db::table("moox_tenancy_tenants")
-            .insert(
-                Values::new()
-                    .set("id", id.as_str())
-                    .set("name", name)
-                    .set("down", false),
-            )
-            .await?;
-        db::table("moox_tenancy_domains")
-            .insert(
-                Values::new()
-                    .set("host", host.as_str())
-                    .set("tenant_id", id.as_str()),
-            )
-            .await?;
-        Ok(())
+        laravel::db::transaction(async |_tx| {
+            db::table("moox_tenancy_tenants")
+                .insert(
+                    Values::new()
+                        .set("id", id.as_str())
+                        .set("name", name)
+                        .set("down", true),
+                )
+                .await?;
+            db::table("moox_tenancy_domains")
+                .insert(
+                    Values::new()
+                        .set("host", host.as_str())
+                        .set("tenant_id", id.as_str()),
+                )
+                .await?;
+            Ok(())
+        })
+        .await
     })
     .await?;
-    match settings().mode()? {
-        Mode::Shared => rls::protect_registered().await?,
-        Mode::Database => database::provision(&id).await?,
+    let provisioned = match settings().mode()? {
+        Mode::Shared => rls::protect_registered().await,
+        Mode::Database => database::provision(&id).await,
+    };
+    if let Err(error) = provisioned {
+        let _ = abandon_incomplete(&id).await;
+        return Err(error);
     }
+    set_tenant_down(&id, false).await?;
     Ok(Tenant {
         id,
         name: name.to_owned(),
@@ -121,12 +129,36 @@ pub async fn delete_tenant(id: &TenantId) -> laravel::Result<()> {
     delete_impersonation_tokens(id).await?;
     match settings().mode()? {
         Mode::Shared => {
+            let previous = crate::context::snapshot();
             crate::context::enter_including_down(id.clone()).await?;
             let deleted = crate::context::bind_current(delete_shared_rows(id)).await;
-            crate::context::leave().await?;
+            let restored = crate::context::restore(previous).await;
             deleted?;
+            restored?;
         }
         Mode::Database => database::drop_tenant(id).await?,
+    }
+    database::on_central(async {
+        db::table("moox_tenancy_domains")
+            .filter(col("tenant_id").eq(id.as_str()))
+            .delete()
+            .await?;
+        db::table("users")
+            .filter(col("tenant_id").eq(id.as_str()))
+            .delete()
+            .await?;
+        db::table("moox_tenancy_tenants")
+            .filter(col("id").eq(id.as_str()))
+            .delete()
+            .await?;
+        Ok(())
+    })
+    .await
+}
+
+async fn abandon_incomplete(id: &TenantId) -> laravel::Result<()> {
+    if settings().mode()? == Mode::Database {
+        let _ = database::drop_tenant(id).await;
     }
     database::on_central(async {
         db::table("moox_tenancy_domains")

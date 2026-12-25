@@ -11,22 +11,7 @@ pub struct TouchTenant {
 
 #[middleware]
 pub async fn bind_tenant(next: Next, tenant_id: TenantId) -> laravel::Result<()> {
-    let previous = context::snapshot();
-    context::enter(tenant_id).await?;
-    let result = context::bind_current(async { next.run().await }).await;
-    let restored = context::restore(previous).await;
-    result?;
-    restored
-}
-
-pub async fn enter_failed(tenant_id: TenantId) -> laravel::Result<context::Snapshot> {
-    let previous = context::snapshot();
-    context::enter(tenant_id).await?;
-    Ok(previous)
-}
-
-pub async fn leave_failed(previous: context::Snapshot) -> laravel::Result<()> {
-    context::restore(previous).await
+    context::within_tenant(tenant_id, async { next.run().await }).await
 }
 
 #[job(name = "moox-tenancy.touch", tries = 1)]
@@ -53,11 +38,7 @@ impl TouchTenant {
     }
 
     async fn failed(self, _error: &laravel::Error) -> laravel::Result<()> {
-        let previous = enter_failed(self.tenant_id).await?;
-        let result = context::bind_current(async { Ok(()) }).await;
-        let left = leave_failed(previous).await;
-        result?;
-        left
+        context::within_tenant(self.tenant_id, async { Ok(()) }).await
     }
 }
 

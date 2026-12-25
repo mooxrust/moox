@@ -1,4 +1,4 @@
-use laravel::db::{self, Values};
+use laravel::db;
 
 pub async fn record_central(
     action: &str,
@@ -6,20 +6,16 @@ pub async fn record_central(
     tenant_id: Option<&str>,
     detail: &str,
 ) -> laravel::Result<i64> {
+    let action = action.to_owned();
+    let tenant_id = tenant_id.map(str::to_owned);
+    let detail = detail.to_owned();
     crate::database::on_central(async {
-        db::table("moox_tenancy_audit")
-            .insert(
-                Values::new()
-                    .set("action", action)
-                    .set("actor_id", actor_id)
-                    .set("tenant_id", tenant_id)
-                    .set("detail", detail),
-            )
-            .await?;
-        let row = db::query!("SELECT MAX(id) AS id FROM moox_tenancy_audit")
-            .select_one()
-            .await?
-            .ok_or_else(|| laravel::Error::msg("audit write failed"))?;
+        let row = db::query!(
+            "INSERT INTO moox_tenancy_audit (action, actor_id, tenant_id, detail) VALUES ({action}, {actor_id}, {tenant_id}, {detail}) RETURNING id"
+        )
+        .select_one()
+        .await?
+        .ok_or_else(|| laravel::Error::msg("audit write failed"))?;
         row.try_get("id")
     })
     .await
@@ -31,20 +27,16 @@ pub async fn record_activity(
     actor_id: i64,
     detail: &str,
 ) -> laravel::Result<i64> {
+    let tenant_id = tenant_id.to_owned();
+    let action = action.to_owned();
+    let detail = detail.to_owned();
     crate::context::bind_current(async {
-        db::table("moox_tenancy_activity")
-            .insert(
-                Values::new()
-                    .set("tenant_id", tenant_id)
-                    .set("action", action)
-                    .set("actor_id", actor_id)
-                    .set("detail", detail),
-            )
-            .await?;
-        let row = db::query!("SELECT MAX(id) AS id FROM moox_tenancy_activity")
-            .select_one()
-            .await?
-            .ok_or_else(|| laravel::Error::msg("activity write failed"))?;
+        let row = db::query!(
+            "INSERT INTO moox_tenancy_activity (tenant_id, action, actor_id, detail) VALUES ({tenant_id}, {action}, {actor_id}, {detail}) RETURNING id"
+        )
+        .select_one()
+        .await?
+        .ok_or_else(|| laravel::Error::msg("activity write failed"))?;
         row.try_get("id")
     })
     .await

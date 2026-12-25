@@ -24,6 +24,7 @@ impl ServiceProvider for TenancyProvider {
         app.middleware().append(ResolveTenant);
         app.middleware().web(|web| {
             web.append(crate::middleware::EnforceImpersonation);
+            web.append(crate::middleware::EnforceActiveUser);
         });
         app.routing().web(|route| {
             route.get("/tenancy/login", http::login_form);

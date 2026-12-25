@@ -1,4 +1,5 @@
 use std::future::Future;
+use std::pin::Pin;
 
 use crate::config::{Mode, settings};
 use crate::database;
@@ -49,15 +50,16 @@ pub fn snapshot() -> Snapshot {
 pub async fn restore(snapshot: Snapshot) -> laravel::Result<()> {
     leave().await?;
     match snapshot.state {
-        State::Central => enter_central().await,
+        State::Central => enter_central().await?,
         State::Tenant => {
             let id = snapshot
                 .tenant
                 .ok_or_else(|| laravel::Error::msg("tenant context is required"))?;
-            enter(id).await
+            enter(id).await?;
         }
-        State::Outside => Ok(()),
+        State::Outside => {}
     }
+    rebind_rls().await
 }
 
 pub async fn enter_central() -> laravel::Result<()> {
@@ -91,26 +93,21 @@ async fn enter_with(id: TenantId, allow_down: bool) -> laravel::Result<()> {
     Ok(())
 }
 
-pub async fn enter_from_context() -> laravel::Result<()> {
-    match state() {
-        State::Tenant => {
-            let id = require()?;
-            if settings().mode()? == Mode::Database {
-                database::register_tenant_connection(&id).await?;
-            }
-            Ok(())
-        }
-        State::Central | State::Outside => Ok(()),
-    }
-}
-
 pub async fn leave() -> laravel::Result<()> {
     laravel::context::forget(TENANT);
     laravel::context::forget(STATE);
     Ok(())
 }
 
-pub async fn bind_current<T>(work: impl Future<Output = laravel::Result<T>>) -> laravel::Result<T> {
+pub async fn bind_current<T: Send>(
+    work: impl Future<Output = laravel::Result<T>> + Send,
+) -> laravel::Result<T> {
+    bind_boxed(Box::pin(work)).await
+}
+
+async fn bind_boxed<T: Send>(
+    work: Pin<Box<dyn Future<Output = laravel::Result<T>> + Send + '_>>,
+) -> laravel::Result<T> {
     match (settings().mode()?, state()) {
         (Mode::Shared, State::Tenant) => {
             laravel::db::transaction(async |_tx| {
@@ -125,18 +122,61 @@ pub async fn bind_current<T>(work: impl Future<Output = laravel::Result<T>>) -> 
             database::register_tenant_connection(&id).await?;
             laravel::db::using_connection(database::connection_name(&id), work).await
         }
+        (Mode::Shared, State::Central) => {
+            laravel::db::transaction(async |_tx| {
+                rls::reset().await?;
+                work.await
+            })
+            .await
+        }
         _ => work.await,
     }
 }
 
-pub async fn within_tenant<T>(
+pub async fn within_tenant<T: Send>(
     id: TenantId,
-    work: impl Future<Output = laravel::Result<T>>,
+    work: impl Future<Output = laravel::Result<T>> + Send,
 ) -> laravel::Result<T> {
+    within_tenant_boxed(id, Box::pin(work)).await
+}
+
+async fn within_tenant_boxed<T: Send>(
+    id: TenantId,
+    work: Pin<Box<dyn Future<Output = laravel::Result<T>> + Send + '_>>,
+) -> laravel::Result<T> {
+    let previous = snapshot();
     enter(id).await?;
-    let result = bind_current(work).await;
-    let left = leave().await;
+    let result = bind_boxed(work).await;
+    let restored = restore(previous).await;
     let value = result?;
-    left?;
+    restored?;
     Ok(value)
+}
+
+pub async fn within_central<T: Send>(
+    work: impl Future<Output = laravel::Result<T>> + Send,
+) -> laravel::Result<T> {
+    within_central_boxed(Box::pin(work)).await
+}
+
+async fn within_central_boxed<T: Send>(
+    work: Pin<Box<dyn Future<Output = laravel::Result<T>> + Send + '_>>,
+) -> laravel::Result<T> {
+    let previous = snapshot();
+    enter_central().await?;
+    let result = bind_boxed(work).await;
+    let restored = restore(previous).await;
+    let value = result?;
+    restored?;
+    Ok(value)
+}
+
+async fn rebind_rls() -> laravel::Result<()> {
+    if settings().mode()? != Mode::Shared {
+        return Ok(());
+    }
+    match state() {
+        State::Tenant => rls::apply(&require()?).await,
+        State::Central | State::Outside => rls::reset().await,
+    }
 }

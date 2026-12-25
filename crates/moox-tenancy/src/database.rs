@@ -36,12 +36,27 @@ pub async fn register_tenant_connection(id: &TenantId) -> laravel::Result<()> {
 }
 
 pub async fn provision(id: &TenantId) -> laravel::Result<()> {
-    create_database(id).await?;
+    let created = create_database(id).await?;
     register_tenant_connection(id).await?;
-    db::using_connection(connection_name(id), migrate_tenant()).await
+    let migrated = db::using_connection(connection_name(id), migrate_tenant()).await;
+    if let Err(error) = migrated {
+        if created {
+            drop_tenant(id).await?;
+        }
+        return Err(error);
+    }
+    mark_owner(id).await
 }
 
 pub async fn drop_tenant(id: &TenantId) -> laravel::Result<()> {
+    if !database_exists(id).await? {
+        return Ok(());
+    }
+    if !owns_database(id).await? {
+        return Err(laravel::Error::msg(
+            "tenant database is not owned by this installation",
+        ));
+    }
     let name = id.database_name();
     db::connection(CENTRAL)?
         .query(AssertSqlSafe(format!(
@@ -61,7 +76,24 @@ async fn migrate_tenant() -> laravel::Result<()> {
     Ok(())
 }
 
-async fn create_database(id: &TenantId) -> laravel::Result<()> {
+async fn create_database(id: &TenantId) -> laravel::Result<bool> {
+    if database_exists(id).await? {
+        if owns_database(id).await? {
+            return Ok(false);
+        }
+        return Err(laravel::Error::msg(
+            "tenant database already exists and is not owned by this installation",
+        ));
+    }
+    let name = id.database_name();
+    db::connection(CENTRAL)?
+        .query(AssertSqlSafe(format!("CREATE DATABASE \"{name}\"")))
+        .unprepared()
+        .await?;
+    Ok(true)
+}
+
+async fn database_exists(id: &TenantId) -> laravel::Result<bool> {
     let name = id.database_name();
     let exists = db::connection(CENTRAL)?
         .query(AssertSqlSafe(format!(
@@ -69,14 +101,42 @@ async fn create_database(id: &TenantId) -> laravel::Result<()> {
         )))
         .select_one()
         .await?;
-    if exists.is_some() {
-        return Ok(());
-    }
-    db::connection(CENTRAL)?
-        .query(AssertSqlSafe(format!("CREATE DATABASE \"{name}\"")))
-        .unprepared()
+    Ok(exists.is_some())
+}
+
+async fn owns_database(id: &TenantId) -> laravel::Result<bool> {
+    register_tenant_connection(id).await?;
+    let tenant = id.as_str().to_owned();
+    db::using_connection(connection_name(id), async {
+        if !db::default_connection()?
+            .schema()
+            .has_table("moox_tenancy_owner")
+            .await?
+        {
+            return Ok(false);
+        }
+        let row = db::query!("SELECT tenant_id FROM moox_tenancy_owner WHERE tenant_id = {tenant}")
+            .select_one()
+            .await?;
+        Ok(row.is_some())
+    })
+    .await
+}
+
+async fn mark_owner(id: &TenantId) -> laravel::Result<()> {
+    let tenant = id.as_str().to_owned();
+    db::using_connection(connection_name(id), async {
+        db::query!("CREATE TABLE IF NOT EXISTS moox_tenancy_owner (tenant_id TEXT PRIMARY KEY)")
+            .statement()
+            .await?;
+        db::query!(
+            "INSERT INTO moox_tenancy_owner (tenant_id) VALUES ({tenant}) ON CONFLICT (tenant_id) DO NOTHING"
+        )
+        .statement()
         .await?;
-    Ok(())
+        Ok(())
+    })
+    .await
 }
 
 pub fn connection_name(id: &TenantId) -> String {

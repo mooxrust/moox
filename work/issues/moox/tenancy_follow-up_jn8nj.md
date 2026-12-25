@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-[hg426](tenancy_architecture_hg426.md) ships the Moox tenancy crate, installer, host isolation, both operating modes, payload-bound jobs, impersonation and tenant delete cleanup. The remaining done-when items wait on crates that do not exist yet, on a later Moox audit crate, or on decisions that still need a maintainer. Cache enforcement, tenant file isolation, tenant migrations for existing databases, a stored operating mode and later installation of tenancy on `moox` and `moox-devops` also remain.
+[hg426](tenancy_architecture_hg426.md) ships the Moox tenancy crate, installer, host isolation, both operating modes, payload-bound jobs, impersonation and tenant delete cleanup. The remaining done-when items wait on crates that do not exist yet, on a later Moox audit crate, or on decisions that still need a maintainer. Cache enforcement, tenant file isolation, tenant migrations for existing databases, a stored operating mode, later installation of tenancy on `moox` and `moox-devops`, a visible impersonation banner, a job dispatch guard, scheduler isolation and session or cookie isolation also remain.
 
 This issue holds that leftover work. It does not reopen the Eigenbau decision.
 
@@ -35,6 +35,10 @@ This issue holds that leftover work. It does not reopen the Eigenbau decision.
 - Existing tenant databases receive later migrations.
 - An installation stores its operating mode.
 - Later installation of tenancy on `moox` and `moox-devops` is tested in both modes.
+- Impersonation shows a visible banner in the tenant UI.
+- Job dispatch fails closed when a tenant job has no tenant.
+- The scheduler isolates tenant work.
+- Sessions and cookies stay isolated per tenant host.
 
 ## Open
 

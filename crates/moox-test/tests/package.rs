@@ -3,6 +3,8 @@ use std::sync::OnceLock;
 
 use laravel::foundation::ApplicationBuilder;
 use laravel::testing::prelude::*;
+use moox_core::CoreProvider;
+use moox_tenancy::{TenancyProvider, TenantId, create_tenant, within_tenant};
 use moox_test_crate::{MooxTestServiceProvider, Post, Tag};
 
 fn prepare_database() {
@@ -52,6 +54,41 @@ fn configure() -> ApplicationBuilder {
 
 fn create() -> Application {
     configure().create()
+}
+
+fn configure_tenancy() -> ApplicationBuilder {
+    prepare_database();
+    Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs([
+            ("DB_CONNECTION", "postgres"),
+            (
+                "DATABASE_URL",
+                "postgres://moox_tenancy:moox_tenancy@127.0.0.1/moox_test",
+            ),
+            ("CACHE_STORE", "memory"),
+            ("SESSION_DRIVER", "memory"),
+            ("QUEUE_CONNECTION", "sync"),
+            (
+                "APP_KEY",
+                "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            ),
+            ("APP_URL", "https://moox-test.test"),
+            ("MOOX_TENANCY_MODE", "shared"),
+            ("MOOX_TENANCY_CENTRAL_HOST", "moox-test.test"),
+            ("MOOX_TENANCY_SUPER_ADMIN_EMAIL", "admin@moox-test.test"),
+            ("MOOX_TENANCY_SUPER_ADMIN_PASSWORD", "secret-password"),
+        ])
+        .with_providers(|providers| {
+            providers.add(CoreProvider);
+            providers.add(TenancyProvider);
+            providers.add(MooxTestServiceProvider);
+        })
+        .refresh_database()
+}
+
+fn create_tenancy() -> Application {
+    configure_tenancy().create()
 }
 
 #[laravel::test(app = create)]
@@ -173,6 +210,49 @@ async fn insert_post(slug: &str, tenant_id: Option<&str>) -> laravel::Result<()>
         )
         .await?;
     Ok(())
+}
+
+#[laravel::test(app = create_tenancy)]
+async fn boot_protects_registered_tenant_tables(app: Application) -> laravel::Result<()> {
+    let _ = app;
+    for table in ["posts", "tags", "post_tag"] {
+        let row = laravel::db::query!(
+            "SELECT c.relrowsecurity, c.relforcerowsecurity, EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = {table} AND policyname = 'moox_tenancy_isolation') AS has_policy FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = {table}"
+        )
+        .select_one()
+        .await?
+        .expect("table");
+        let enabled: bool = row.try_get("relrowsecurity")?;
+        let forced: bool = row.try_get("relforcerowsecurity")?;
+        let policy: bool = row.try_get("has_policy")?;
+        assert!(enabled && forced && policy);
+    }
+    Ok(())
+}
+
+#[laravel::test(app = create_tenancy)]
+async fn attaching_a_tag_writes_the_current_tenant(app: Application) -> laravel::Result<()> {
+    let _ = app;
+    create_tenant(
+        TenantId::parse("demo").expect("id"),
+        "Demo",
+        "demo.moox-test.test",
+    )
+    .await?;
+    within_tenant(TenantId::parse("demo").expect("id"), async {
+        let tag = Tag::factory().create().await?;
+        let post = Post::factory().create().await?;
+        post.tags().attach(&tag).await?;
+        let post_id = post.id as i64;
+        let row = laravel::db::query!("SELECT tenant_id FROM post_tag WHERE post_id = {post_id}")
+            .select_one()
+            .await?
+            .expect("pivot");
+        let tenant_id: Option<String> = row.try_get("tenant_id")?;
+        assert_eq!(tenant_id.as_deref(), Some("demo"));
+        Ok(())
+    })
+    .await
 }
 
 async fn insert_tag(slug: &str, tenant_id: Option<&str>) -> laravel::Result<()> {

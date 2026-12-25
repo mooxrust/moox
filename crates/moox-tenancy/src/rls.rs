@@ -3,6 +3,8 @@ use laravel::db::{self, AssertSqlSafe};
 use crate::id::TenantId;
 use crate::tables;
 
+const RLS_LOCK: i64 = 87236401;
+
 pub async fn refuse_bypass_role() -> laravel::Result<()> {
     let row =
         db::query!("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
@@ -35,10 +37,17 @@ pub async fn reset() -> laravel::Result<()> {
 }
 
 pub async fn protect_registered() -> laravel::Result<()> {
-    for table in tables::registered_tables() {
-        protect(&table).await?;
-    }
-    Ok(())
+    laravel::db::transaction(async |_tx| {
+        let lock = RLS_LOCK;
+        db::query!("SELECT pg_advisory_xact_lock({lock})")
+            .select_one()
+            .await?;
+        for table in tables::registered_tables() {
+            protect(&table).await?;
+        }
+        Ok(())
+    })
+    .await
 }
 
 pub async fn protect(table: &str) -> laravel::Result<()> {
@@ -49,6 +58,9 @@ pub async fn protect(table: &str) -> laravel::Result<()> {
         return Err(laravel::Error::msg(format!(
             "registered tenant table {table} has no tenant_id column"
         )));
+    }
+    if already_protected(table).await? {
+        return Ok(());
     }
     let ident = quote_ident(table)?;
     db::default_connection()?
@@ -81,6 +93,22 @@ pub async fn protect(table: &str) -> laravel::Result<()> {
         .statement()
         .await?;
     Ok(())
+}
+
+async fn already_protected(table: &str) -> laravel::Result<bool> {
+    let table = table.to_owned();
+    let row = db::query!(
+        "SELECT c.relrowsecurity, c.relforcerowsecurity, EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = {table} AND policyname = 'moox_tenancy_isolation') AS has_policy FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = {table}"
+    )
+    .select_one()
+    .await?;
+    let Some(row) = row else {
+        return Ok(false);
+    };
+    let enabled: bool = row.try_get("relrowsecurity")?;
+    let forced: bool = row.try_get("relforcerowsecurity")?;
+    let policy: bool = row.try_get("has_policy")?;
+    Ok(enabled && forced && policy)
 }
 
 async fn has_tenant_column(table: &str) -> laravel::Result<bool> {

@@ -1,3 +1,4 @@
+use std::future::Future;
 use std::process::Command;
 use std::sync::OnceLock;
 
@@ -7,8 +8,8 @@ use laravel::testing::MakesConsoleRequests;
 use laravel::testing::prelude::*;
 use moox_core::CoreProvider;
 use moox_tenancy::{
-    TenancyProvider, TenantId, Users, cache_key, create_tenant, delete_tenant, disable_user, enter,
-    for_each_tenant, set_tenant_down,
+    State, TenancyProvider, TenantId, Users, cache_key, create_tenant, delete_tenant, disable_user,
+    for_each_tenant, set_tenant_down, within_central, within_tenant,
 };
 use tokio::sync::{Mutex, MutexGuard};
 
@@ -99,6 +100,9 @@ fn configure(mode: &'static str, refresh: bool) -> ApplicationBuilder {
         })
         .with_routing(|routing, _| {
             routing.health("/up");
+            routing.web(|route| {
+                route.post("/tenancy/fail-after-write", fail_after_write);
+            });
         });
     if refresh {
         builder.refresh_database()
@@ -113,6 +117,22 @@ fn create_shared() -> Application {
 
 fn create_database() -> Application {
     configure("database", false).create()
+}
+
+async fn fail_after_write() -> laravel::Result<&'static str> {
+    let tenant = moox_tenancy::require()?;
+    moox_tenancy::users_create_for_test(tenant.as_str(), "rollback@example.test").await?;
+    Err(laravel::abort(500))
+}
+
+async fn in_tenant<T: Send>(id: &str, work: impl Future<Output = laravel::Result<T>> + Send) -> T {
+    within_tenant(TenantId::parse(id).expect("id"), work)
+        .await
+        .expect("tenant")
+}
+
+async fn in_central<T: Send>(work: impl Future<Output = laravel::Result<T>> + Send) -> T {
+    within_central(work).await.expect("central")
 }
 
 async fn seed_tenants() {
@@ -132,38 +152,139 @@ async fn seed_tenants() {
     .expect("globex");
 }
 
-async fn prepare_database_mode() {
-    for name in ["moox_tenant_acme", "moox_tenant_globex"] {
-        let terminated = Command::new("psql")
-            .args([
-                "postgres://postgres@127.0.0.1/postgres",
-                "-v",
-                "ON_ERROR_STOP=1",
-                "-c",
-                &format!(
-                    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{name}' AND pid <> pg_backend_pid();"
-                ),
-            ])
-            .output()
-            .expect("terminate tenant connections");
-        assert!(terminated.status.success());
-        let dropped = Command::new("psql")
-            .args([
-                "postgres://postgres@127.0.0.1/postgres",
-                "-v",
-                "ON_ERROR_STOP=1",
-                "-c",
-                &format!("DROP DATABASE IF EXISTS \"{name}\";"),
-            ])
-            .output()
-            .expect("drop tenant database");
-        assert!(dropped.status.success());
+fn psql(url: &str, sql: &str) -> String {
+    let output = Command::new("psql")
+        .args([url, "-tAc", sql])
+        .output()
+        .expect("psql");
+    assert!(output.status.success());
+    String::from_utf8_lossy(&output.stdout).trim().to_owned()
+}
+
+fn database_exists(name: &str) -> bool {
+    psql(
+        "postgres://postgres@127.0.0.1/postgres",
+        &format!("SELECT 1 FROM pg_database WHERE datname = '{name}'"),
+    ) == "1"
+}
+
+fn owned_tenant_database(name: &str, tenant: &str) -> bool {
+    if !database_exists(name) {
+        return false;
     }
+    let has_table = psql(
+        &format!("postgres://postgres@127.0.0.1/{name}"),
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'moox_tenancy_owner'",
+    ) == "1";
+    if !has_table {
+        return false;
+    }
+    psql(
+        &format!("postgres://postgres@127.0.0.1/{name}"),
+        &format!("SELECT tenant_id FROM moox_tenancy_owner WHERE tenant_id = '{tenant}'"),
+    ) == tenant
+}
+
+fn database_owner(name: &str) -> String {
+    psql(
+        "postgres://postgres@127.0.0.1/postgres",
+        &format!(
+            "SELECT r.rolname FROM pg_database d JOIN pg_roles r ON r.oid = d.datdba WHERE d.datname = '{name}'"
+        ),
+    )
+}
+
+fn drop_foreign_database(name: &str) {
+    let terminated = Command::new("psql")
+        .args([
+            "postgres://postgres@127.0.0.1/postgres",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-c",
+            &format!(
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{name}' AND pid <> pg_backend_pid();"
+            ),
+        ])
+        .output()
+        .expect("terminate foreign connections");
+    assert!(terminated.status.success());
+    let dropped = Command::new("psql")
+        .args([
+            "postgres://postgres@127.0.0.1/postgres",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-c",
+            &format!("DROP DATABASE IF EXISTS \"{name}\";"),
+        ])
+        .output()
+        .expect("drop foreign database");
+    assert!(dropped.status.success());
+}
+
+fn drop_owned_tenant_database(name: &str, tenant: &str) {
+    if !database_exists(name) {
+        return;
+    }
+    let owned = owned_tenant_database(name, tenant);
+    let leftover = !owned && database_owner(name) == "moox_tenancy";
+    assert!(
+        owned || leftover,
+        "refusing to drop unowned tenant database {name}"
+    );
+    let terminated = Command::new("psql")
+        .args([
+            "postgres://postgres@127.0.0.1/postgres",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-c",
+            &format!(
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{name}' AND pid <> pg_backend_pid();"
+            ),
+        ])
+        .output()
+        .expect("terminate tenant connections");
+    assert!(terminated.status.success());
+    let dropped = Command::new("psql")
+        .args([
+            "postgres://postgres@127.0.0.1/postgres",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-c",
+            &format!("DROP DATABASE IF EXISTS \"{name}\";"),
+        ])
+        .output()
+        .expect("drop tenant database");
+    assert!(dropped.status.success());
+}
+
+async fn prepare_database_mode() {
+    drop_owned_tenant_database("moox_tenant_acme", "acme");
+    drop_owned_tenant_database("moox_tenant_globex", "globex");
     laravel::db::migrate().await.expect("migrate");
     laravel::db::query!("TRUNCATE moox_tenancy_impersonation_tokens, moox_tenancy_activity, moox_tenancy_audit, moox_tenancy_domains, moox_tenancy_tenants, users RESTART IDENTITY CASCADE")
         .statement()
         .await
         .ok();
+}
+
+async fn current_database() -> String {
+    let row = laravel::db::query!("SELECT current_database() AS name")
+        .select_one()
+        .await
+        .expect("database")
+        .expect("row");
+    row.try_get("name").expect("name")
+}
+
+async fn current_tenant_setting() -> String {
+    let row = laravel::db::query!("SELECT current_setting('app.current_tenant', true) AS tenant")
+        .select_one()
+        .await
+        .expect("setting")
+        .expect("row");
+    row.try_get::<Option<String>>("tenant")
+        .expect("tenant")
+        .unwrap_or_default()
 }
 
 #[laravel::test(app = create_shared)]
@@ -206,20 +327,14 @@ async fn the_same_email_can_exist_in_two_tenants(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
         seed_tenants().await;
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter acme");
-        moox_tenancy::users_create_for_test("acme", "ada@example.test")
-            .await
-            .expect("acme user");
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        moox_tenancy::users_create_for_test("globex", "ada@example.test")
-            .await
-            .expect("globex user");
-        moox_tenancy::leave().await.expect("leave");
+        in_tenant("acme", async {
+            moox_tenancy::users_create_for_test("acme", "ada@example.test").await
+        })
+        .await;
+        in_tenant("globex", async {
+            moox_tenancy::users_create_for_test("globex", "ada@example.test").await
+        })
+        .await;
     })
     .await;
 
@@ -240,13 +355,15 @@ async fn install_creates_the_first_super_admin(app: Application) {
         .await
         .assert_successful();
     app.scope(async || {
-        moox_tenancy::enter_central().await.expect("central");
-        let admin = Users
-            .find_for_login("admin@tenancy.test")
-            .await
-            .expect("lookup");
-        assert!(admin.expect("admin").super_admin);
-        moox_tenancy::leave().await.expect("leave");
+        in_central(async {
+            let admin = Users
+                .find_for_login("admin@tenancy.test")
+                .await
+                .expect("lookup");
+            assert!(admin.expect("admin").super_admin);
+            Ok(())
+        })
+        .await;
     })
     .await;
 }
@@ -256,17 +373,41 @@ async fn reused_work_does_not_keep_the_previous_tenant(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
         seed_tenants().await;
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter");
-        assert_eq!(moox_tenancy::current().expect("tenant").as_str(), "acme");
-        moox_tenancy::leave().await.expect("leave");
+        in_tenant("acme", async {
+            assert_eq!(moox_tenancy::current().expect("tenant").as_str(), "acme");
+            Ok(())
+        })
+        .await;
         assert!(moox_tenancy::current().is_none());
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        assert_eq!(moox_tenancy::current().expect("tenant").as_str(), "globex");
-        moox_tenancy::leave().await.expect("leave");
+        in_tenant("globex", async {
+            assert_eq!(moox_tenancy::current().expect("tenant").as_str(), "globex");
+            Ok(())
+        })
+        .await;
+        assert!(moox_tenancy::current().is_none());
+    })
+    .await;
+}
+
+#[laravel::test(app = create_shared)]
+async fn nested_tenant_work_restores_the_caller_context(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        seed_tenants().await;
+        in_central(async {
+            in_tenant("acme", async {
+                assert_eq!(moox_tenancy::current().expect("tenant").as_str(), "acme");
+                assert_eq!(current_tenant_setting().await, "acme");
+                Ok(())
+            })
+            .await;
+            assert!(moox_tenancy::current().is_none());
+            assert_eq!(moox_tenancy::state(), State::Central);
+            assert_eq!(current_tenant_setting().await, "");
+            Ok(())
+        })
+        .await;
+        assert_eq!(moox_tenancy::state(), State::Outside);
     })
     .await;
 }
@@ -276,24 +417,17 @@ async fn tenants_cannot_read_each_others_users(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
         seed_tenants().await;
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter acme");
-        let acme = moox_tenancy::users_create_for_test("acme", "ada@example.test")
-            .await
-            .expect("acme user");
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        moox_tenancy::users_create_for_test("globex", "ada@example.test")
-            .await
-            .expect("globex user");
-        let seen = moox_tenancy::bind_current(async { Users.find(&acme.id).await })
-            .await
-            .expect("lookup");
-        assert!(seen.is_none());
-        moox_tenancy::leave().await.expect("leave");
+        let acme = in_tenant("acme", async {
+            moox_tenancy::users_create_for_test("acme", "ada@example.test").await
+        })
+        .await;
+        in_tenant("globex", async {
+            moox_tenancy::users_create_for_test("globex", "ada@example.test").await?;
+            let seen = Users.find(&acme.id).await?;
+            assert!(seen.is_none());
+            Ok(())
+        })
+        .await;
     })
     .await;
 }
@@ -303,41 +437,30 @@ async fn jobs_keep_the_dispatching_tenant(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
         seed_tenants().await;
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter");
-        moox_tenancy::dispatch_touch("acme-job")
-            .await
-            .expect("dispatch");
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        let rows = moox_tenancy::bind_current(async {
-            laravel::db::query!(
+        in_tenant("acme", async {
+            moox_tenancy::dispatch_touch("acme-job").await
+        })
+        .await;
+        in_tenant("globex", async {
+            let rows = laravel::db::query!(
                 "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
             )
             .select()
-            .await
+            .await?;
+            assert!(rows.is_empty());
+            Ok(())
         })
-        .await
-        .expect("activity");
-        assert!(rows.is_empty());
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter acme");
-        let rows = moox_tenancy::bind_current(async {
-            laravel::db::query!(
+        .await;
+        in_tenant("acme", async {
+            let rows = laravel::db::query!(
                 "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
             )
             .select()
-            .await
+            .await?;
+            assert_eq!(rows.len(), 1);
+            Ok(())
         })
-        .await
-        .expect("activity");
-        assert_eq!(rows.len(), 1);
-        moox_tenancy::leave().await.expect("leave");
+        .await;
     })
     .await;
 }
@@ -356,34 +479,26 @@ async fn a_worker_job_enters_the_payload_tenant(app: Application) {
     .await
     .assert_succeeded();
     app.scope(async || {
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        let rows = moox_tenancy::bind_current(async {
-            laravel::db::query!(
+        in_tenant("globex", async {
+            let rows = laravel::db::query!(
                 "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
             )
             .select()
-            .await
+            .await?;
+            assert!(rows.is_empty());
+            Ok(())
         })
-        .await
-        .expect("activity");
-        assert!(rows.is_empty());
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter acme");
-        let rows = moox_tenancy::bind_current(async {
-            laravel::db::query!(
+        .await;
+        in_tenant("acme", async {
+            let rows = laravel::db::query!(
                 "SELECT detail FROM moox_tenancy_activity WHERE action = 'job.touch'"
             )
             .select()
-            .await
+            .await?;
+            assert_eq!(rows.len(), 1);
+            Ok(())
         })
-        .await
-        .expect("activity");
-        assert_eq!(rows.len(), 1);
-        moox_tenancy::leave().await.expect("leave");
+        .await;
     })
     .await;
 }
@@ -410,14 +525,11 @@ async fn impersonation_writes_audit_before_login(app: Application) {
     let user_id = app
         .scope(async || {
             seed_tenants().await;
-            enter(TenantId::parse("acme").expect("id"))
-                .await
-                .expect("enter");
-            let user = moox_tenancy::users_create_for_test("acme", "ada@example.test")
-                .await
-                .expect("user");
-            moox_tenancy::leave().await.expect("leave");
-            user.id
+            in_tenant("acme", async {
+                moox_tenancy::users_create_for_test("acme", "ada@example.test").await
+            })
+            .await
+            .id
         })
         .await;
 
@@ -447,33 +559,30 @@ async fn impersonation_writes_audit_before_login(app: Application) {
     let location = started.header("location").expect("location").to_owned();
 
     app.scope(async || {
-        moox_tenancy::enter_central().await.expect("central");
-        let audit = laravel::db::query!(
-            "SELECT COUNT(*) AS total FROM moox_tenancy_audit WHERE action = 'impersonation.start'"
-        )
-        .select_one()
-        .await
-        .expect("audit")
-        .expect("row");
-        let total: i64 = audit.try_get("total").expect("total");
-        assert!(total >= 1);
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter");
-        let activity = moox_tenancy::bind_current(async {
-            laravel::db::query!(
+        in_central(async {
+            let audit = laravel::db::query!(
+                "SELECT COUNT(*) AS total FROM moox_tenancy_audit WHERE action = 'impersonation.start'"
+            )
+            .select_one()
+            .await?
+            .expect("row");
+            let total: i64 = audit.try_get("total")?;
+            assert!(total >= 1);
+            Ok(())
+        })
+        .await;
+        in_tenant("acme", async {
+            let activity = laravel::db::query!(
                 "SELECT COUNT(*) AS total FROM moox_tenancy_activity WHERE action = 'impersonation.start'"
             )
             .select_one()
-            .await
+            .await?
+            .expect("row");
+            let total: i64 = activity.try_get("total")?;
+            assert!(total >= 1);
+            Ok(())
         })
-        .await
-        .expect("activity")
-        .expect("row");
-        let total: i64 = activity.try_get("total").expect("total");
-        assert!(total >= 1);
-        moox_tenancy::leave().await.expect("leave");
+        .await;
     })
     .await;
 
@@ -504,7 +613,7 @@ async fn impersonation_writes_audit_before_login(app: Application) {
     app.post("https://acme.tenancy.test/tenancy/impersonate/stop")
         .with_cookies_from(&consumed)
         .await
-        .assert_redirect();
+        .assert_redirect_to("https://central.tenancy.test/tenancy/me");
 
     app.get("https://central.tenancy.test/tenancy/me")
         .with_cookies_from(&login)
@@ -523,15 +632,12 @@ async fn impersonation_can_enter_a_disabled_user(app: Application) {
     let user_id = app
         .scope(async || {
             seed_tenants().await;
-            enter(TenantId::parse("acme").expect("id"))
-                .await
-                .expect("enter");
-            let user = moox_tenancy::users_create_for_test("acme", "ada@example.test")
-                .await
-                .expect("user");
-            disable_user(user.id).await.expect("disable");
-            moox_tenancy::leave().await.expect("leave");
-            user.id
+            in_tenant("acme", async {
+                let user = moox_tenancy::users_create_for_test("acme", "ada@example.test").await?;
+                disable_user(user.id).await?;
+                Ok(user.id)
+            })
+            .await
         })
         .await;
 
@@ -570,24 +676,153 @@ async fn impersonation_can_enter_a_disabled_user(app: Application) {
 }
 
 #[laravel::test(app = create_shared)]
+async fn a_disabled_session_is_rejected(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        seed_tenants().await;
+        in_tenant("acme", async {
+            moox_tenancy::users_create_for_test("acme", "ada@example.test").await
+        })
+        .await;
+    })
+    .await;
+
+    let login = app
+        .post("https://acme.tenancy.test/tenancy/login")
+        .form([
+            ("email", "ada@example.test"),
+            ("password", "secret-password"),
+        ])
+        .await;
+    login.assert_authenticated();
+
+    app.scope(async || {
+        in_tenant("acme", async {
+            let user = Users
+                .find_for_login("ada@example.test")
+                .await?
+                .expect("user");
+            disable_user(user.id).await
+        })
+        .await;
+    })
+    .await;
+
+    app.get("https://acme.tenancy.test/tenancy/me")
+        .with_cookies_from(&login)
+        .await
+        .assert_status(401);
+}
+
+#[laravel::test(app = create_shared)]
+async fn a_tenant_user_cannot_create_another_user(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        seed_tenants().await;
+        in_tenant("acme", async {
+            moox_tenancy::users_create_for_test("acme", "ada@example.test").await
+        })
+        .await;
+    })
+    .await;
+
+    let login = app
+        .post("https://acme.tenancy.test/tenancy/login")
+        .form([
+            ("email", "ada@example.test"),
+            ("password", "secret-password"),
+        ])
+        .await;
+    login.assert_authenticated();
+
+    app.post("https://acme.tenancy.test/tenancy/users")
+        .with_cookies_from(&login)
+        .json(json!({
+            "name": "Bea",
+            "email": "bea@example.test",
+            "password": "secret-password"
+        }))
+        .await
+        .assert_status(403);
+}
+
+#[laravel::test(app = create_shared)]
+async fn a_shared_request_rolls_back_writes_on_server_error(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || seed_tenants().await).await;
+    app.post("https://acme.tenancy.test/tenancy/fail-after-write")
+        .await
+        .assert_status(500);
+    app.scope(async || {
+        in_tenant("acme", async {
+            let seen = Users.find_for_login("rollback@example.test").await?;
+            assert!(seen.is_none());
+            Ok(())
+        })
+        .await;
+    })
+    .await;
+}
+
+#[laravel::test(app = create_shared)]
+async fn a_token_from_another_tenant_host_is_rejected(app: Application) {
+    let _guard = test_lock().await;
+    app.command("moox:install --only=tenancy")
+        .await
+        .assert_successful();
+    let user_id = app
+        .scope(async || {
+            seed_tenants().await;
+            in_tenant("acme", async {
+                moox_tenancy::users_create_for_test("acme", "ada@example.test").await
+            })
+            .await
+            .id
+        })
+        .await;
+
+    let login = app
+        .post("https://central.tenancy.test/tenancy/login")
+        .form([
+            ("email", "admin@tenancy.test"),
+            ("password", "secret-password"),
+        ])
+        .await;
+    login.assert_authenticated();
+
+    let started = app
+        .post("https://central.tenancy.test/tenancy/impersonate")
+        .with_cookies_from(&login)
+        .form([("tenant", "acme"), ("user", &user_id.to_string())])
+        .await;
+    started.assert_redirect();
+    let location = started.header("location").expect("location").to_owned();
+    let foreign = location.replace("acme.tenancy.test", "globex.tenancy.test");
+    app.get(&foreign).await.assert_status(403);
+    app.get(&location).await.assert_redirect_to("/tenancy/me");
+}
+
+#[laravel::test(app = create_shared)]
 async fn cache_keys_follow_the_current_tenant(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
         seed_tenants().await;
         assert_eq!(cache_key("posts"), "outside:posts");
-        moox_tenancy::enter_central().await.expect("central");
-        assert_eq!(cache_key("posts"), "central:posts");
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter");
-        assert_eq!(cache_key("posts"), "tenant:acme:posts");
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        assert_eq!(cache_key("posts"), "tenant:globex:posts");
-        moox_tenancy::leave().await.expect("leave");
+        in_central(async {
+            assert_eq!(cache_key("posts"), "central:posts");
+            Ok(())
+        })
+        .await;
+        in_tenant("acme", async {
+            assert_eq!(cache_key("posts"), "tenant:acme:posts");
+            Ok(())
+        })
+        .await;
+        in_tenant("globex", async {
+            assert_eq!(cache_key("posts"), "tenant:globex:posts");
+            Ok(())
+        })
+        .await;
     })
     .await;
 }
@@ -620,20 +855,14 @@ async fn deleting_a_tenant_removes_rows_and_queued_jobs(app: Application) {
     let _guard = test_lock().await;
     app.scope(async || {
         seed_tenants().await;
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter");
-        moox_tenancy::users_create_for_test("acme", "ada@example.test")
-            .await
-            .expect("user");
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        moox_tenancy::users_create_for_test("globex", "ada@example.test")
-            .await
-            .expect("globex user");
-        moox_tenancy::leave().await.expect("leave");
+        in_tenant("acme", async {
+            moox_tenancy::users_create_for_test("acme", "ada@example.test").await
+        })
+        .await;
+        in_tenant("globex", async {
+            moox_tenancy::users_create_for_test("globex", "ada@example.test").await
+        })
+        .await;
         ensure_jobs_table().await;
         laravel::db::table("jobs")
             .insert(
@@ -672,18 +901,14 @@ async fn deleting_a_tenant_removes_rows_and_queued_jobs(app: Application) {
                 .expect("find")
                 .is_none()
         );
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        let users = moox_tenancy::bind_current(async {
-            laravel::db::query!("SELECT email FROM users WHERE email = 'ada@example.test'")
+        in_tenant("globex", async {
+            let users = laravel::db::query!("SELECT email FROM users WHERE email = 'ada@example.test'")
                 .select()
-                .await
+                .await?;
+            assert_eq!(users.len(), 1);
+            Ok(())
         })
-        .await
-        .expect("users");
-        assert_eq!(users.len(), 1);
-        moox_tenancy::leave().await.expect("leave");
+        .await;
         let jobs = laravel::db::query!("SELECT payload FROM jobs")
             .select()
             .await
@@ -733,11 +958,17 @@ async fn database_mode_creates_a_tenant_database(app: Application) {
     app.scope(async || {
         prepare_database_mode().await;
         seed_tenants().await;
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter");
-        assert_eq!(moox_tenancy::current().expect("tenant").as_str(), "acme");
-        moox_tenancy::leave().await.expect("leave");
+        in_tenant("acme", async {
+            assert_eq!(moox_tenancy::current().expect("tenant").as_str(), "acme");
+            assert_eq!(current_database().await, "moox_tenant_acme");
+            Ok(())
+        })
+        .await;
+        in_central(async {
+            assert_eq!(current_database().await, "moox_tenancy_test");
+            Ok(())
+        })
+        .await;
     })
     .await;
     app.get("https://acme.tenancy.test/api/tenancy")
@@ -752,31 +983,99 @@ async fn database_mode_keeps_two_tenants_apart(app: Application) {
     app.scope(async || {
         prepare_database_mode().await;
         seed_tenants().await;
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter acme");
-        moox_tenancy::users_create_for_test("acme", "ada@acme.test")
-            .await
-            .expect("acme user");
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        moox_tenancy::users_create_for_test("globex", "bea@globex.test")
-            .await
-            .expect("globex user");
-        let seen =
-            moox_tenancy::bind_current(async { Users.find_for_login("ada@acme.test").await })
-                .await
-                .expect("lookup");
-        assert!(seen.is_none());
-        moox_tenancy::leave().await.expect("leave");
+        in_tenant("acme", async {
+            moox_tenancy::users_create_for_test("acme", "ada@acme.test").await
+        })
+        .await;
+        in_tenant("globex", async {
+            moox_tenancy::users_create_for_test("globex", "bea@globex.test").await?;
+            let seen = Users.find_for_login("ada@acme.test").await?;
+            assert!(seen.is_none());
+            Ok(())
+        })
+        .await;
     })
     .await;
     app.get("https://globex.tenancy.test/api/tenancy")
         .await
         .assert_ok()
         .assert_json_path("tenant", "globex");
+}
+
+#[laravel::test(app = create_database)]
+async fn database_mode_refuses_a_foreign_tenant_database(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_database_mode().await;
+        let created = Command::new("psql")
+            .args([
+                "postgres://postgres@127.0.0.1/postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                "CREATE DATABASE moox_tenant_keepme",
+            ])
+            .status()
+            .expect("create foreign database");
+        assert!(created.success());
+        let error = create_tenant(
+            TenantId::parse("keepme").expect("id"),
+            "Keepme",
+            "keepme.tenancy.test",
+        )
+        .await
+        .expect_err("foreign database");
+        assert!(error.to_string().contains("not owned by this installation"));
+        assert!(database_exists("moox_tenant_keepme"));
+        assert!(
+            moox_tenancy::store_find_for_test("keepme")
+                .await
+                .expect("find")
+                .is_none()
+        );
+        drop_foreign_database("moox_tenant_keepme");
+    })
+    .await;
+    app.get("https://keepme.tenancy.test/api/tenancy")
+        .await
+        .assert_not_found();
+}
+
+#[laravel::test(app = create_database)]
+async fn database_mode_setup_leaves_an_unowned_database(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        let created = Command::new("psql")
+            .args([
+                "postgres://postgres@127.0.0.1/postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                "CREATE DATABASE moox_tenant_keepme",
+            ])
+            .status()
+            .expect("create foreign database");
+        assert!(created.success());
+        prepare_database_mode().await;
+        assert!(database_exists("moox_tenant_keepme"));
+        drop_foreign_database("moox_tenant_keepme");
+    })
+    .await;
+}
+
+#[laravel::test(app = create_shared)]
+async fn a_down_tenant_stays_unavailable(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        seed_tenants().await;
+        set_tenant_down(&TenantId::parse("acme").expect("id"), true)
+            .await
+            .expect("down");
+    })
+    .await;
+    app.get("https://acme.tenancy.test/api/tenancy")
+        .await
+        .assert_not_found();
 }
 
 fn create_shared_live() -> Application {
@@ -797,22 +1096,16 @@ async fn shared_mode_isolates_without_a_test_transaction(app: Application) {
     app.scope(async || {
         prepare_shared_live().await;
         seed_tenants().await;
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter acme");
-        moox_tenancy::users_create_for_test("acme", "ada@example.test")
-            .await
-            .expect("acme user");
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        let seen =
-            moox_tenancy::bind_current(async { Users.find_for_login("ada@example.test").await })
-                .await
-                .expect("lookup");
-        assert!(seen.is_none());
-        moox_tenancy::leave().await.expect("leave");
+        in_tenant("acme", async {
+            moox_tenancy::users_create_for_test("acme", "ada@example.test").await
+        })
+        .await;
+        in_tenant("globex", async {
+            let seen = Users.find_for_login("ada@example.test").await?;
+            assert!(seen.is_none());
+            Ok(())
+        })
+        .await;
         delete_tenant(&TenantId::parse("acme").expect("id"))
             .await
             .expect("delete");
@@ -823,15 +1116,12 @@ async fn shared_mode_isolates_without_a_test_transaction(app: Application) {
         )
         .await
         .expect("reuse");
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter reused");
-        let leftover =
-            moox_tenancy::bind_current(async { Users.find_for_login("ada@example.test").await })
-                .await
-                .expect("lookup");
-        assert!(leftover.is_none());
-        moox_tenancy::leave().await.expect("leave");
+        in_tenant("acme", async {
+            let leftover = Users.find_for_login("ada@example.test").await?;
+            assert!(leftover.is_none());
+            Ok(())
+        })
+        .await;
     })
     .await;
 }
@@ -848,13 +1138,10 @@ async fn install_protects_an_existing_shared_database(app: Application) {
         .assert_successful();
     app.scope(async || {
         seed_tenants().await;
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter");
-        moox_tenancy::users_create_for_test("acme", "later@example.test")
-            .await
-            .expect("user");
-        moox_tenancy::leave().await.expect("leave");
+        in_tenant("acme", async {
+            moox_tenancy::users_create_for_test("acme", "later@example.test").await
+        })
+        .await;
     })
     .await;
 }
@@ -874,25 +1161,45 @@ async fn database_mode_keeps_parallel_requests_apart(app: Application) {
     app.scope(async || {
         prepare_database_mode().await;
         seed_tenants().await;
-        enter(TenantId::parse("acme").expect("id"))
-            .await
-            .expect("enter acme");
-        moox_tenancy::users_create_for_test("acme", "ada@acme.test")
-            .await
-            .expect("acme user");
-        moox_tenancy::leave().await.expect("leave");
-        enter(TenantId::parse("globex").expect("id"))
-            .await
-            .expect("enter globex");
-        moox_tenancy::users_create_for_test("globex", "bea@globex.test")
-            .await
-            .expect("globex user");
-        moox_tenancy::leave().await.expect("leave");
+        in_tenant("acme", async {
+            moox_tenancy::users_create_for_test("acme", "ada@acme.test").await
+        })
+        .await;
+        in_tenant("globex", async {
+            moox_tenancy::users_create_for_test("globex", "bea@globex.test").await
+        })
+        .await;
     })
     .await;
-    let acme = app.get("https://acme.tenancy.test/api/tenancy");
-    let globex = app.get("https://globex.tenancy.test/api/tenancy");
+    let acme_login = app
+        .post("https://acme.tenancy.test/tenancy/login")
+        .form([("email", "ada@acme.test"), ("password", "secret-password")]);
+    let globex_login = app.post("https://globex.tenancy.test/tenancy/login").form([
+        ("email", "bea@globex.test"),
+        ("password", "secret-password"),
+    ]);
+    let (acme_login, globex_login) = tokio::join!(acme_login, globex_login);
+    acme_login.assert_authenticated();
+    globex_login.assert_authenticated();
+    let acme = app
+        .get("https://acme.tenancy.test/tenancy/me")
+        .with_cookies_from(&acme_login);
+    let globex = app
+        .get("https://globex.tenancy.test/tenancy/me")
+        .with_cookies_from(&globex_login);
     let (acme, globex) = tokio::join!(acme, globex);
-    acme.assert_ok().assert_json_path("tenant", "acme");
-    globex.assert_ok().assert_json_path("tenant", "globex");
+    acme.assert_ok()
+        .assert_json_path("user.email", "ada@acme.test");
+    globex
+        .assert_ok()
+        .assert_json_path("user.email", "bea@globex.test");
+
+    app.post("https://acme.tenancy.test/tenancy/login")
+        .form([
+            ("email", "bea@globex.test"),
+            ("password", "secret-password"),
+        ])
+        .await
+        .assert_redirect()
+        .assert_guest();
 }

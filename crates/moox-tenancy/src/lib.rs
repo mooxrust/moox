@@ -19,12 +19,9 @@ mod users;
 
 pub use cache::cache_key;
 pub use config::{Mode, Settings};
-pub use context::{
-    Snapshot, State, bind_current, current, enter, enter_central, enter_from_context, leave,
-    require, restore, snapshot, within_tenant,
-};
+pub use context::{State, bind_current, current, require, state, within_central, within_tenant};
 pub use id::TenantId;
-pub use jobs::{TouchTenant, bind_tenant, dispatch_touch, enter_failed, leave_failed};
+pub use jobs::{TouchTenant, bind_tenant, dispatch_touch};
 pub use provider::TenancyProvider;
 pub use schedule::for_each_tenant;
 pub use store::{Tenant, create_tenant, delete_tenant, list_tenants, set_tenant_down};

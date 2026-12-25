@@ -446,9 +446,8 @@ fn replace_skeleton_database_url(env_path: &Path, example: &str) -> Result<()> {
     let Some(current_url) = current_values.get("DATABASE_URL") else {
         return Ok(());
     };
-    let current_user = database_login(current_url).map(|(user, _)| user);
     let example_user = database_login(example_url).map(|(user, _)| user);
-    if current_user.as_deref() == Some("postgres")
+    if current_url == "postgres://postgres@127.0.0.1/laravel"
         && example_user
             .as_deref()
             .is_some_and(|user| user != "postgres")

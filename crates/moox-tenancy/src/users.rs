@@ -192,8 +192,8 @@ async fn find_super_admin_by_email(email: &str) -> laravel::Result<Option<User>>
     .await
 }
 
-async fn with_user_store<T>(
-    work: impl std::future::Future<Output = laravel::Result<T>>,
+async fn with_user_store<T: Send>(
+    work: impl std::future::Future<Output = laravel::Result<T>> + Send,
 ) -> laravel::Result<T> {
     if context::state() == State::Central
         || (crate::config::settings().mode()? == crate::config::Mode::Database
@@ -205,8 +205,8 @@ async fn with_user_store<T>(
     }
 }
 
-async fn with_central<T>(
-    work: impl std::future::Future<Output = laravel::Result<T>>,
+async fn with_central<T: Send>(
+    work: impl std::future::Future<Output = laravel::Result<T>> + Send,
 ) -> laravel::Result<T> {
     if crate::config::settings().mode()? == crate::config::Mode::Database {
         db::using_connection(crate::database::central_name(), work).await

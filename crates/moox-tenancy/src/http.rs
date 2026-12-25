@@ -7,17 +7,10 @@ use crate::audit;
 use crate::context::{self, State};
 use crate::impersonation;
 use crate::store;
-use crate::users::{self, User};
+use crate::users::User;
 
 #[laravel::input]
 struct LoginInput {
-    email: String,
-    password: String,
-}
-
-#[laravel::input]
-struct UserInput {
-    name: String,
     email: String,
     password: String,
 }
@@ -81,9 +74,13 @@ pub async fn login(auth: Auth<User>, request: Request) -> laravel::Result<Redire
     Ok(Redirect::to("/tenancy/me"))
 }
 
-pub async fn logout(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
+pub async fn logout(
+    auth: Auth<User>,
+    session: Session,
+    request: Request,
+) -> laravel::Result<Redirect> {
     if impersonation::active(&session) {
-        return impersonation::stop(auth, session).await;
+        return impersonation::stop(auth, session, request).await;
     }
     auth.logout().await?;
     Ok(Redirect::to("/tenancy/login"))
@@ -92,6 +89,12 @@ pub async fn logout(auth: Auth<User>, session: Session) -> laravel::Result<Redir
 pub async fn me(auth: Auth<User>, session: Session) -> laravel::Result<Json<serde_json::Value>> {
     impersonation::enforce(&session, &auth).await?;
     let user = auth.user().await?;
+    if let Some(user) = user.as_ref()
+        && user.disabled
+        && !impersonation::active(&session)
+    {
+        return Err(laravel::abort(401));
+    }
     Ok(Json(serde_json::json!({
         "user": user.as_ref().map(|user| serde_json::json!({
             "id": user.id,
@@ -116,32 +119,25 @@ pub async fn consume_impersonation(
     impersonation::consume(auth, session, query).await
 }
 
-pub async fn stop_impersonation(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
-    impersonation::stop(auth, session).await
+pub async fn stop_impersonation(
+    auth: Auth<User>,
+    session: Session,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    impersonation::stop(auth, session, request).await
 }
 
 pub async fn login_form() -> &'static str {
     "login"
 }
 
-pub async fn create_tenant_user(
-    auth: Auth<User>,
-    request: Request,
-) -> laravel::Result<Json<serde_json::Value>> {
-    let tenant = context::require()?;
+pub async fn create_tenant_user(auth: Auth<User>) -> laravel::Result<Json<serde_json::Value>> {
+    context::require()?;
     let actor = auth.user().await?.ok_or_else(|| laravel::abort(401))?;
-    if actor.super_admin || actor.tenant_id.as_deref() != Some(tenant.as_str()) {
-        return Err(laravel::abort(403));
+    if actor.disabled {
+        return Err(laravel::abort(401));
     }
-    let input: UserInput = request.parse()?;
-    let user =
-        users::create_tenant_user(tenant.as_str(), &input.name, &input.email, &input.password)
-            .await?;
-    Ok(Json(serde_json::json!({
-        "id": user.id,
-        "email": user.email,
-        "tenant_id": user.tenant_id,
-    })))
+    Err(laravel::abort(403))
 }
 
 pub async fn write_central_setting(

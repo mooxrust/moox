@@ -119,20 +119,16 @@ pub async fn consume(
     let now = laravel::now().timestamp().as_second();
     let row = database::on_central(async {
         laravel::db::query!(
-            "UPDATE moox_tenancy_impersonation_tokens SET consumed = true WHERE token = {token} AND consumed = false AND expires_at >= {now} RETURNING tenant_id, user_id, actor_id, expires_at"
+            "UPDATE moox_tenancy_impersonation_tokens SET consumed = true WHERE token = {token} AND tenant_id = {tenant_id} AND consumed = false AND expires_at >= {now} RETURNING tenant_id, user_id, actor_id, expires_at"
         )
         .select_one()
         .await
     })
     .await?
     .ok_or_else(|| laravel::abort(403))?;
-    let token_tenant: String = row.try_get("tenant_id")?;
     let user_id: i64 = row.try_get("user_id")?;
     let actor_id: i64 = row.try_get("actor_id")?;
     let expires_at: i64 = row.try_get("expires_at")?;
-    if token_tenant != tenant_id {
-        return Err(laravel::abort(403));
-    }
     let target = users::find_tenant_user(user_id)
         .await?
         .ok_or_else(|| laravel::Error::msg("tenant user does not exist"))?;
@@ -157,7 +153,11 @@ pub async fn consume(
     Ok(Redirect::to("/tenancy/me"))
 }
 
-pub async fn stop(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
+pub async fn stop(
+    auth: Auth<User>,
+    session: Session,
+    request: Request,
+) -> laravel::Result<Redirect> {
     if active(&session) {
         let actor = actor_id(&session).unwrap_or(0);
         let tenant = context::current();
@@ -182,7 +182,29 @@ pub async fn stop(auth: Auth<User>, session: Session) -> laravel::Result<Redirec
     session.forget(EXPIRES);
     auth.logout().await?;
     let host = settings().central_host;
-    Ok(Redirect::to(format!("https://{host}/tenancy/me")))
+    let scheme = if request.is_secure() { "https" } else { "http" };
+    Ok(Redirect::to(format!("{scheme}://{host}/tenancy/me")))
+}
+
+pub async fn record_expired() -> laravel::Result<()> {
+    let tenant = context::current();
+    audit::record_central(
+        "impersonation.expired",
+        0,
+        tenant.as_ref().map(crate::id::TenantId::as_str),
+        "impersonation.expired",
+    )
+    .await?;
+    if let Some(tenant) = tenant {
+        audit::record_activity(
+            tenant.as_str(),
+            "impersonation.expired",
+            0,
+            "impersonation.expired",
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 pub fn expired(session: &Session) -> bool {

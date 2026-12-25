@@ -18,3 +18,4 @@ serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 laravel-rust = { version = "0.5", default-features = false, features = ["minijinja", "database", "database-postgres"] }
+moox-core = { path = "../moox-core" }
