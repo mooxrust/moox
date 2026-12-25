@@ -2,14 +2,14 @@
 id: hmcz8
 title: Keep daily npm OSV archives
 type: bug
-status: open
+status: active
 priority: 3
 scope:
 - datio/datio-source-npm
 affects: []
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_herd_datio_npm-osv
 github: null
 ---
 
