@@ -11,6 +11,8 @@ Each blueprint contains:
 | `README.md` | What this app is for. |
 | `app.rs` | Application bootstrap copied to `src/app.rs`. Laravel Rust does not auto-register package service providers, so this file is the explicit composition root. |
 | `database/seeders/` | Optional. Generate copies this directory over the skeleton seeders. |
+| `src/testing.rs` | Optional. Generate copies this file over the skeleton test bootstrap after Inertia is removed. |
+| `tests/` | Optional. Generate copies this directory over the skeleton tests. |
 
 `lib.rs` and `LICENSE.md` stay with the Laravel skeleton. Generate writes `src/main.rs` with the native Laravel Rust entry point `app::configure().run()`.
 
@@ -30,5 +32,9 @@ Herd domain, Vite host and `herd.yml` are derived from `APP_URL` in `env.example
 | [datio-worker](datio-worker/README.md) | `worker.datio.test` | 8105 | `datio_worker` |
 | [alf-mx](alf-mx/README.md) | `alf-mx.test` | 8106 | `alf_mx` |
 | [moox-test](moox-test/README.md) | `moox-test.test` | 8107 | `moox_test` |
+| [moox-central](moox-central/README.md) | `moox-central.test` | 8108 | `moox_central` |
+| [moox-cloud](moox-cloud/README.md) | `moox-cloud.test` | 8109 | `moox_cloud` |
+| [moox-build](moox-build/README.md) | `moox-build.test` | 8110 | `moox_build` |
+| [moox-devops](moox-devops/README.md) | `moox-devops.test` | 8111 | `moox_devops` |
 
 Each generated app is a Cargo binary package. Its package name is its CLI target. Target selection is described in the [root README](../README.md#commands).

@@ -18,9 +18,9 @@ None.
 | [Register the REST routes of crates automatically](work/issues/inbox/rest-registration_qil60.md) | feature |  | no |
 | [Provide an admin panel with login and logout](work/issues/moox/admin_login_hrug9.md) | feature | `moox/moox-admin` | no |
 | [Deliver the shared admin UI](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
-| [Define and implement the multi-tenancy architecture](work/issues/moox/all_tenancy_hg426.md) | feature | `moox/*` | no |
 | [Enforce roles and permissions across admin and REST](work/issues/moox/permission_access-control_ycloa.md) | feature | `moox/moox-permission` | no |
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
+| [Define and implement the multi-tenancy architecture](work/issues/moox/tenancy_architecture_hg426.md) | feature | `moox/moox-tenancy` | yes |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
 | [Manage users in the admin panel](work/issues/moox/user_management_x0jb5.md) | feature | `moox/moox-user` | no |
 | [Rename scopes to parts and list them by app](work/issues/repo/xtask_rename-scopes-to-parts_iwdoa.md) | task | `repo/xtask` | no |
@@ -41,6 +41,7 @@ None.
 | [Complete dialogs, messages and toasts in the Jobs UI](work/issues/moox/jobs_dialogs_dwxf1.md) | feature | `moox/moox-jobs` | no |
 | [Notify operators about failures and stale workers](work/issues/moox/jobs_notifications_c60ww.md) | feature | `moox/moox-jobs` | no |
 | [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
+| [Finish tenancy work that waits on later crates and open decisions](work/issues/moox/tenancy_follow-up_jn8nj.md) | feature | `moox/moox-tenancy` | no |
 | [Define test coverage targets and quality gates](work/issues/repo/all_quality-gates_d3d4f.md) | task | `repo/*` | no |
 | [Ensure reproducible builds and pin dependency versions](work/issues/repo/all_reproducible-builds_xxs7l.md) | task | `repo/*` | no |
 | [Introduce supply chain security, dependency auditing and license checks](work/issues/repo/all_supply-chain_ta1lg.md) | task | `repo/*` | no |

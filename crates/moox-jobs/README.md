@@ -6,6 +6,8 @@ Register `moox_jobs::JobsProvider` in the application `app.rs`. The crate ships 
 
 ## Scope
 
+On a tenancy installation, [`moox-tenancy`](../moox-tenancy/README.md) binds queued work to the tenant in the job payload. Jobs carry `tenant_id` and attach `moox_tenancy::bind_tenant`. Without that crate, jobs run as today.
+
 Moox Jobs owns the complete job implementation:
 
 - queue drivers, worker process, job dispatch and execution

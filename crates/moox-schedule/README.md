@@ -12,7 +12,7 @@ Laravel still runs the scheduler. Spatie Schedule Monitor records starts, comple
 
 ## One scheduler per platform
 
-Each Moox platform runs one scheduler. The process count follows the platform.
+Each Moox platform runs one scheduler. The process count follows the platform. On a tenancy installation, [`moox-tenancy`](../moox-tenancy/README.md) runs tenant work once per tenant through `for_each_tenant`.
 
 ## Operating modes
 

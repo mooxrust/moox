@@ -66,7 +66,7 @@ jobs:
       - name: just scope
         if: ${{ !cancelled() && steps.tools.outcome == 'success' && github.event_name == 'pull_request' }}
         env:
-          MOOX_SCOPE_BASE: ${{ github.event.pull_request.base.sha }}
+          MOOX_SCOPE_BASE: HEAD^1
           MOOX_SCOPE_BRANCH: ${{ github.head_ref }}
         run: just scope
 
@@ -178,6 +178,8 @@ jobs:
           for database in datio_worker moox_test; do
             psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE $database"
           done
+          psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'moox_tenancy') THEN CREATE ROLE moox_tenancy LOGIN PASSWORD 'moox_tenancy' NOSUPERUSER NOBYPASSRLS CREATEDB; END IF; END \$\$;"
+          psql -U postgres -d moox_test -v ON_ERROR_STOP=1 -c "GRANT ALL ON DATABASE moox_test TO moox_tenancy; GRANT ALL ON SCHEMA public TO moox_tenancy; ALTER SCHEMA public OWNER TO moox_tenancy;"
 
       - name: Generate the selected apps
         id: setup

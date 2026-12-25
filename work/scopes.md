@@ -30,8 +30,8 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | Scope | Name | Purpose | State |
 | --- | --- | --- | --- |
 | `moox/moox` | Moox App | The app that composes the components below | exists |
-| `moox/moox-tenancy` | Moox Tenancy | Tenancy for Laravel Rust | planned |
-| `moox/moox-core` | Moox Core | Installer | planned |
+| `moox/moox-tenancy` | Moox Tenancy | Tenancy for Laravel Rust | exists |
+| `moox/moox-core` | Moox Core | Installer | exists |
 | `moox/moox-jobs` | Moox Jobs | Queues, workers, jobs, status and control | exists |
 | `moox/moox-schedule` | Moox Schedule | Scheduled tasks | exists |
 | `moox/moox-admin` | Moox Admin | Admin shell, components (shadcn/ui), layouts, admin themes | planned |
@@ -62,12 +62,12 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-demo` | Moox Demo | Demo | planned |
 | `moox/moox-hub` | Moox Hub | Plugins and themes | planned |
 | `moox/moox-registry` | Moox Package Registry | Package registry, part of Moox Hub | planned |
-| `moox/moox-central` | Moox Central | Run many Moox apps, for resellers, agencies and companies | planned |
-| `moox/moox-devops` | Moox Devops | Monitor and deploy many Moox apps | planned |
-| `moox/moox-build` | Moox Build | Generate Moox apps | planned |
+| `moox/moox-central` | Moox Central | Run many Moox apps, for resellers, agencies and companies | exists |
+| `moox/moox-devops` | Moox Devops | Monitor and deploy many Moox apps | exists |
+| `moox/moox-build` | Moox Build | Generate Moox apps | exists |
 | `moox/moox-builder` | Moox Builder | Develop and distribute plugins, part of Moox Build | planned |
 | `moox/moox-designer` | Moox Designer | Develop and distribute themes, part of Moox Build | planned |
-| `moox/moox-cloud` | Moox Cloud | Managed Moox on Laravel Cloud | planned |
+| `moox/moox-cloud` | Moox Cloud | Managed Moox on Laravel Cloud | exists |
 
 ### Development
 
@@ -103,6 +103,8 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 
 ## Tenancy
 
+`shared` is one database with `tenant_id` and PostgreSQL RLS. `database` is one database per tenant. `later` starts without tenancy and tests later installation in both modes. `none` needs no tenancy and no tenancy test.
+
 | Scope | Tenancy |
 | --- | --- |
 | `moox/moox-central` | `database` |
@@ -111,3 +113,30 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-test` | `shared` |
 | `moox/moox` | `later`, test `shared` and `database` |
 | `moox/moox-devops` | `later`, test `shared` and `database` |
+| `moox/moox-website` | `none` |
+| `moox/moox-demo` | `none` |
+| `moox/moox-hub` | `none` |
+| `moox/moox-registry` | `none` |
+| `moox/moox-builder` | `none` |
+| `moox/moox-designer` | `none` |
+| `datio/datio-worker` | `none` |
+| `datio/datio-source-crates-io` | `none` |
+| `datio/datio-source-go` | `none` |
+| `datio/datio-source-npm` | `none` |
+| `datio/datio-source-packagist` | `none` |
+| `datio/datio-sync` | `none` |
+| `datio/datio-webshell` | `none` |
+| `datio/datio-central` | `none` |
+| `datio/datio-core` | `none` |
+| `datio/datio-api` | `none` |
+| `datio/datio-web` | `none` |
+| `datio/datio-one` | `none` |
+| `datio/datio-hub` | `none` |
+| `laraverse/laraverse` | `none` |
+| `alf/alf-mx` | `none` |
+| `moox/moox-tenancy` | provides tenancy |
+| `moox/moox-core` | tenancy-capable |
+| `moox/moox-jobs` | tenancy-capable |
+| `moox/moox-schedule` | tenancy-capable |
+| `moox/moox-test` | tenancy-capable |
+| `moox/moox-webshell` | `none` |

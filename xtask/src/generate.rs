@@ -198,6 +198,8 @@ fn apply_blueprint(blueprint: &Blueprint, app_dir: &Path, overlay_env: bool) -> 
     write_herd(blueprint, app_dir)?;
     patch_vite(blueprint, app_dir)?;
     strip_inertia(app_dir)?;
+    overlay_testing(blueprint, app_dir)?;
+    overlay_tests(blueprint, app_dir)?;
     use_jobs_worker(&app_dir.join("package.json"), &blueprint.name)?;
     ensure_database(blueprint)?;
     remove_if_exists(&app_dir.join("Cargo.lock"))?;
@@ -210,6 +212,23 @@ fn overlay_seeders(blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
         return Ok(());
     }
     copy_entry(&source, &app_dir.join("database/seeders"))
+}
+
+fn overlay_testing(blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
+    let source = blueprint.root.join("src/testing.rs");
+    if !source.is_file() {
+        return Ok(());
+    }
+    fs::copy(source, app_dir.join("src/testing.rs"))?;
+    Ok(())
+}
+
+fn overlay_tests(blueprint: &Blueprint, app_dir: &Path) -> Result<()> {
+    let source = blueprint.root.join("tests");
+    if !source.is_dir() {
+        return Ok(());
+    }
+    copy_entry(&source, &app_dir.join("tests"))
 }
 
 fn write_main(app_dir: &Path) -> Result<()> {
@@ -241,6 +260,7 @@ fn ensure_database(blueprint: &Blueprint) -> Result<()> {
         "Invalid database name for {}",
         blueprint.name
     );
+    ensure_database_role(&url)?;
     let exists = Command::new("psql")
         .args([
             "-U",
@@ -254,6 +274,7 @@ fn ensure_database(blueprint: &Blueprint) -> Result<()> {
         .context("Failed to start psql")?;
     ensure!(exists.status.success(), "psql failed while checking {name}");
     if String::from_utf8_lossy(&exists.stdout).trim() == "1" {
+        grant_database_role(&url, name)?;
         return Ok(());
     }
     let created = Command::new("psql")
@@ -270,7 +291,96 @@ fn ensure_database(blueprint: &Blueprint) -> Result<()> {
         .status()
         .context("Failed to start psql")?;
     ensure!(created.success(), "CREATE DATABASE {name} failed");
+    grant_database_role(&url, name)?;
     Ok(())
+}
+
+fn ensure_database_role(url: &str) -> Result<()> {
+    let Some((user, password)) = database_login(url) else {
+        return Ok(());
+    };
+    if user == "postgres" {
+        return Ok(());
+    }
+    ensure!(
+        user.bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_'),
+        "Invalid database role {user}"
+    );
+    let exists = Command::new("psql")
+        .args([
+            "-U",
+            "postgres",
+            "-d",
+            "postgres",
+            "-tAc",
+            &format!("SELECT 1 FROM pg_roles WHERE rolname = '{user}'"),
+        ])
+        .output()
+        .context("Failed to start psql")?;
+    ensure!(
+        exists.status.success(),
+        "psql failed while checking role {user}"
+    );
+    if String::from_utf8_lossy(&exists.stdout).trim() != "1" {
+        let password = password.unwrap_or_default().replace('\'', "''");
+        let created = Command::new("psql")
+            .args([
+                "-U",
+                "postgres",
+                "-d",
+                "postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &format!(
+                    "CREATE ROLE {user} LOGIN PASSWORD '{password}' NOSUPERUSER NOBYPASSRLS CREATEDB"
+                ),
+            ])
+            .status()
+            .context("Failed to start psql")?;
+        ensure!(created.success(), "CREATE ROLE {user} failed");
+    }
+    Ok(())
+}
+
+fn grant_database_role(url: &str, database: &str) -> Result<()> {
+    let Some((user, _)) = database_login(url) else {
+        return Ok(());
+    };
+    if user == "postgres" {
+        return Ok(());
+    }
+    let granted = Command::new("psql")
+        .args([
+            "-U",
+            "postgres",
+            "-d",
+            database,
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-c",
+            &format!(
+                "GRANT ALL ON DATABASE \"{database}\" TO {user}; GRANT ALL ON SCHEMA public TO {user}; ALTER SCHEMA public OWNER TO {user}; DO $$ DECLARE r RECORD; BEGIN FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP EXECUTE format('ALTER TABLE public.%I OWNER TO {user}', r.tablename); END LOOP; FOR r IN SELECT sequence_name FROM information_schema.sequences WHERE sequence_schema = 'public' LOOP EXECUTE format('ALTER SEQUENCE public.%I OWNER TO {user}', r.sequence_name); END LOOP; END $$;"
+            ),
+        ])
+        .status()
+        .context("Failed to start psql")?;
+    ensure!(granted.success(), "GRANT for role {user} failed");
+    Ok(())
+}
+
+fn database_login(url: &str) -> Option<(String, Option<String>)> {
+    let rest = url.split("://").nth(1)?;
+    let (auth, _) = rest.split_once('@')?;
+    let (user, password) = auth
+        .split_once(':')
+        .map(|(user, password)| (user, Some(password.to_owned())))
+        .unwrap_or((auth, None));
+    if user.is_empty() {
+        return None;
+    }
+    Some((user.to_owned(), password))
 }
 
 fn merge_cargo_toml(blueprint_manifest: &Path, app_manifest: &Path) -> Result<()> {
@@ -338,9 +448,93 @@ fn write_env(blueprint: &Blueprint, app_dir: &Path, overlay: bool) -> Result<()>
     }
     let current = fs::read_to_string(&env_path)?;
     fs::write(
-        env_path,
+        &env_path,
         initialize_platform_id(&overlay_env(&current, &example)),
     )?;
+    replace_skeleton_database_url(&env_path, &example)?;
+    Ok(())
+}
+
+fn replace_skeleton_database_url(env_path: &Path, example: &str) -> Result<()> {
+    let current = fs::read_to_string(env_path)?;
+    let current_values = parse_env(&current);
+    let example_values = parse_env(example);
+    let Some(example_url) = example_values.get("DATABASE_URL") else {
+        return Ok(());
+    };
+    let Some(current_url) = current_values.get("DATABASE_URL") else {
+        return Ok(());
+    };
+    let example_user = database_login(example_url).map(|(user, _)| user);
+    if (current_url == "postgres://postgres@127.0.0.1/laravel"
+        || current_url == "postgres://postgres@127.0.0.1/moox_test")
+        && example_user
+            .as_deref()
+            .is_some_and(|user| user != "postgres")
+    {
+        let mut values = current_values;
+        values.insert("DATABASE_URL".into(), example_url.clone());
+        fs::write(env_path, render_env(&current, &values))?;
+    }
+    replace_skeleton_app_url(env_path, example)
+}
+
+fn replace_skeleton_app_url(env_path: &Path, example: &str) -> Result<()> {
+    let current = fs::read_to_string(env_path)?;
+    let current_values = parse_env(&current);
+    let example_values = parse_env(example);
+    let Some(example_url) = example_values.get("APP_URL") else {
+        return Ok(());
+    };
+    let Some(current_url) = current_values.get("APP_URL") else {
+        return Ok(());
+    };
+    if current_url.contains("localhost") && example_url != current_url {
+        let mut values = current_values;
+        values.insert("APP_URL".into(), example_url.clone());
+        fs::write(env_path, render_env(&current, &values))?;
+    }
+    replace_legacy_central_host(env_path, example)?;
+    replace_empty_queue_connections(env_path, example)
+}
+
+fn replace_empty_queue_connections(env_path: &Path, example: &str) -> Result<()> {
+    let current = fs::read_to_string(env_path)?;
+    let mut values = parse_env(&current);
+    let example_values = parse_env(example);
+    let mut changed = false;
+    for key in ["DB_QUEUE_CONNECTION", "DB_QUEUE_FAILED_CONNECTION"] {
+        let current_empty = values.get(key).is_none_or(|value| value.trim().is_empty());
+        if current_empty
+            && let Some(example_value) = example_values.get(key)
+            && !example_value.trim().is_empty()
+        {
+            values.insert(key.into(), example_value.clone());
+            changed = true;
+        }
+    }
+    if changed {
+        fs::write(env_path, render_env(&current, &values))?;
+    }
+    Ok(())
+}
+
+fn replace_legacy_central_host(env_path: &Path, example: &str) -> Result<()> {
+    let current = fs::read_to_string(env_path)?;
+    let current_values = parse_env(&current);
+    let example_values = parse_env(example);
+    let Some(example_host) = example_values.get("MOOX_TENANCY_CENTRAL_HOST") else {
+        return Ok(());
+    };
+    if current_values
+        .get("MOOX_TENANCY_CENTRAL_HOST")
+        .is_some_and(|host| host == "central.moox-test.test")
+        && example_host != "central.moox-test.test"
+    {
+        let mut values = current_values;
+        values.insert("MOOX_TENANCY_CENTRAL_HOST".into(), example_host.clone());
+        fs::write(env_path, render_env(&current, &values))?;
+    }
     Ok(())
 }
 
@@ -716,8 +910,8 @@ fn remove_if_exists(path: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{
-        disable_inertia, herd_dev_script, initialize_platform_id, merge_cargo_toml, overlay_env,
-        parse_env,
+        database_login, disable_inertia, herd_dev_script, initialize_platform_id, merge_cargo_toml,
+        overlay_env, parse_env,
     };
     use std::fs;
     use toml::Value;
@@ -786,6 +980,18 @@ mod tests {
         assert_eq!(
             values.get("APP_URL").map(String::as_str),
             Some("https://moox.test")
+        );
+    }
+
+    #[test]
+    fn database_login_reads_role_and_password() {
+        assert_eq!(
+            database_login("postgres://moox_tenancy:moox_tenancy@127.0.0.1/moox_test"),
+            Some(("moox_tenancy".into(), Some("moox_tenancy".into())))
+        );
+        assert_eq!(
+            database_login("postgres://postgres@127.0.0.1/moox_test"),
+            Some(("postgres".into(), None))
         );
     }
 

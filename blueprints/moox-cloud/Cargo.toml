@@ -1,0 +1,23 @@
+[package]
+name = "moox-cloud"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.99"
+publish = false
+
+[lib]
+name = "app"
+
+[dependencies]
+laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs"] }
+mimalloc = "0.1"
+moox-core = { path = "../../crates/moox-core" }
+moox-jobs = { path = "../../crates/moox-jobs" }
+moox-schedule = { path = "../../crates/moox-schedule" }
+moox-tenancy = { path = "../../crates/moox-tenancy" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros"] }
+tracing = "0.1"

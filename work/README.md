@@ -44,7 +44,7 @@ Store each issue under the product of its first scope. List additional affected 
 
 ### Checking changed paths
 
-Run `just scope` after fetching. It compares the working tree with the merge base of HEAD and `origin/main`, including staged changes, unstaged changes and non-ignored untracked files. Moves check both paths. Set `MOOX_SCOPE_BASE` for another base revision. Pull request CI supplies the base SHA and uses `MOOX_SCOPE_BRANCH` for the source branch on a detached checkout.
+Run `just scope` after fetching. It compares the working tree with the merge base of HEAD and `origin/main`, including staged changes, unstaged changes and non-ignored untracked files. Moves check both paths. Set `MOOX_SCOPE_BASE` for another base revision. Pull request CI uses the first parent of the checked-out merge commit as `MOOX_SCOPE_BASE` and uses `MOOX_SCOPE_BRANCH` for the source branch on a detached checkout.
 
 The check combines `scope` and `affects` from changed issue files assigned to that branch with status `active` or `done`. Issues already marked `done` at the merge base grant no scope, even if moved or edited. Keep new claims through review. Without a matching claim only shared paths pass. A parent issue grants no extra scope.
 
