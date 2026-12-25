@@ -134,17 +134,20 @@ async fn import_archive(archive: &Path, mut console: Option<&mut Console>) -> Re
         return Err(Error::msg("A crates.io dump import is already running"));
     }
 
+    let catalog = TABLES
+        .iter()
+        .map(|(name, _)| *name)
+        .filter(|name| *name != "version_downloads")
+        .collect::<Vec<_>>();
     transaction
-        .batch_execute(
-            "CREATE TEMP TABLE snapshot_downloads (LIKE crates_io.version_downloads) ON COMMIT DROP;
-             TRUNCATE crates_io.dependencies, crates_io.default_versions, crates_io.versions,
-                      crates_io.crate_owners, crates_io.crates_categories, crates_io.crates_keywords,
-                      crates_io.crate_downloads, crates_io.crates, crates_io.categories, crates_io.keywords,
-                      crates_io.metadata, crates_io.oauth_github, crates_io.reserved_crate_names,
-                      crates_io.reserved_usernames, crates_io.teams, crates_io.users, crates_io.deleted_crates,
-                       crates_io.dump_import, crates_io.pending_crates;
-             DELETE FROM crates_io.sync_state WHERE name IN ('changes', 'index', 'crates', 'versions', 'finalized');",
+        .execute(
+            "SELECT set_config('datio.dump_catalog', $1, true)",
+            &[&catalog.join(",")],
         )
+        .await
+        .map_err(database_error)?;
+    transaction
+        .batch_execute(include_str!("../database/stage_dump.sql"))
         .await
         .map_err(database_error)?;
 
@@ -152,11 +155,7 @@ async fn import_archive(archive: &Path, mut console: Option<&mut Console>) -> Re
     let reader = tokio::task::spawn_blocking(move || read_archive(file, &tables));
     let mut total_rows = 0;
     while let Some(mut table) = incoming.recv().await {
-        let target = if table.name == "version_downloads" {
-            "pg_temp.snapshot_downloads".to_owned()
-        } else {
-            format!("crates_io.{}", table.name)
-        };
+        let target = format!("crates_io_stage.{}", table.name);
         // crates.io adds columns to its dump over time. Keep unknown ones as text
         // so a new column never aborts the daily import; the layout check already
         // guaranteed every column we actually read is present.
@@ -195,6 +194,10 @@ async fn import_archive(archive: &Path, mut console: Option<&mut Console>) -> Re
         .parse::<Timestamp>()
         .map_err(|error| Error::msg(format!("Invalid timestamp in dump metadata: {error}")))?;
     transaction
+        .batch_execute(include_str!("../database/publish_dump.sql"))
+        .await
+        .map_err(database_error)?;
+    transaction
         .execute(
             "INSERT INTO crates_io.dump_import (snapshot_at, imported_at, metadata)
          VALUES (($1::text)::timestamptz, ($2::text)::timestamptz, ($3::text)::jsonb)",
@@ -203,21 +206,6 @@ async fn import_archive(archive: &Path, mut console: Option<&mut Console>) -> Re
                 &laravel::now().timestamp().to_string(),
                 &metadata.to_string(),
             ],
-        )
-        .await
-        .map_err(database_error)?;
-    transaction
-        .batch_execute(
-            "DELETE FROM crates_io.version_downloads
-             WHERE date >= (SELECT min(date) FROM snapshot_downloads);
-             INSERT INTO crates_io.version_downloads (version_id, downloads, date)
-             SELECT version_id, downloads, date FROM snapshot_downloads;
-             INSERT INTO crates_io.sync_state (name, through_at)
-             SELECT 'download-archive', min(date)::timestamp AT TIME ZONE 'UTC'
-             FROM snapshot_downloads
-             HAVING min(date) IS NOT NULL
-             ON CONFLICT (name) DO NOTHING;
-             ANALYZE crates_io.crates, crates_io.versions, crates_io.pending_crates;",
         )
         .await
         .map_err(database_error)?;
