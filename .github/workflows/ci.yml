@@ -2,22 +2,120 @@ name: CI
 
 on:
   pull_request:
+  # Verifies every app after a merge and fills the build cache that pull requests read.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-pr-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
 jobs:
-  verify:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      frontend: ${{ steps.select.outputs.frontend }}
+      rust: ${{ steps.select.outputs.rust }}
+      apps: ${{ steps.select.outputs.apps }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Test the selection
+        run: python3 xtask/test_ci.py
+
+      - name: Select checks
+        id: select
+        env:
+          # A pull request is checked out as a merge commit. Its first parent is the target branch.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: |
+          python3 xtask/ci.py "$BASE" > "$RUNNER_TEMP/selection"
+          tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/selection"
+
+  repository:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install tools
+        id: tools
+        run: xtask/ci-tools.sh just rust
+
+      - name: just work-check
+        run: just work-check
+
+      - name: just scope
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' && github.event_name == 'pull_request' }}
+        env:
+          MOOX_SCOPE_BASE: ${{ github.event.pull_request.base.sha }}
+          MOOX_SCOPE_BRANCH: ${{ github.head_ref }}
+        run: just scope
+
+      # The tests embed work/README.md and work/scopes.md, so documentation changes can break them.
+      - name: Test xtask
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: cargo test --quiet -p xtask
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install tools
+        run: xtask/ci-tools.sh just pnpm
+
+      - name: Install dependencies
+        id: setup
+        run: pnpm install --frozen-lockfile
+
+      - name: just check-frontend
+        run: just check-frontend
+
+      - name: just test-frontend
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: just test-frontend
+
+      - name: just lint-frontend
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: just lint-frontend
+
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      CARGO_INCREMENTAL: "0"
-      CARGO_PROFILE_DEV_DEBUG: "0"
       PGHOST: 127.0.0.1
+      APPS: ${{ needs.changes.outputs.apps }}
     services:
       # Generated apps and test fixtures use passwordless loopback connections.
       postgres:
@@ -41,82 +139,115 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 0
-
-      - name: Install just and the repository Rust toolchain
-        id: tools
-        run: |
-          cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-unknown-linux-musl.tar.gz -o just.tar.gz
-          echo '409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e  just.tar.gz' | sha256sum -c -
-          mkdir -p "$RUNNER_TEMP/bin"
-          tar -xzf just.tar.gz -C "$RUNNER_TEMP/bin" just
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-          cd "$GITHUB_WORKSPACE"
-          rustup toolchain install
-
-      - name: just work-check
-        id: work
-        run: just work-check
-
-      - name: just scope
-        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        id: scope
-        env:
-          MOOX_SCOPE_BASE: ${{ github.event.pull_request.base.sha }}
-          MOOX_SCOPE_BRANCH: ${{ github.head_ref }}
-        run: just scope
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        id: node
         with:
           node-version: 24
           package-manager-cache: false
 
-      - name: Install dependencies and generate apps
-        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+      - name: Install tools
+        run: xtask/ci-tools.sh just rust pnpm laravel
+
+      - name: Show tool versions
+        run: just tools
+
+      # Cargo.lock is not committed. Resolve it before the apps exist, so the key is the same for
+      # every selection.
+      - name: Resolve the cache key
+        id: lock
+        run: |
+          cargo generate-lockfile
+          echo "toolchain=cargo-v1-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.toml') }}" >> "$GITHUB_OUTPUT"
+          echo "hash=$(sha256sum Cargo.lock | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      # Pull requests accept an older cache. main only accepts an exact one and otherwise builds a
+      # clean replacement, so outdated dependencies do not pile up.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: ${{ steps.lock.outputs.toolchain }}-${{ steps.lock.outputs.hash }}
+          restore-keys: ${{ github.event_name == 'pull_request' && format('{0}-', steps.lock.outputs.toolchain) || '' }}
+
+      # Crate tests use these two databases even when the app that owns them is not generated.
+      - name: Create the test databases
+        run: |
+          for database in datio_worker moox_test; do
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE $database"
+          done
+
+      - name: Generate the selected apps
         id: setup
         run: |
-          cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 https://github.com/laravel/cli-releases/releases/download/v0.5.5/laravel-cli-x86_64-unknown-linux-gnu.tar.xz -o laravel.tar.xz
-          echo 'd0c3a526a409e2e078c12a26f1d8df258bd4a59d35dba0bd09b63119b80d1e60  laravel.tar.xz' | sha256sum -c -
-          tar -xJf laravel.tar.xz --strip-components=1 -C "$RUNNER_TEMP/bin" laravel-cli-x86_64-unknown-linux-gnu/laravel
-          cd "$GITHUB_WORKSPACE"
-          npm install --global --prefix "$RUNNER_TEMP" "$(node -p "require('./package.json').packageManager")"
-          just tools
-          pnpm install --frozen-lockfile
-          just generate all
+          echo "Apps: ${APPS:-none}"
+          for app in $APPS; do
+            just generate "$app"
+          done
 
-      - name: just check
+      - name: just check-rust
+        run: just check-rust
+
+      - name: just test-rust
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        id: check
-        run: just check
+        run: just test-rust
 
-      - name: just test
+      - name: just test-worker
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && hashFiles('apps/datio-worker/Cargo.toml') != '' }}
+        run: just test-worker
+
+      - name: just lint-rust
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        id: test
-        run: just test
+        run: just lint-rust
 
-      - name: just lint
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        id: lint
-        run: just lint
-
-      - name: Summarize checks
-        if: always()
+      # Keep dependencies only. Workspace crates are rebuilt after every checkout anyway.
+      - name: Prepare the cache
+        if: steps.cache.outputs.cache-matched-key == ''
         run: |
-          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
-          | Command | Result |
-          | --- | --- |
-          | `just work-check` | ${{ steps.work.outcome }} |
-          | `just scope` | ${{ steps.scope.outcome }} |
-          | `just check` | ${{ steps.check.outcome }} |
-          | `just test` | ${{ steps.test.outcome }} |
-          | `just lint` | ${{ steps.lint.outcome }} |
+          cargo clean --workspace
+          du -sh target
 
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.cache.outputs.cache-matched-key == ''
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  # The one check to require for merging. It always reports, even when jobs were not needed.
+  verify:
+    needs: [changes, repository, frontend, rust]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CHANGES: ${{ needs.changes.result }}
+      REPOSITORY: ${{ needs.repository.result }}
+      FRONTEND: ${{ needs.frontend.result }}
+      FRONTEND_NEEDED: ${{ needs.changes.outputs.frontend }}
+      RUST: ${{ needs.rust.result }}
+      RUST_NEEDED: ${{ needs.changes.outputs.rust }}
+      APPS: ${{ needs.changes.outputs.apps }}
+    steps:
+      - name: Summarize checks
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<SUMMARY
+          | Job | Result |
+          | --- | --- |
+          | Change selection | $CHANGES |
+          | \`just work-check\`, \`just scope\`, xtask tests | $REPOSITORY |
+          | Frontend check, test and lint | $FRONTEND |
+          | Rust check, test and lint | $RUST |
+
+          Generated apps: ${APPS:-none}. A skipped job was not needed for the changed paths.
           The Packagist live test requires an operator contact and sends real requests, so it is excluded from the automated suite.
           SUMMARY
-          if [[ "${{ steps.tools.outcome }}" != success || "${{ steps.setup.outcome }}" != success ]]; then
-            echo "Checks skipped because prerequisites did not complete. See checkout, toolchain, Node and app setup above." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          expected() { if [ "$1" = true ]; then echo success; else echo skipped; fi; }
+          [ "$CHANGES" = success ]
+          [ "$REPOSITORY" = success ]
+          [ "$FRONTEND" = "$(expected "$FRONTEND_NEEDED")" ]
+          [ "$RUST" = "$(expected "$RUST_NEEDED")" ]
