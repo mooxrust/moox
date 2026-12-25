@@ -167,7 +167,7 @@ Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the
 
 ## Tech Stack
 
-This is the target. Not wired yet are utoipa, Scalar, Query Builder and the other Spatie crates, Laravel Search, pgvector, Meilisearch, Laravel OpenTelemetry, TanStack Form, Table, Virtual, Store and DB, Orval, Lucide, Recharts, Gutenberg, Unpoly, Motion, React islands on websites, `@shadcn/lint` and everything under [Unsorted](#unsorted). MiniJinja currently serves only the admin shell. The Moox packages call Vite directly instead of `vp`. SSE is used only by Moox Jobs.
+This is the target. Not wired yet are utoipa, Scalar, Query Builder and the other Spatie crates, Laravel Search, pgvector, Meilisearch, Laravel OpenTelemetry, TanStack Form, Table, Virtual, Store and DB, Orval, Lucide, Recharts, Gutenberg, Unpoly, Motion, React islands on websites, `@shadcn/lint` and everything under [Unsorted](#unsorted). MiniJinja currently serves only the admin shell. The [frontend packages](packages/README.md) use the local Vite+ CLI through pnpm scripts. SSE is used only by Moox Jobs.
 
 ### Core Backend
 
