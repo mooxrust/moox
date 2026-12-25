@@ -1,10 +1,13 @@
 //! Mirror Paraframe boards into design/. Paraframe stays the source.
+mod gallery;
+
 use crate::targets;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
+    io::IsTerminal,
     path::Path,
     process::Command,
 };
@@ -257,24 +260,14 @@ fn unlisted(readme: &str, snapshot: &Snapshot) -> Vec<String> {
     missing.chain(gone).collect()
 }
 
-pub fn pull(target: Option<&str>) -> Result<()> {
-    let design = targets::root()?.join("design");
-    let config =
-        fs::read_to_string(design.join("boards.toml")).context("Cannot read design/boards.toml")?;
-    let config: Config = toml::from_str(&config).context("Invalid design/boards.toml")?;
-    if let Some(name) = target {
-        ensure!(config.boards.contains_key(name), "Unknown board {name}");
+fn mirror(design: &Path, boards: &BTreeMap<String, String>) -> Result<()> {
+    let mut snapshots = Vec::new();
+    for (name, id) in boards {
+        let snapshot = snapshot(id, get).with_context(|| format!("Cannot pull {name}"))?;
+        snapshots.push((name, snapshot));
     }
-    let mut boards = Vec::new();
-    for (name, id) in config.boards {
-        ensure!(name == slug(&name), "Use a kebab-case folder, not {name}");
-        if target.is_none_or(|t| t == name) {
-            let snapshot = snapshot(&id, get).with_context(|| format!("Cannot pull {name}"))?;
-            boards.push((name, snapshot));
-        }
-    }
-    for (name, snapshot) in boards {
-        let dir = design.join(&name);
+    for (name, snapshot) in snapshots {
+        let dir = design.join(name);
         let changes = apply(&dir, &snapshot)?;
         println!(
             "{name}: {} screens, {} changes",
@@ -287,6 +280,38 @@ pub fn pull(target: Option<&str>) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Mirror the boards, then show them. A failed pull still shows the state in the repository.
+pub fn pull(target: Option<&str>) -> Result<()> {
+    let root = targets::root()?;
+    let design = root.join("design");
+    let config =
+        fs::read_to_string(design.join("boards.toml")).context("Cannot read design/boards.toml")?;
+    let config: Config = toml::from_str(&config).context("Invalid design/boards.toml")?;
+    if let Some(name) = target {
+        ensure!(config.boards.contains_key(name), "Unknown board {name}");
+    }
+    let mut boards = config.boards;
+    for name in boards.keys() {
+        ensure!(*name == slug(name), "Use a kebab-case folder, not {name}");
+    }
+    boards.retain(|name, _| target.is_none_or(|t| t == name));
+
+    let mirrored = mirror(&design, &boards);
+    if mirrored.is_err() {
+        eprintln!("The pull failed. The gallery shows the last state in design/.");
+    }
+    let names = boards.into_keys().collect::<Vec<_>>();
+    let shown = gallery::build(&design, &names, &root.join(".xtask/design")).and_then(|page| {
+        println!("Gallery: {}", page.display());
+        // Agents and scripts run this too. Only a person at a terminal wants a browser window.
+        if std::io::stdout().is_terminal() {
+            gallery::open(&page)?;
+        }
+        Ok(())
+    });
+    mirrored.and(shown)
 }
 
 #[cfg(test)]

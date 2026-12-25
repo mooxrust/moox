@@ -2,7 +2,7 @@
 id: v95o0
 title: Show pulled designs in a local gallery
 type: feature
-status: active
+status: done
 priority: 4
 scope:
 - repo/xtask

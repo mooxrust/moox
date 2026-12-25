@@ -448,7 +448,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | `just context <scope>` | Show relevant issue paths, parents, blockers and component READMEs |
 | `just scope` | [Check branch changes against declared scopes](work/README.md#checking-changed-paths) |
 | `just work-check` | Validate `work/` and check that `STATUS.md` is up to date |
-| `just design-pull [board]` | [Mirror Paraframe boards into `design/`](design/README.md) |
+| `just design-pull [board]` | [Mirror Paraframe boards into `design/` and show them in the browser](design/README.md) |
 | `just migrate [app]` | Run migrations in one generated app |
 | `just queue-worker [app]` | Local start of one platform queue worker through `moox-jobs:work`. The operating contract is [`moox-jobs`](crates/moox-jobs/README.md) |
 | `just scheduler [app]` | Manual local start of one platform scheduler through `schedule:work`. The operating contract is [`moox-schedule`](crates/moox-schedule/README.md) |

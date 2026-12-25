@@ -9,6 +9,8 @@ just design-pull admin-panel  # one board
 
 The command reads Paraframe's local API, so it needs `curl` and the open, signed-in app on the same computer. It does not run in CI.
 
+After the pull it builds a gallery of the pulled boards in `.xtask/design/` and opens it in the browser. The gallery shows every screen with its ID and status, and a click opens the screen as a page. It is local and never committed. If the pull fails, the gallery shows the last state in the repository.
+
 ## Layout
 
 ```text
@@ -31,7 +33,7 @@ design/
 
 A board without a style of its own follows the stock guide of Paraframe. That text is not ours, so the pull leaves it out. Example addresses use `example.com`.
 
-The HTML is a reference for layout, spacing and content, not code to copy. Paraframe adds its base styles and the images behind `avatar:` addresses, so a file opened directly in a browser looks incomplete.
+The HTML is a reference for layout, spacing and content, not code to copy. Paraframe adds its base styles and the images behind `avatar:` addresses, so a file opened directly in a browser looks incomplete. The gallery adds a stand-in for these styles and shows initials instead of portraits. Icons that only Paraframe can resolve appear as dashed boxes. Paraframe stays the reference for exact looks.
 
 ## Status
 
