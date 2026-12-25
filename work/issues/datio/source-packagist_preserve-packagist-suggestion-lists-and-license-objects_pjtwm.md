@@ -2,7 +2,7 @@
 id: pjtwm
 title: Preserve Packagist suggestion lists and license objects
 type: bug
-status: active
+status: done
 priority: 4
 scope:
 - datio/datio-source-packagist

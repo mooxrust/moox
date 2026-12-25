@@ -219,6 +219,49 @@ async fn resync_and_batching(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 #[laravel::test(app=create)]
+async fn version_metadata_preserves_free_text_and_custom_license_links(
+    app: Application,
+) -> laravel::Result<()> {
+    let mut details = examples()["details"].clone();
+    let extra = serde_json::json!({
+        "suggest": ["vendor/other", "PHP GD extension is necessary"],
+        "license": {"custom":"https://example.org/LICENSE"}
+    });
+    details["package"]["versions"] = serde_json::json!({"1.0": extra});
+    let _http = client::fake().with("*packages/psr/log.json", details.clone());
+    app.job(FetchPackage {
+        name: "psr/log".into(),
+    })
+    .await
+    .assert_succeeded();
+    let data = db::query!("select data from packagist.versions where version='1.0'")
+        .scalar::<Value>()
+        .await?
+        .unwrap();
+    assert_eq!(data["suggest"], extra["suggest"]);
+    assert_eq!(data["license"], extra["license"]);
+    drop(_http);
+    details["package"]["versions"]["1.0"] = serde_json::json!({
+        "suggest": {"vendor/other":"Optional"}, "license":["MIT"]
+    });
+    let _again = client::fake().with("*packages/psr/log.json", details);
+    app.job(FetchPackage {
+        name: "psr/log".into(),
+    })
+    .await
+    .assert_succeeded();
+    let data = db::query!("select data from packagist.versions where version='1.0'")
+        .scalar::<Value>()
+        .await?
+        .unwrap();
+    assert!(data.get("suggest").is_none() && data.get("license").is_none());
+    app.assert_database_count("packagist.dependencies", 1).await;
+    app.assert_database_count("packagist.version_license", 1)
+        .await;
+    Ok(())
+}
+
+#[laravel::test(app=create)]
 async fn packages_without_versions_or_maintainers_are_stored_and_nul_is_stripped(
     app: Application,
 ) -> laravel::Result<()> {
