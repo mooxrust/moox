@@ -147,6 +147,10 @@ context scope:
 scope:
     cargo run --quiet -p xtask -- scope
 
+# Mirror Paraframe boards into design/. Paraframe must be open.
+design-pull board="":
+    cargo run --quiet -p xtask -- design-pull {{quote(board)}}
+
 # Update workspace dependencies.
 update:
     cargo update

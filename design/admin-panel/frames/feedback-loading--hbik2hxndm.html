@@ -1,0 +1,77 @@
+<style>
+body{background:var(--chrome);color:var(--text);font:14px/20px Inter,sans-serif}
+.page{padding:48px 64px}
+#head h1{font-size:24px;line-height:32px;font-weight:500;margin:0}
+#head p{color:var(--text-muted);margin:4px 0 0}
+#grid{margin-top:32px;display:grid;grid-template-columns:160px 1fr 1fr;column-gap:24px}
+.colhead{font-size:12px;color:var(--text-muted);padding-bottom:12px;border-bottom:1px solid var(--border)}
+.rowlabel{padding-top:24px}
+.rowlabel b{display:block;font-weight:500}
+.rowlabel span{font-size:12px;color:var(--text-muted);display:block;margin-top:2px}
+.cell{padding:24px 0;border-bottom:1px solid var(--border)}
+.rowlabel{border-bottom:1px solid var(--border);padding-bottom:24px}
+.last{border-bottom:0}
+.toast{width:400px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:12px 12px 12px 16px;display:flex;gap:12px;align-items:flex-start}
+.toast .ic{width:20px;height:20px;flex:none;margin-top:0}
+.toast.notice .ic{color:var(--chart)}
+.toast.warning .ic{color:#d97706}
+.toast.error .ic{color:var(--danger)}
+.toast .body{flex:1;min-width:0}
+.toast .t{font-weight:500}
+.toast .d{color:var(--text-muted);margin-top:2px}
+.toast .x{width:28px;height:28px;margin:-4px -4px 0 0;border:0;background:none;border-radius:6px;display:grid;place-items:center;color:var(--text-subtle);flex:none}
+.toast .x svg{width:16px;height:16px}
+.acts{display:flex;gap:8px;margin-top:12px;align-items:center}
+.btn{height:32px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font:500 13px/1 Inter,sans-serif;color:var(--text);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.ghost{border-color:transparent;box-shadow:none;background:none;color:var(--text-muted)}
+.btn.danger{color:var(--danger)}
+.acts .sep{margin-left:auto}
+.timer{height:2px;background:var(--border);border-radius:2px;margin-top:12px;overflow:hidden}
+.timer i{display:block;height:100%;width:62%;background:var(--text-subtle)}
+#rules{margin-top:40px}
+#rules h2{font-size:16px;font-weight:500;margin:0 0 16px}
+.rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.rcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.rcard b{font-weight:500;display:block;margin-bottom:4px}
+.rcard p{margin:0;color:var(--text-muted)}
+</style><style>
+#grid{grid-template-columns:208px 1fr 1fr}
+.rowlabel span{max-width:180px;margin-top:6px;line-height:18px}
+article{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.line{display:grid;grid-template-columns:84px 1fr 84px;align-items:center;padding:0 16px;height:48px;border-top:1px solid var(--border)}
+.line:first-child{height:40px;border:none;font-size:12px;color:var(--text-muted)}
+.line>:last-child{justify-self:end}
+i{display:block;background:var(--border);height:10px;border-radius:var(--radius)}
+article.box{min-height:82px}.box{padding:20px;display:flex;align-items:center;gap:12px}
+.box svg,.spin{width:20px;height:20px}
+.spin{border:2px solid var(--border);border-top-color:currentColor;border-right-color:currentColor;border-radius:50%}
+small{display:block;color:var(--text-muted);font-size:12px}
+strong{font-weight:500}
+.end{margin-left:auto}
+.save{background:var(--accent);color:var(--surface);height:40px;width:132px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+.save .spin{width:16px;height:16px;border-color:#ffffff55;border-top-color:white;border-right-color:white}
+.box .btn svg{width:16px;height:16px}
+.track{margin-top:16px;background:var(--border);border-radius:8px}
+.track i{background:var(--chart);height:6px}
+.export{padding:20px;min-height:120px}
+.export .box{padding:0}
+</style><div class="page"><header id="head"><h1>Loading states</h1><p>Keep the layout stable and show which part of Orders is loading.</p></header>
+<section id="grid"><div class="colhead">Context</div>
+<div class="colhead">Loading</div>
+<div class="colhead">Ready</div><div class="rowlabel"><b>Order list</b><span>Reserve space for rows while the first results load.</span></div>
+<div class="cell"><article id="skeleton"><div class="line" id="columns">Order<span>Customer</span><span>Total</span></div>
+<div class="line"><i style="width:48px"></i><i style="width:118px"></i><i style="width:48px"></i></div>
+<div class="line"><i style="width:48px"></i><i style="width:94px"></i><i style="width:56px"></i></div>
+<div class="line"><i style="width:48px"></i><i style="width:138px"></i><i style="width:44px"></i></div></article></div><div class="cell"><article id="results"><div class="line" id="ready-columns">Order<span>Customer</span><span>Total</span></div><div class="line">#1058<span>Grace Kim</span><span>$128.00</span></div>
+<div class="line">#1057<span>Daniel Kim</span><span>$1,240.00</span></div>
+<div class="line">#1056<span>Lena Schulz</span><span>$84.50</span></div></article></div>
+<div class="rowlabel"><b>Shipping rate</b><span>Keep the order editable while checking the rate.</span></div>
+<div class="cell"><article class="box" id="rate"><div class="spin"></div><div><strong>Checking shipping rate…</strong><small>Portland, OR 97205</small></div></article></div>
+<div class="cell"><article class="box"><icon name="truck"></icon><div><strong>UPS Ground</strong><small>3–5 business days</small></div><strong class="end">$8.50</strong></article></div><div class="rowlabel"><b>Save changes</b><span>Disable repeat submissions until the save finishes.</span></div>
+<div class="cell"><article class="box" id="saving"><small>Unsaved changes</small><div class="end save"><div class="spin"></div>Saving…</div></article></div>
+<div class="cell"><article class="box"><icon name="check-circle"></icon>Changes saved<button class="end btn">Edit order</button></article></div>
+<div class="rowlabel last"><b>CSV export</b><span>Show measurable progress and let the user cancel.</span></div>
+<div class="cell last"><article class="export" id="progress"><div class="box"><div><strong>Exporting orders</strong><small>640 of 1,000 orders · 64%</small></div><button class="btn end">Cancel</button></div><div class="track"><i style="width:64%"></i></div></article></div>
+<div class="cell last"><article class="box" style="min-height:120px"><icon name="document-text"></icon><div><strong>Orders.csv</strong><small>1,000 orders · 248 KB</small></div><button class="btn end"><icon name="arrow-down-tray" variant="micro"></icon>Download</button></article></div></section></div>

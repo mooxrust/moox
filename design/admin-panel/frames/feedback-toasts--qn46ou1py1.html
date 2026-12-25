@@ -1,0 +1,55 @@
+<style>
+body{background:var(--chrome);color:var(--text);font:14px/20px Inter,sans-serif}
+.page{padding:48px 64px}
+#head h1{font-size:24px;line-height:32px;font-weight:500;margin:0}
+#head p{color:var(--text-muted);margin:4px 0 0}
+#grid{margin-top:32px;display:grid;grid-template-columns:160px 1fr 1fr;column-gap:24px}
+.colhead{font-size:12px;color:var(--text-muted);padding-bottom:12px;border-bottom:1px solid var(--border)}
+.rowlabel{padding-top:24px}
+.rowlabel b{display:block;font-weight:500}
+.rowlabel span{font-size:12px;color:var(--text-muted);display:block;margin-top:2px}
+.cell{padding:24px 0;border-bottom:1px solid var(--border)}
+.rowlabel{border-bottom:1px solid var(--border);padding-bottom:24px}
+.last{border-bottom:0}
+.toast{width:400px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:12px 12px 12px 16px;display:flex;gap:12px;align-items:flex-start}
+.toast .ic{width:20px;height:20px;flex:none;margin-top:0}
+.toast.notice .ic{color:var(--chart)}
+.toast.warning .ic{color:#d97706}
+.toast.error .ic{color:var(--danger)}
+.toast .body{flex:1;min-width:0}
+.toast .t{font-weight:500}
+.toast .d{color:var(--text-muted);margin-top:2px}
+.toast .x{width:28px;height:28px;margin:-4px -4px 0 0;border:0;background:none;border-radius:6px;display:grid;place-items:center;color:var(--text-subtle);flex:none}
+.toast .x svg{width:16px;height:16px}
+.acts{display:flex;gap:8px;margin-top:12px;align-items:center}
+.btn{height:32px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font:500 13px/1 Inter,sans-serif;color:var(--text);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.ghost{border-color:transparent;box-shadow:none;background:none;color:var(--text-muted)}
+.btn.danger{color:var(--danger)}
+.acts .sep{margin-left:auto}
+.timer{height:2px;background:var(--border);border-radius:2px;margin-top:12px;overflow:hidden}
+.timer i{display:block;height:100%;width:62%;background:var(--text-subtle)}
+#rules{margin-top:40px}
+#rules h2{font-size:16px;font-weight:500;margin:0 0 16px}
+.rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.rcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.rcard b{font-weight:500;display:block;margin-bottom:4px}
+.rcard p{margin:0;color:var(--text-muted)}
+</style>
+<div class="page">
+<header id="head"><h1>Toast notifications</h1><p>Short feedback at the top right, just below the account menu, above the content. Each type with and without actions.</p></header>
+<section id="grid">
+<div class="colhead">Type</div><div class="colhead">Without actions</div><div class="colhead">With actions</div>
+<div class="rowlabel" id="row-notice-label"><b>Notice</b><span>Confirmation, info</span></div>
+<div class="cell" id="notice-plain"><div class="toast notice"><icon class="ic" name="check-circle" variant="mini"></icon><div class="body"><div class="t">Order OR-24817 marked as shipped</div><div class="d">Maren Holt gets the tracking email now.</div><div class="timer"><i></i></div></div><button class="x"><icon name="x-mark" variant="micro"></icon></button></div></div><div class="cell" id="notice-actions"><div class="toast notice"><icon class="ic" name="check-circle" variant="mini"></icon><div class="body"><div class="t">3 orders moved to Cancelled</div><div class="d">OR-24815, OR-24816 and OR-24817.</div><div class="acts"><button class="btn"><icon name="arrow-uturn-left" variant="micro"></icon>Undo</button><button class="btn ghost">View orders</button></div></div><button class="x"><icon name="x-mark" variant="micro"></icon></button></div></div>
+<div class="rowlabel" id="row-warning-label"><b>Warning</b><span>Heads-up, nothing lost</span></div>
+<div class="cell" id="warning-plain"><div class="toast warning"><icon class="ic" name="exclamation-triangle" variant="mini"></icon><div class="body"><div class="t">Low stock: Linen tote, natural</div><div class="d">4 left. Orders past that will be backordered.</div><div class="timer"><i style="width:40%"></i></div></div><button class="x"><icon name="x-mark" variant="micro"></icon></button></div></div><div class="cell" id="warning-actions"><div class="toast warning"><icon class="ic" name="exclamation-triangle" variant="mini"></icon><div class="body"><div class="t">OR-24815 was changed by Kofi Boateng</div><div class="d">Your edits aren't saved yet. Keep yours or take his?</div><div class="acts"><button class="btn primary">Keep mine</button><button class="btn">Reload</button><button class="btn danger sep">Discard</button></div></div><button class="x"><icon name="x-mark" variant="micro"></icon></button></div></div>
+<div class="rowlabel last" id="row-error-label"><b>Error</b><span>Action failed</span></div>
+<div class="cell last" id="error-plain"><div class="toast error"><icon class="ic" name="x-circle" variant="mini"></icon><div class="body"><div class="t">Couldn't save customer</div><div class="d">The email address is already used by another account.</div></div><button class="x"><icon name="x-mark" variant="micro"></icon></button></div></div><div class="cell last" id="error-actions"><div class="toast error"><icon class="ic" name="x-circle" variant="mini"></icon><div class="body"><div class="t">Export failed</div><div class="d">248 orders couldn't be exported. The server timed out after 30 s.</div><div class="acts"><button class="btn"><icon name="arrow-path" variant="micro"></icon>Try again</button><button class="btn ghost">View log</button></div></div><button class="x"><icon name="x-mark" variant="micro"></icon></button></div></div>
+</section>
+<section id="rules"><h2>Behavior</h2><div class="rgrid"><div class="rcard"><b>Position</b><p>Top right, right-aligned with the account menu, 12 px below the top bar. Newest on top, at most 3 visible, older ones stack behind.</p></div>
+<div class="rcard"><b>Duration</b><p>Notice 5 s, warning 8 s, the bar shows the time left. Hover pauses it. Errors stay until closed.</p></div>
+<div class="rcard"><b>Actions</b><p>A toast with actions stays until acted on or closed. At most 2 actions plus one destructive.</p></div>
+<div class="rcard"><b>Destructive</b><p>Always at the far right, set apart by a gap, in red text. Never the dark primary button.</p></div></div></section>
+</div>

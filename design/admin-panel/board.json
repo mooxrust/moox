@@ -1,0 +1,391 @@
+{
+  "id": "01m9xtedwsd6hc7tjxj2c898fp",
+  "name": "Admin Panel",
+  "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp",
+  "screens": [
+    {
+      "id": "2x33fh87se",
+      "title": "Login",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbtjm2q4tj47cmvvndh4",
+      "file": "frames/login--2x33fh87se.html"
+    },
+    {
+      "id": "ew946w9617",
+      "title": "Login: Lokale Anmeldung",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbtm3psecfwh6xq64s0y",
+      "file": "frames/login-lokale-anmeldung--ew946w9617.html"
+    },
+    {
+      "id": "4phfilwz2n",
+      "title": "Dashboard",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0hq5j3wdmsnqfkars9928d",
+      "file": "frames/dashboard--4phfilwz2n.html"
+    },
+    {
+      "id": "bt59g4eb2b",
+      "title": "Dashboard: Greeting",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0hq5ke2dsyyr8b1xb3neyn",
+      "file": "frames/dashboard-greeting--bt59g4eb2b.html"
+    },
+    {
+      "id": "iq2ue5qijg",
+      "title": "Dashboard: Keyboard shortcuts",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0hq5m771y5v7bg0y1hqc3m",
+      "file": "frames/dashboard-keyboard-shortcuts--iq2ue5qijg.html"
+    },
+    {
+      "id": "sxvr3x2059",
+      "title": "Eingeklappte Sidebar",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbtfv10a59a62pe78c5f",
+      "file": "frames/eingeklappte-sidebar--sxvr3x2059.html"
+    },
+    {
+      "id": "a2b6r1ix7o",
+      "title": "Responsive Layout · Orders",
+      "width": 390,
+      "height": 844,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbtdw1kf3fr694qm9k8b",
+      "file": "frames/responsive-layout-orders--a2b6r1ix7o.html"
+    },
+    {
+      "id": "5797dvdbr1",
+      "title": "Orders: Command palette",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0hq5ksetaga23vt1ss8mtm",
+      "file": "frames/orders-command-palette--5797dvdbr1.html"
+    },
+    {
+      "id": "kzwh15m4q3",
+      "title": "Orders: List",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0hjmq2sf989vtp4ghaw0tg",
+      "file": "frames/orders-list--kzwh15m4q3.html"
+    },
+    {
+      "id": "qxz7950b46",
+      "title": "Orders: List in a card",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0hjzb3a68qsjhm8xr78dt2",
+      "file": "frames/orders-list-in-a-card--qxz7950b46.html"
+    },
+    {
+      "id": "g6as0kifja",
+      "title": "Orders: List with detail panel",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0hjzg2mymw7e7jttfc41cy",
+      "file": "frames/orders-list-with-detail-panel--g6as0kifja.html"
+    },
+    {
+      "id": "waf256b63y",
+      "title": "Orders: List, nested grouping",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01mapfpa211zfyk2k7knc5k5km",
+      "file": "frames/orders-list-nested-grouping--waf256b63y.html"
+    },
+    {
+      "id": "362jnlcn1i",
+      "title": "Orders: Filters drawer",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0hq5k11fxj1wn0jm8wtkg5",
+      "file": "frames/orders-filters-drawer--362jnlcn1i.html"
+    },
+    {
+      "id": "55okwih0sw",
+      "title": "Orders: No results",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbta7a39fg6kektateav",
+      "file": "frames/orders-no-results--55okwih0sw.html"
+    },
+    {
+      "id": "11nj716u8z",
+      "title": "Orders: Order slide-over",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0hq5jm2t5ev65a5d9kq9c0",
+      "file": "frames/orders-order-slide-over--11nj716u8z.html"
+    },
+    {
+      "id": "64i0uqm82i",
+      "title": "Orders: Edit order",
+      "width": 1280,
+      "height": 1720,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0hq5hjz1ghk13ab9amxnwq",
+      "file": "frames/orders-edit-order--64i0uqm82i.html"
+    },
+    {
+      "id": "s5rypxa5ma",
+      "title": "Orders: Import progress",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbvjhxybydqs6zfcg5ha",
+      "file": "frames/orders-import-progress--s5rypxa5ma.html"
+    },
+    {
+      "id": "snjavvq6nh",
+      "title": "Export mit Fortschrittsanzeige",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbvkc3fbe0zkynkxtsqg",
+      "file": "frames/export-mit-fortschrittsanzeige--snjavvq6nh.html"
+    },
+    {
+      "id": "ct8ebkmljd",
+      "title": "Pages: Layout",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0j60mdb63ygn80qc1p525p",
+      "file": "frames/pages-layout--ct8ebkmljd.html"
+    },
+    {
+      "id": "9k9v6m2dz1",
+      "title": "Pages: Translation",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0j60mjxt0qeyjfpdcg7c61",
+      "file": "frames/pages-translation--9k9v6m2dz1.html"
+    },
+    {
+      "id": "4ng4u4cfvj",
+      "title": "Pages: Branch rules",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0jg1yd5y7pp1qqmn84mm59",
+      "file": "frames/pages-branch-rules--4ng4u4cfvj.html"
+    },
+    {
+      "id": "xif5fl0dkj",
+      "title": "Pages: Block editor",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0jg1xzpbs0f542ckcexvh9",
+      "file": "frames/pages-block-editor--xif5fl0dkj.html"
+    },
+    {
+      "id": "sdxmt17bv3",
+      "title": "Pages: Block inserter",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0jg1y4avdcpz5fqwhx7k1h",
+      "file": "frames/pages-block-inserter--sdxmt17bv3.html"
+    },
+    {
+      "id": "56ov3c4xdc",
+      "title": "Pages: Move blocks to another page",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0jg1y72bbq6fz36y9qbbtj",
+      "file": "frames/pages-move-blocks-to-another-page--56ov3c4xdc.html"
+    },
+    {
+      "id": "bain8oc2uk",
+      "title": "Pages: Synced pattern usage",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma0jg1ybtkbgpd9e4fdbk0fk",
+      "file": "frames/pages-synced-pattern-usage--bain8oc2uk.html"
+    },
+    {
+      "id": "qwqns69n89",
+      "title": "Datei- und Medienverwaltung",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbvhq4ztc7f302pjvb0t",
+      "file": "frames/datei-und-medienverwaltung--qwqns69n89.html"
+    },
+    {
+      "id": "gud65c6oqi",
+      "title": "Theme-Editor",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbvm8155dzpqskzm3tqz",
+      "file": "frames/theme-editor--gud65c6oqi.html"
+    },
+    {
+      "id": "r4y6yap7s3",
+      "title": "Frontend-Bearbeitung",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbvnr54vkwte7sk5rh3f",
+      "file": "frames/frontend-bearbeitung--r4y6yap7s3.html"
+    },
+    {
+      "id": "hy52g4n3w0",
+      "title": "Notifications Center",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbtsan545h5e1t1afahg",
+      "file": "frames/notifications-center--hy52g4n3w0.html"
+    },
+    {
+      "id": "yc4066aq2g",
+      "title": "Mail-Inbox",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbvm8155dzpqskzm3tqw",
+      "file": "frames/mail-inbox--yc4066aq2g.html"
+    },
+    {
+      "id": "c3ftpi4kko",
+      "title": "AI chat: Empty",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbt82587e3v7npxvcmct",
+      "file": "frames/ai-chat-empty--c3ftpi4kko.html"
+    },
+    {
+      "id": "q971uspjpi",
+      "title": "AI chat: Preview and expandable drawer",
+      "width": 1280,
+      "height": 2160,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01mapqp503b869e4ww4rrfj6pt",
+      "file": "frames/ai-chat-preview-and-expandable-drawer--q971uspjpi.html"
+    },
+    {
+      "id": "6uk8wtlyrv",
+      "title": "Jobs: Overview, MVP",
+      "width": 1280,
+      "height": 1530,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma2wm3ebtrhdtpwmkms0666q",
+      "file": "frames/jobs-overview-mvp--6uk8wtlyrv.html"
+    },
+    {
+      "id": "x3to6hguyx",
+      "title": "Jobs: Overview, sidebar navigation",
+      "width": 1280,
+      "height": 1400,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma2tjszfnnpmmrnhxm7ve89r",
+      "file": "frames/jobs-overview-sidebar-navigation--x3to6hguyx.html"
+    },
+    {
+      "id": "57u9bnnzo0",
+      "title": "Jobs: Overview, tabs",
+      "width": 1280,
+      "height": 1880,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma2tjszxjes752c34wjn3ttx",
+      "file": "frames/jobs-overview-tabs--57u9bnnzo0.html"
+    },
+    {
+      "id": "1ed6cg9mwo",
+      "title": "Jobs: Overview, flow and health",
+      "width": 1280,
+      "height": 1810,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01ma2wah5fkrp6n8qs8ean6097",
+      "file": "frames/jobs-overview-flow-and-health--1ed6cg9mwo.html"
+    },
+    {
+      "id": "ysubs06a7r",
+      "title": "User-Verwaltung",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbvd66y15tpe5p0mns5t",
+      "file": "frames/user-verwaltung--ysubs06a7r.html"
+    },
+    {
+      "id": "u7bmobre6d",
+      "title": "Rollen und Berechtigungen",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbvfjdqjv52h14tvprrw",
+      "file": "frames/rollen-und-berechtigungen--u7bmobre6d.html"
+    },
+    {
+      "id": "pqz0nv210y",
+      "title": "Impersonisation",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbtpvh5x3aa2drpmhgha",
+      "file": "frames/impersonisation--pqz0nv210y.html"
+    },
+    {
+      "id": "yo3tfksjpo",
+      "title": "Settings by crate",
+      "width": 1280,
+      "height": 800,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbt3mdcy305kgnj9qqse",
+      "file": "frames/settings-by-crate--yo3tfksjpo.html"
+    },
+    {
+      "id": "hbik2hxndm",
+      "title": "Feedback: Loading",
+      "width": 1280,
+      "height": 880,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01maq6qbt6dyxbd6ts87ekby8v",
+      "file": "frames/feedback-loading--hbik2hxndm.html"
+    },
+    {
+      "id": "qn46ou1py1",
+      "title": "Feedback: Toasts",
+      "width": 1280,
+      "height": 953,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01mapnfegghe5rb2adjz3ahsxm",
+      "file": "frames/feedback-toasts--qn46ou1py1.html"
+    },
+    {
+      "id": "kuuapy5ojw",
+      "title": "Feedback: Toasts on Orders, light",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01mapnrg0by7z41vsvqfqbytfm",
+      "file": "frames/feedback-toasts-on-orders-light--kuuapy5ojw.html"
+    },
+    {
+      "id": "quzonm1c6z",
+      "title": "Feedback: Toasts on Orders, dark",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01mapnrg0hjck7g4ysx8fcqpne",
+      "file": "frames/feedback-toasts-on-orders-dark--quzonm1c6z.html"
+    },
+    {
+      "id": "2o4kmlsh0q",
+      "title": "Feedback: Inline and blocking errors",
+      "width": 1280,
+      "height": 1618,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01mapnfegmsqkwfsa7x25dmaen",
+      "file": "frames/feedback-inline-and-blocking-errors--2o4kmlsh0q.html"
+    },
+    {
+      "id": "1ghf9rk8sv",
+      "title": "Feedback: Inline and blocking errors, dark",
+      "width": 1280,
+      "height": 1618,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01mappn3x81q8k47zt4p2egwx7",
+      "file": "frames/feedback-inline-and-blocking-errors-dark--1ghf9rk8sv.html"
+    },
+    {
+      "id": "6wgcpzhdfx",
+      "title": "Feedback: Errors on Orders, light",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01mapprae470ecj5j93cba2z8a",
+      "file": "frames/feedback-errors-on-orders-light--6wgcpzhdfx.html"
+    },
+    {
+      "id": "8eqj8jefz2",
+      "title": "Feedback: Errors on Orders, dark",
+      "width": 1280,
+      "height": 900,
+      "link": "https://paraframe.app/boards/01m9xtedwsd6hc7tjxj2c898fp?frame=01mappraed7kvqvgvbbg5e4mxw",
+      "file": "frames/feedback-errors-on-orders-dark--8eqj8jefz2.html"
+    }
+  ]
+}

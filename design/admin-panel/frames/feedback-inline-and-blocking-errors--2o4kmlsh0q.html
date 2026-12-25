@@ -1,0 +1,137 @@
+<style>
+body{margin:0;font:14px/20px Inter,sans-serif;color:var(--text);background:var(--surface)}
+.page{padding:40px 48px 48px}
+#page-header{margin-bottom:40px}
+.eyebrow{font-size:12px;line-height:16px;color:var(--text-muted);font-weight:500;margin-bottom:6px}
+h1{font-size:24px;line-height:32px;font-weight:600;margin:0}
+.lead{margin:6px 0 0;color:var(--text-muted);max-width:720px}
+.sec{margin-bottom:48px}
+.sec-h{display:flex;align-items:baseline;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:24px}
+.sec-h h2{font-size:16px;line-height:24px;font-weight:600;margin:0}
+.sec-h p{margin:0;color:var(--text-muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:32px 24px}
+.ex{display:flex;flex-direction:column;gap:12px;min-width:0}
+.spec{background:var(--chrome);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;display:flex;flex-direction:column;justify-content:center;flex:1}
+.card{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
+.card-h{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-h h3{font-size:14px;line-height:20px;font-weight:600;margin:0}
+.card-b{padding:20px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-weight:500}
+.req{color:var(--danger);margin-left:2px}
+.input{height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);background:var(--surface);white-space:nowrap;overflow:hidden}
+.input .pre{color:var(--text-subtle)}
+.input .chev{margin-left:auto;width:16px;height:16px;color:var(--text-subtle)}
+.input.bad{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 12%,transparent)}
+.input .ic{margin-left:auto;width:16px;height:16px;color:var(--danger)}
+.field.err label{color:var(--danger)}
+.err-msg{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--danger)}
+.err-msg svg{width:14px;height:14px;flex:none}
+.hint{font-size:12px;line-height:16px;color:var(--text-muted)}
+.alert{display:flex;gap:12px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--danger) 30%,var(--border));background:color-mix(in srgb,var(--danger) 5%,var(--surface));border-radius:var(--radius)}
+.alert>svg{width:20px;height:20px;color:var(--danger);flex:none}
+.alert .t{font-weight:500}
+.alert .d{color:var(--text-muted);margin-top:2px}
+.alert ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.alert li a{color:var(--text);text-decoration:underline;text-decoration-color:var(--border-lip);text-underline-offset:3px}
+.alert li span{color:var(--text-muted)}
+.alert .acts{display:flex;gap:8px;margin-top:12px}
+.btn{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font:500 14px/20px Inter,sans-serif;color:var(--text);white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--danger)}
+.btn.lg{height:36px}
+.mini{display:flex;flex-direction:column;gap:10px;margin-top:16px;opacity:.55}
+.mini .input{color:var(--text-muted)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;padding:2px 8px;border-radius:999px}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-fail{background:#fef2f2;color:#b91c1c}.b-shipped{background:#f5f3ff;color:#6d28d9}.b-processing{background:#fffbeb;color:#b45309}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--border)}
+td{padding:0 12px;height:40px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
+.ono{font-weight:500}.muted{color:var(--text-muted)}
+tr.bad td{background:color-mix(in srgb,var(--danger) 4%,var(--surface))}
+tr.bad.top td{border-bottom:0;height:36px;padding-top:4px}
+tr.bad.msg td{height:auto;padding-bottom:10px}
+tr.bad.msg .row-err{margin-top:0}
+tr.bad td:first-child{box-shadow:inset 2px 0 0 var(--danger)}
+.row-err{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--danger);margin-top:2px}
+.row-err svg{width:14px;height:14px}
+.lnk{font-weight:500;color:var(--text);display:inline-flex;align-items:center;gap:4px}
+.lnk svg{width:14px;height:14px}
+.r{text-align:right}
+#blocking-errors .spec{padding:0;overflow:hidden;height:420px;flex:none;position:relative;justify-content:flex-start}
+.ghost{padding:24px;display:flex;flex-direction:column;gap:12px}
+.ghost i{display:block;height:12px;border-radius:6px;background:var(--border)}
+.ghost .blk{height:96px;border-radius:var(--radius-lg);background:var(--surface);border:1px solid var(--border)}
+.scrim{position:absolute;inset:0;background:rgba(24,24,27,.4);display:flex;align-items:center;justify-content:center;padding:24px}
+.modal{width:460px;background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-modal),var(--shadow-lg)}
+.modal-b{padding:24px;display:flex;gap:16px}
+.mic{width:40px;height:40px;border-radius:50%;background:#fef2f2;color:var(--danger);display:flex;align-items:center;justify-content:center;flex:none}
+.mic svg{width:20px;height:20px}
+.modal h3{font-size:16px;line-height:24px;font-weight:600;margin:0 0 4px}
+.modal p{margin:0;color:var(--text-muted)}
+.diff{margin-top:12px;border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16px}
+.diff div{display:flex;justify-content:space-between;gap:12px}.diff span{color:var(--text-muted)}
+.modal-f{display:flex;gap:8px;padding:12px 24px;border-top:1px solid var(--border);background:var(--chrome);border-radius:0 0 var(--radius-lg) var(--radius-lg)}
+.modal-f .sep{margin-left:auto}
+.pe-head{padding:20px 24px 16px;border-bottom:1px solid var(--border)}
+.pe-crumbs{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:4px}
+.pe-crumbs svg{width:12px;height:12px;color:var(--text-subtle)}
+.pe-title{font-size:20px;line-height:28px;font-weight:600}
+.pe-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 48px}
+.pe-ic{width:48px;height:48px;border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--shadow-xs);display:flex;align-items:center;justify-content:center;color:var(--danger);margin-bottom:16px}
+.pe-ic svg{width:24px;height:24px}
+.pe-body h3{font-size:16px;line-height:24px;font-weight:600;margin:0 0 4px}
+.pe-body p{margin:0;color:var(--text-muted);max-width:340px}
+.pe-acts{display:flex;gap:8px;margin-top:20px}
+.pe-ref{display:flex;align-items:center;gap:8px;margin-top:20px;font-size:12px;line-height:16px;color:var(--text-muted)}
+.pe-ref code{font:500 12px/16px ui-monospace,Menlo,monospace;color:var(--text);background:var(--chrome);border:1px solid var(--border);border-radius:4px;padding:1px 6px}
+.pe-ref .lnk{font-size:12px}
+.cap b{display:block;font-weight:500}
+.cap span{color:var(--text-muted)}
+</style>
+<div class="page">
+<header id="page-header"><div class="eyebrow">Feedback patterns · 2 of 2</div><h1>Inline and blocking errors</h1><p class="lead">Inline errors sit next to what went wrong and let people keep working. Blocking errors stop the flow until someone decides what happens next. Destructive choices always sit apart on the right.</p></header>
+<section class="sec" id="inline-errors"><div class="sec-h"><h2>Inline errors</h2><p>Field, form, section and row level</p></div><div class="grid">
+<div class="ex" id="ex-field"><div class="spec"><div class="card"><div class="card-h"><h3>Shipping address</h3></div><div class="card-b fields">
+<div class="field full"><label>Street address<span class="req">*</span></label><div class="input">Via Solferino 24, scala B, int. 7</div></div>
+<div class="field err"><label>Postal code<span class="req">*</span></label><div class="input bad">2012<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-alert" aria-hidden="true" class="lucide lucide-circle-alert ic"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg></div><div class="err-msg">Italian postal codes have 5 digits.</div></div>
+<div class="field"><label>City<span class="req">*</span></label><div class="input">Milano</div><div class="hint">Filled in from the postal code.</div></div>
+</div></div></div><div class="cap"><b>Field error</b><span>Shown on blur or submit. Red edge, red label, one sentence saying how to fix it.</span></div></div>
+<div class="ex" id="ex-summary"><div class="spec"><div class="card"><div class="card-b">
+<div class="alert" role="alert"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-alert" aria-hidden="true" class="lucide lucide-circle-alert"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg><div><div class="t">2 fields need attention before OR-24815 can be saved</div>
+<ul><li><a>Items · Quantity</a> <span>must be at least 1</span></li><li><a>Shipping address · Postal code</a> <span>needs 5 digits</span></li></ul></div></div>
+<div class="mini"><div class="input">Stoneware dinner set, 12 pieces</div><div class="input">Via Solferino 24, scala B, int. 7</div></div>
+</div></div></div><div class="cap"><b>Form summary</b><span>On submit with several errors. Each item jumps to its field.</span></div></div>
+<div class="ex" id="ex-section"><div class="spec"><div class="card"><div class="card-h"><h3>Payment</h3><span class="badge b-fail">Failed</span></div><div class="card-b">
+<div class="alert"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-x" aria-hidden="true" class="lucide lucide-circle-x"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><div><div class="t">Capture of €1,248.00 failed</div><div class="d">Stripe declined the Visa ending 4417: insufficient funds. Nothing was charged.</div>
+<div class="acts"><button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:refresh-cw" aria-hidden="true" class="lucide lucide-refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Retry capture</button><button class="btn">Send payment link</button></div></div></div>
+</div></div></div><div class="cap"><b>Section alert</b><span>A failure that belongs to one card, with the action that recovers it.</span></div></div>
+<div class="ex" id="ex-row"><div class="spec"><div class="card" style="overflow:hidden"><table>
+<thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="r">Label</th></tr></thead>
+<tbody>
+<tr><td class="ono">OR-24812</td><td class="muted">Lars Nielsen</td><td><span class="badge b-shipped">Shipped</span></td><td class="r muted">DHL · Printed</td></tr>
+<tr class="bad top"><td class="ono">OR-24815</td><td class="muted">Sofia Marchetti</td><td><span class="badge b-processing">Processing</span></td><td class="r"><a class="lnk"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:refresh-cw" aria-hidden="true" class="lucide lucide-refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Retry</a></td></tr>
+<tr class="bad msg"><td colspan="4"><div class="row-err"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-alert" aria-hidden="true" class="lucide lucide-circle-alert"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>Label not created: DHL rejected postal code 2012 as incomplete.</div></td></tr>
+<tr><td class="ono">OR-24817</td><td class="muted">Hana Kovač</td><td><span class="badge b-shipped">Shipped</span></td><td class="r muted">GLS · Printed</td></tr>
+</tbody></table></div></div><div class="cap"><b>Row error</b><span>One record failed in a list. The rest stay usable.</span></div></div>
+</div></section>
+<section class="sec" id="blocking-errors" style="margin-bottom:0"><div class="sec-h"><h2>Blocking errors</h2><p>The flow can't go on until someone decides</p></div><div class="grid">
+<div class="ex" id="ex-dialog"><div class="spec"><div class="ghost"><i style="width:30%"></i><i style="width:18%;height:20px"></i><div class="blk"></div><div class="blk"></div><div class="blk"></div></div>
+<div class="scrim"><div class="modal" role="alertdialog"><div class="modal-b"><div class="mic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:triangle-alert" aria-hidden="true" class="lucide lucide-triangle-alert"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div><div>
+<h3>OR-24815 changed while you were editing</h3><p>Kwame Mensah saved this order at 10:14. Your edits aren't saved yet.</p>
+<div class="diff"><div><span>Status</span>New → Shipped</div><div><span>Carrier</span>— → DHL Express</div></div>
+</div></div>
+<div class="modal-f"><button class="btn primary">Compare versions</button><button class="btn">Keep editing</button><button class="btn danger sep">Overwrite</button></div></div></div></div><div class="cap"><b>Blocking dialog</b><span>Work in progress is at risk. Safe choice first, destructive choice apart on the right.</span></div></div>
+<div class="ex" id="ex-page"><div class="spec" style="background:var(--surface)"><div class="pe-head"><div class="pe-crumbs">Shop<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg>Orders</div><div class="pe-title">Orders</div></div>
+<div class="pe-body"><div class="pe-ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:server-crash" aria-hidden="true" class="lucide lucide-server-crash"><path d="M6 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M6 14H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-2"/><path d="M6 6h.01"/><path d="M6 18h.01"/><path d="m13 6-4 6h6l-4 6"/></svg></div>
+<h3>Orders couldn't be loaded</h3><p>The order service didn't respond in time. Your data is safe; nothing was changed.</p>
+<div class="pe-acts"><button class="btn primary lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:refresh-cw" aria-hidden="true" class="lucide lucide-refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Try again</button><button class="btn lg">Open status page<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:arrow-up-right" aria-hidden="true" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button></div>
+<div class="pe-ref">Error ID <code>ord-503-7f3a21c9</code><a class="lnk"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:copy" aria-hidden="true" class="lucide lucide-copy"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy</a></div></div></div><div class="cap"><b>Page error</b><span>The whole view can't load. Say what happened, offer a retry and a reference for support.</span></div></div>
+</div></section>
+</div>

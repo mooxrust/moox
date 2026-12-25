@@ -2,6 +2,7 @@
 
 mod build;
 mod clean;
+mod design;
 mod dev;
 mod generate;
 mod run;
@@ -55,6 +56,8 @@ enum Command {
     CleanCache,
     /// Remove generated artifacts, HTML caches and local npm dependencies.
     CleanAll,
+    /// Mirror the Paraframe boards in design/boards.toml into design/.
+    DesignPull { board: Option<String> },
     /// Write STATUS.md, the index of work/.
     Status,
     /// Validate work/ and check that STATUS.md is up to date.
@@ -115,6 +118,7 @@ fn main() -> Result<()> {
         Command::IssueCreate(args) => work::write::run(work::write::Action::Create(args)),
         Command::IssueClaim(args) => work::write::run(work::write::Action::Claim(args)),
         Command::IssuePrune(args) => work::prune::run(args),
+        Command::DesignPull { board } => design::pull(board.as_deref().filter(|b| !b.is_empty())),
         Command::Status => work::write_index(),
         Command::WorkCheck => work::check(),
         Command::Scope => work::scope::check(),

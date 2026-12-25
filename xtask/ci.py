@@ -61,6 +61,9 @@ def select(root, files):
         # Generation requires the README of a blueprint, so removing one is not a docs change.
         if file.endswith(".md") and (parts[0] != "blueprints" or (root / file).is_file()):
             continue
+        # Mirrored designs are reference material that no build reads.
+        if parts[0] == "design":
+            continue
         # Rust checks never read frontend sources; crates only receive the built dist/.
         if parts[0] == "packages" or file in ("pnpm-lock.yaml", "vite.config.ts"):
             frontend = True

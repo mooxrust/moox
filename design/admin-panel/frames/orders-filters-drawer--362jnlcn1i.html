@@ -1,0 +1,353 @@
+<style>
+body{height:100vh;background:var(--surface);color:var(--text);font-size:14px;line-height:20px}
+.shell{display:flex;height:100vh}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+#sidebar{width:240px;flex:none;background:var(--chrome);border-right:1px solid var(--border);display:flex;flex-direction:column}
+#topbar{height:56px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 24px 0 16px}
+.brand{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 20px;border-bottom:1px solid var(--border);flex:none}
+.brand b{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);color:var(--text-muted);background:none;border:0;position:relative}
+.icon-btn svg{width:20px;height:20px}
+.nav{flex:1;overflow:auto;padding:12px}
+.nav-group{margin-bottom:16px}
+.nav-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--text-subtle);padding:4px 8px 6px}
+.nav-label svg{width:12px;height:12px}
+.nav-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:var(--radius);color:var(--text-muted);font-weight:500}
+.nav-item svg{width:20px;height:20px;color:var(--text-subtle)}
+.nav-item.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-xs);outline:1px solid var(--border)}
+.nav-item.active svg{color:var(--text)}
+.nav-badge{margin-left:auto;font-size:12px;line-height:16px;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:500}
+.gsearch{width:380px;height:36px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-subtle);background:var(--surface)}
+.gsearch svg{width:16px;height:16px}
+.kbd{margin-left:auto;font-size:12px;line-height:16px;padding:1px 6px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted)}
+.dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
+.user{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;border:0;background:none}
+.user img{width:32px;height:32px;border-radius:50%}
+.user>svg{width:16px;height:16px;color:var(--text-subtle)}
+#page{flex:1;min-height:0;overflow:hidden}
+.wrap{padding:24px 32px 24px;height:100%;display:flex;flex-direction:column}
+#scrim{position:fixed;inset:0;background:rgba(24,24,27,.4);z-index:10}
+#filters-drawer{position:fixed;top:0;right:0;bottom:0;width:420px;background:#fff;z-index:11;display:flex;flex-direction:column;box-shadow:var(--shadow-lg),0 0 0 1px rgba(0,0,0,.05)}
+.dr-head{flex:none;display:flex;align-items:center;gap:8px;padding:16px 16px 16px 24px;border-bottom:1px solid var(--border)}
+.dr-head h2{font-size:16px;line-height:24px;font-weight:600}
+.dr-body{flex:1;min-height:0;overflow:auto;padding:0 24px}
+.dr-foot{flex:none;display:flex;align-items:center;gap:8px;padding:16px 24px;border-top:1px solid var(--border)}
+.dr-foot .btn{height:40px}
+.dr-foot .primary{flex:1;justify-content:center}
+.range .inp{height:36px}
+.fgroup{padding:16px 0;border-bottom:1px solid var(--border)}
+.fgroup:last-child{border-bottom:0}
+.fg-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.fg-head h3{font-size:14px;font-weight:500}
+.fg-head .mark{width:6px;height:6px;border-radius:50%;background:var(--chart)}
+.fg-head .link{margin-left:auto}
+.fg-head.flat{margin-bottom:0}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px}
+#f-status .checks,#f-payment .checks{grid-template-columns:120px 120px auto;gap:8px 12px}
+#f-status .check .n{margin-left:2px}
+.dr-body .inp{height:36px}
+
+.check{display:flex;align-items:center;gap:8px}
+.check .n{margin-left:auto;font-size:12px;color:var(--text-subtle)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.opt{justify-content:center;height:32px;display:inline-flex;align-items:center;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);font-weight:500;color:var(--text-muted)}
+.opt.on{border-color:var(--text);color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+.range{display:flex;align-items:center;gap:8px;margin-top:12px}
+.inp{flex:1;height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);color:var(--text-subtle)}
+.inp.val{color:var(--text)}
+.inp svg{width:16px;height:16px;color:var(--text-subtle)}
+.inp .pre{color:var(--text-subtle)}
+.lbl{font-size:12px;color:var(--text-muted);margin-bottom:6px}
+.sel{justify-content:space-between}
+.toggle{width:36px;height:20px;border-radius:999px;background:#e4e4e7;position:relative;margin-left:auto;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.hint{font-size:12px;color:var(--text-muted);margin-top:4px}
+#table-scroll{flex:1;min-height:0;overflow:auto}
+thead th{position:sticky;top:0;background:#fff;z-index:1}
+#page-header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.crumbs{font-size:12px;color:var(--text-muted);display:flex;gap:6px;align-items:center}
+h1{font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.01em;margin-top:2px}
+#status-tabs{margin-top:20px;border-bottom:1px solid var(--border);display:flex;gap:24px}
+.btn{height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font-weight:500;color:var(--text);white-space:nowrap}
+.btn svg{width:16px;height:16px;color:var(--text-muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary svg{color:#fff}
+.btn.danger{color:var(--danger)}
+.btn.danger svg{color:var(--danger)}
+.actions{display:flex;gap:8px}
+.tab{display:flex;align-items:center;gap:6px;padding:0 0 10px;color:var(--text-muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--text);border-color:var(--text)}
+.count{font-size:12px;line-height:16px;padding:1px 6px;border-radius:999px;background:var(--chrome);border:1px solid var(--border);color:var(--text-muted)}
+.tab.active .count{background:var(--text);border-color:var(--text);color:#fff}
+#orders-card{margin-top:20px;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;flex:1;min-height:0;display:flex;flex-direction:column}
+#table-toolbar,#bulk-bar,#pagination{flex:none}
+#table-toolbar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.field{width:280px;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);color:var(--text-subtle)}
+.field svg{width:16px;height:16px}
+.btn .badge-n{font-size:12px;line-height:16px;padding:0 6px;border-radius:999px;background:var(--text);color:#fff}
+.chips{display:flex;align-items:center;gap:8px;margin-left:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 10px;border-radius:999px;background:var(--chrome);border:1px solid var(--border);font-size:12px;color:var(--text)}
+.chip b{font-weight:500;color:var(--text-muted)}
+.chip svg{width:14px;height:14px;color:var(--text-subtle)}
+.link{font-size:12px;color:var(--text-muted);font-weight:500}
+.spacer{flex:1}
+#bulk-bar{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--chrome);border-bottom:1px solid var(--border)}
+#bulk-bar .sel{font-weight:500;margin-right:8px}
+#bulk-bar .btn{height:32px}
+table{width:100%;border-collapse:collapse}
+th{height:40px;text-align:left;font-size:12px;font-weight:500;color:var(--text-muted);padding:0 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+th.sort{color:var(--text)}
+th svg{display:inline-block;width:14px;height:14px;vertical-align:-3px;margin-left:2px;color:var(--text-subtle)}
+.search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field{white-space:nowrap}
+.icon-btn svg,.btn svg,.nav-item svg{flex:none}
+.crumbs svg{width:12px;height:12px;color:var(--text-subtle)}
+th.sort svg{color:var(--text)}
+td{height:52px;padding:0 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tr.selected td{background:#f4f4f5}
+th:first-child,td:first-child{width:44px;padding-left:16px;padding-right:4px}
+th:last-child,td:last-child{width:48px;padding-right:12px}
+th:nth-child(2){width:130px}th:nth-child(4){width:140px}th:nth-child(5){width:110px}th:nth-child(6){width:100px}th:nth-child(7){width:150px;padding-left:28px}td:nth-child(7){padding-left:28px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mono{font-weight:500;font-variant-numeric:tabular-nums}
+.muted{color:var(--text-muted)}
+.cust{display:flex;flex-direction:column;line-height:18px}
+.cust small{font-size:12px;color:var(--text-muted)}
+.cb{width:16px;height:16px;border-radius:4px;border:1px solid var(--border-lip);background:#fff;display:grid;place-items:center;box-shadow:var(--shadow-xs)}
+.cb.on{background:var(--text);border-color:var(--text);color:#fff}
+.cb.mixed{background:var(--text);border-color:var(--text)}
+.cb.mixed::after{content:"";width:8px;height:2px;background:#fff;border-radius:1px}
+.cb svg{width:12px;height:12px}
+.cb:not(.on) svg{display:none}
+#pagination{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
+#pagination .btn{height:32px;padding:0 8px 0 10px}
+.pages{display:flex;align-items:center;gap:4px;margin-left:16px}
+.pg{min-width:32px;height:32px;padding:0 6px;border-radius:var(--radius);display:grid;place-items:center;color:var(--text-muted);font-weight:500}
+.pg svg{width:16px;height:16px}
+.pg.on{border:1px solid var(--border);border-bottom-color:var(--border-lip);box-shadow:var(--shadow-xs);color:var(--text);background:#fff}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--chrome);border:1px solid var(--border)}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.new{color:#1d4ed8;background:#eff6ff;border-color:#dbeafe}
+.badge.processing{color:#a16207;background:#fefce8;border-color:#fef08a}
+.badge.shipped{color:#6d28d9;background:#f5f3ff;border-color:#ede9fe}
+.badge.delivered{color:#15803d;background:#f0fdf4;border-color:#dcfce7}
+.badge.cancelled{color:var(--text-muted)}
+.row-act{width:32px;height:32px;display:grid;place-items:center;border-radius:var(--radius);color:var(--text-subtle)}
+.row-act svg{width:20px;height:20px}
+</style>
+<div class="shell"><aside id="sidebar"><div class="brand"><b>Moox</b><button class="icon-btn" title="Collapse sidebar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:panel-left-close" aria-hidden="true" class="lucide lucide-panel-left-close"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button></div>
+<nav class="nav">
+<a class="nav-item" style="margin-bottom:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:house" aria-hidden="true" class="lucide lucide-house"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dashboard</a>
+<div class="nav-group"><div class="nav-label">Shop<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shopping-bag" aria-hidden="true" class="lucide lucide-shopping-bag"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>Orders<span class="nav-badge">12</span></a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:package" aria-hidden="true" class="lucide lucide-package"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>Products</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:users" aria-hidden="true" class="lucide lucide-users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Customers</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:tag" aria-hidden="true" class="lucide lucide-tag"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>Categories</a>
+</div>
+<div class="nav-group"><div class="nav-label">Blog<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Posts</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:user-pen" aria-hidden="true" class="lucide lucide-user-pen"><path d="M11.5 15H7a4 4 0 0 0-4 4v2"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="7" r="4"/></svg>Authors</a>
+</div>
+<div class="nav-group"><div class="nav-label">Settings<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-user" aria-hidden="true" class="lucide lucide-circle-user"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>Users</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shield-check" aria-hidden="true" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Roles</a>
+</div>
+</nav>
+</aside>
+<div class="main"><header id="topbar"><div class="gsearch"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Search or run a command using /<span class="kbd">⌘K</span></div>
+<div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+<button class="icon-btn" id="theme-toggle" title="Switch to dark mode" aria-label="Switch to dark mode"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:moon" aria-hidden="true" class="lucide lucide-moon"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+<button class="icon-btn" title="Notifications"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:bell" aria-hidden="true" class="lucide lucide-bell"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="dot"></span></button>
+<button class="user" title="Dana Okafor · Admin" aria-label="Account menu"><img src="avatar:woman/dana-okafor" alt="Dana Okafor"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></button>
+</div></header>
+<main id="page"><div class="wrap">
+<div id="page-header"><div><div class="crumbs"><span>Shop</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>Orders</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>List</span></div><h1>Orders</h1></div>
+<div class="actions"><button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:download" aria-hidden="true" class="lucide lucide-download"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Export all</button><button class="btn primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:plus" aria-hidden="true" class="lucide lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New order</button></div></div>
+<nav id="status-tabs">
+<a class="tab active">All <span class="count">248</span></a>
+<a class="tab">New <span class="count">12</span></a>
+<a class="tab">Processing <span class="count">31</span></a>
+<a class="tab">Shipped <span class="count">46</span></a>
+<a class="tab">Delivered <span class="count">147</span></a>
+<a class="tab">Cancelled <span class="count">12</span></a>
+</nav>
+<section id="orders-card"><div id="table-toolbar">
+<div class="field"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Search by order or customer</div>
+<div class="chips" id="active-filters">
+<span class="chip"><b>Date</b> Last 30 days <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:x" aria-hidden="true" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+<span class="chip"><b>Total</b> Over $100 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:x" aria-hidden="true" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+<a class="link">Clear all</a>
+</div>
+<span class="spacer"></span>
+<button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:columns-3" aria-hidden="true" class="lucide lucide-columns-3"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>Columns</button>
+<button class="btn" id="filters-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:list-filter" aria-hidden="true" class="lucide lucide-list-filter"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></svg>Filters <span class="badge-n">2</span></button>
+</div>
+<div id="bulk-bar">
+<span class="sel">3 selected</span>
+<button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:truck" aria-hidden="true" class="lucide lucide-truck"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>Mark as shipped</button>
+<button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:download" aria-hidden="true" class="lucide lucide-download"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Export</button>
+<button class="btn danger"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:trash-2" aria-hidden="true" class="lucide lucide-trash-2"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Delete</button>
+<span class="spacer"></span>
+<a class="link">Select all 248</a>
+<span style="color:var(--border)">·</span>
+<a class="link">Deselect</a>
+</div><div id="table-scroll"><table id="orders-table">
+<thead><tr>
+<th><span class="cb mixed"></span></th>
+<th>Order <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></th>
+<th>Customer <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></th>
+<th>Status</th>
+<th class="num">Total <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></th>
+<th class="num">Shipping</th>
+<th class="sort">Order date <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></th>
+<th></th>
+</tr></thead>
+<tbody>
+<tr class="selected">
+<td><span class="cb on"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td>
+<td class="mono">#HB-10482</td>
+<td><div class="cust">Priya Raman<small>priya.raman@example.com</small></div></td>
+<td><span class="badge new">New</span></td>
+<td class="num mono">$412.50</td>
+<td class="num muted">$0.00</td>
+<td><div class="cust">Dec 17, 2026<small>9:42 AM</small></div></td>
+<td><button class="row-act" aria-label="Row actions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></td>
+</tr>
+<tr class="selected">
+<td><span class="cb on"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td>
+<td class="mono">#HB-10481</td>
+<td><div class="cust">Marcus Johnson<small>marcus.j@example.com</small></div></td>
+<td><span class="badge new">New</span></td>
+<td class="num mono">$186.00</td>
+<td class="num muted">$9.95</td>
+<td><div class="cust">Dec 17, 2026<small>8:15 AM</small></div></td>
+<td><button class="row-act" aria-label="Row actions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></td>
+</tr>
+<tr class="">
+<td><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td>
+<td class="mono">#HB-10479</td>
+<td><div class="cust">Sofia Marchetti<small>sofia@example.com</small></div></td>
+<td><span class="badge processing">Processing</span></td>
+<td class="num mono">$1,240.00</td>
+<td class="num muted">$0.00</td>
+<td><div class="cust">Dec 16, 2026<small>6:03 PM</small></div></td>
+<td><button class="row-act" aria-label="Row actions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></td>
+</tr>
+<tr class="selected">
+<td><span class="cb on"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td>
+<td class="mono">#HB-10476</td>
+<td><div class="cust">Henrik Dahl<small>h.dahl@example.com</small></div></td>
+<td><span class="badge processing">Processing</span></td>
+<td class="num mono">$329.90</td>
+<td class="num muted">$14.50</td>
+<td><div class="cust">Dec 16, 2026<small>2:27 PM</small></div></td>
+<td><button class="row-act" aria-label="Row actions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></td>
+</tr>
+<tr class="">
+<td><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td>
+<td class="mono">#HB-10471</td>
+<td><div class="cust">Grace Kim<small>grace.kim@example.com</small></div></td>
+<td><span class="badge shipped">Shipped</span></td>
+<td class="num mono">$148.00</td>
+<td class="num muted">$9.95</td>
+<td><div class="cust">Dec 15, 2026<small>11:48 AM</small></div></td>
+<td><button class="row-act" aria-label="Row actions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></td>
+</tr>
+<tr class="">
+<td><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td>
+<td class="mono">#HB-10468</td>
+<td><div class="cust">Daniel Kim<small>dkim@example.com</small></div></td>
+<td><span class="badge shipped">Shipped</span></td>
+<td class="num mono">$672.25</td>
+<td class="num muted">$0.00</td>
+<td><div class="cust">Dec 14, 2026<small>4:10 PM</small></div></td>
+<td><button class="row-act" aria-label="Row actions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></td>
+</tr>
+<tr class="">
+<td><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td>
+<td class="mono">#HB-10463</td>
+<td><div class="cust">Leila Farahani<small>leila.farahani@example.com</small></div></td>
+<td><span class="badge delivered">Delivered</span></td>
+<td class="num mono">$219.40</td>
+<td class="num muted">$12.00</td>
+<td><div class="cust">Dec 12, 2026<small>9:31 AM</small></div></td>
+<td><button class="row-act" aria-label="Row actions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></td>
+</tr>
+<tr class="">
+<td><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td>
+<td class="mono">#HB-10459</td>
+<td><div class="cust">Tom Anderson<small>tanderson@example.com</small></div></td>
+<td><span class="badge delivered">Delivered</span></td>
+<td class="num mono">$104.99</td>
+<td class="num muted">$9.95</td>
+<td><div class="cust">Dec 11, 2026<small>7:55 PM</small></div></td>
+<td><button class="row-act" aria-label="Row actions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></td>
+</tr>
+<tr class="">
+<td><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td>
+<td class="mono">#HB-10455</td>
+<td><div class="cust">Ngozi Eze<small>ngozi.eze@example.com</small></div></td>
+<td><span class="badge cancelled">Cancelled</span></td>
+<td class="num mono">$356.00</td>
+<td class="num muted">$0.00</td>
+<td><div class="cust">Dec 10, 2026<small>1:22 PM</small></div></td>
+<td><button class="row-act" aria-label="Row actions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></td>
+</tr>
+<tr class="">
+<td><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td>
+<td class="mono">#HB-10452</td>
+<td><div class="cust">Lars Nielsen<small>lars@example.com</small></div></td>
+<td><span class="badge delivered">Delivered</span></td>
+<td class="num mono">$889.00</td>
+<td class="num muted">$0.00</td>
+<td><div class="cust">Dec 9, 2026<small>10:06 AM</small></div></td>
+<td><button class="row-act" aria-label="Row actions"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></td>
+</tr>
+</tbody>
+</table></div>
+<div id="pagination"><span class="muted">Showing 1–10 of 248</span><span class="spacer"></span><span class="muted">Per page</span><button class="btn">10 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></button><div class="pages"><button class="pg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-left" aria-hidden="true" class="lucide lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg></button><button class="pg on">1</button><button class="pg">2</button><button class="pg">3</button><span class="muted">…</span><button class="pg">25</button><button class="pg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></button></div></div></section>
+</div></main></div></div>
+<div id="scrim"></div>
+<aside id="filters-drawer">
+<div class="dr-head"><h2>Filters</h2><span class="count">2 active</span><span class="spacer"></span><button class="icon-btn" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:x" aria-hidden="true" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="dr-body">
+<section class="fgroup" id="f-status">
+<div class="fg-head"><h3>Status</h3></div>
+<div class="checks">
+<label class="check"><span class="cb"></span>New<span class="n">12</span></label>
+<label class="check"><span class="cb"></span>Processing<span class="n">31</span></label>
+<label class="check"><span class="cb"></span>Shipped<span class="n">46</span></label>
+<label class="check"><span class="cb"></span>Delivered<span class="n">147</span></label>
+<label class="check"><span class="cb"></span>Cancelled<span class="n">12</span></label>
+</div>
+</section>
+<section class="fgroup" id="f-date">
+<div class="fg-head"><span class="mark"></span><h3>Date placed</h3><a class="link">Clear</a></div>
+<div class="seg"><span class="opt">7 days</span><span class="opt on">30 days</span><span class="opt">90 days</span><span class="opt">Custom</span></div>
+<div class="range"><div class="inp val"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:calendar" aria-hidden="true" class="lucide lucide-calendar"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>Nov 17, 2026</div><span class="muted">–</span><div class="inp val"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:calendar" aria-hidden="true" class="lucide lucide-calendar"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>Dec 17, 2026</div></div>
+</section>
+<section class="fgroup" id="f-total">
+<div class="fg-head"><span class="mark"></span><h3>Total</h3><a class="link">Clear</a></div>
+<div class="range" style="margin-top:0"><div class="inp val"><span class="pre">Min $</span>100</div><span class="muted">–</span><div class="inp"><span class="pre">Max $</span>No limit</div></div>
+</section>
+<section class="fgroup" id="f-payment">
+<div class="fg-head"><h3>Payment method</h3></div>
+<div class="checks">
+<label class="check"><span class="cb"></span>Card</label>
+<label class="check"><span class="cb"></span>PayPal</label>
+<label class="check"><span class="cb"></span>Apple Pay</label>
+<label class="check"><span class="cb"></span>Klarna</label>
+<label class="check"><span class="cb"></span>Bank transfer</label>
+</div>
+</section>
+<section class="fgroup" id="f-country">
+<div class="fg-head"><h3>Country</h3></div>
+<div class="inp sel"><span>Any country</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></div>
+</section>
+<section class="fgroup" id="f-tracking">
+<div class="fg-head flat"><div><h3>Has tracking</h3><div class="hint">Only orders with a tracking number</div></div><span class="toggle"></span></div>
+</section>
+</div>
+<div class="dr-foot"><button class="btn">Reset</button><button class="btn primary">Apply 2 filters</button></div>
+</aside>
