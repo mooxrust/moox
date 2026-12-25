@@ -2,13 +2,13 @@
 id: y2q33
 title: Add continuous integration
 type: task
-status: open
+status: active
 priority: 2
 scope: [repo/*]
 affects: []
 parent:
 blocked_by: []
-assignee:
+assignee: alf_codex_repo_add-issues
 github:
 ---
 
