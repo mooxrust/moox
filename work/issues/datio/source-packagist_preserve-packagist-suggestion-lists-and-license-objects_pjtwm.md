@@ -2,14 +2,14 @@
 id: pjtwm
 title: Preserve Packagist suggestion lists and license objects
 type: bug
-status: open
+status: active
 priority: 4
 scope:
 - datio/datio-source-packagist
 affects: []
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_herd_datio_packagist-metadata
 github: null
 ---
 

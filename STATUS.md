@@ -34,7 +34,7 @@ None.
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Verify the crates.io recovery after an index squash in live operation](work/issues/datio/source-crates-io_squash-recovery_tuay3.md) | task | `datio/datio-source-crates-io` | no |
-| [Preserve Packagist suggestion lists and license objects](work/issues/datio/source-packagist_preserve-packagist-suggestion-lists-and-license-objects_pjtwm.md) | bug | `datio/datio-source-packagist` | no |
+| [Preserve Packagist suggestion lists and license objects](work/issues/datio/source-packagist_preserve-packagist-suggestion-lists-and-license-objects_pjtwm.md) | bug | `datio/datio-source-packagist` | yes |
 | [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |
 | [Provide a shared SSE layer for admin packages](work/issues/moox/admin_shared-sse_vjjq1.md) | feature | `moox/moox-admin` | no |
 | [Support platform and tenant admin themes](work/issues/moox/admin_themes_ftxjg.md) | feature | `moox/moox-admin` | no |
