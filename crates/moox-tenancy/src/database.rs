@@ -11,11 +11,32 @@ pub fn central_name() -> &'static str {
     CENTRAL
 }
 
+pub fn configure_central(config: &mut laravel::config::Config) {
+    let default = config.database.default.clone();
+    if default == CENTRAL {
+        return;
+    }
+    if let Some(connection) = config.database.connections.get(&default).cloned() {
+        config
+            .database
+            .connections
+            .insert(CENTRAL.to_owned(), connection);
+        config.database.default = CENTRAL.to_owned();
+    }
+}
+
 pub async fn prepare_central() -> laravel::Result<()> {
     let manager = db::manager();
-    let current = manager.default_connection_name();
-    let config = manager.configuration(&current)?;
-    manager.add_connection(CENTRAL, config);
+    if !manager
+        .connection_names()
+        .iter()
+        .any(|name| name == CENTRAL)
+    {
+        let current = manager.default_connection_name();
+        let config = manager.configuration(&current)?;
+        manager.add_connection(CENTRAL, config);
+    }
+    manager.set_default_connection(CENTRAL);
     ensure_installation().await
 }
 

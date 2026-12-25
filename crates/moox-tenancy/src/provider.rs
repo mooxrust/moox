@@ -15,6 +15,9 @@ pub struct TenancyProvider;
 impl ServiceProvider for TenancyProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
+        if config.section::<Settings>().mode().ok() == Some(Mode::Database) {
+            database::configure_central(config);
+        }
     }
 
     fn register(&self, app: &mut Registrar) {

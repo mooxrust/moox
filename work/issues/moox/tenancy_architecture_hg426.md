@@ -171,7 +171,7 @@ Shipped on this branch:
 - `moox-test` blueprint loads Core and Tenancy and connects as `moox_tenancy`
 - Platform and crate tenancy marks live in [`work/scopes.md`](../../scopes.md)
 - Tenant databases belong to one installation id. Provision records that work in the central database, writes the owner marker before migrate, adopts an unmarked database only for that recorded provision when the database is empty, and drops only a database the same operation created. A failed create removes the incomplete tenant row and leaves a pre-existing database in place.
-- Nested `within_central` in database mode binds the central connection and restores the tenant database afterwards.
+- Nested `within_central` in database mode binds the central connection and restores the tenant database afterwards. Database-per-tenant mode registers `moox_tenancy_central` as the default connection before the manager is built, so refresh and install use the migrated central database.
 - A later installation can boot against an existing Laravel `users` table. Serving stays closed until `migrate` and `moox:install --only=tenancy` finish, including after a restart. An installation that already has a Super-Admin receives the completion mark. The upgrade drops the global `users_email_unique` constraint and keeps uniqueness per tenant.
 - `moox-central` and `moox-cloud` start in `database` mode. `moox-build` starts in `shared` mode. `moox` and `moox-devops` start without tenancy. Later installation is tested once per mode against a Laravel `users` table that exists before boot.
 
