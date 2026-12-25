@@ -2,13 +2,13 @@
 id: toh0g
 title: Add lint, test and format scripts to all packages
 type: task
-status: open
+status: active
 priority: 2
 scope: [repo/npm]
 affects: [moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-worker, datio/datio-webshell]
 parent:
 blocked_by: []
-assignee:
+assignee: alf_codex_repo_add-issues
 github:
 ---
 

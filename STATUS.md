@@ -24,7 +24,7 @@ None.
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
 | [Manage users in the admin panel](work/issues/moox/user_management_x0jb5.md) | feature | `moox/moox-user` | no |
 | [Add continuous integration](work/issues/repo/all_ci_y2q33.md) | task | `repo/*` | no |
-| [Add lint, test and format scripts to all packages](work/issues/repo/npm_quality-scripts_toh0g.md) | task | `repo/npm` | no |
+| [Add lint, test and format scripts to all packages](work/issues/repo/npm_quality-scripts_toh0g.md) | task | `repo/npm` | yes |
 | [Detect changes outside the declared scope](work/issues/repo/xtask_scope-check_f7flg.md) | feature | `repo/xtask` | no |
 | [Show issues across branches](work/issues/repo/xtask_work-overview_b3byi.md) | feature | `repo/xtask` | no |
 
@@ -65,7 +65,7 @@ None.
 | [Trigger the scheduler through a URL on shared hosting](work/issues/moox/schedule_shared-hosting_es465.md) | feature | `moox/moox-schedule` | no |
 | [Wire Unpoly, Motion and React islands into the website](work/issues/moox/theme_interactive-pages_k4k1j.md) | feature | `moox/moox-theme` | no |
 | [Cache and prewarm website pages](work/issues/moox/web_page-cache_ywcs1.md) | feature | `moox/moox-web` | no |
-| [Switch the packages from Vite to Vite+](work/issues/repo/npm_vite-plus_a1y7q.md) | task | `repo/npm` | no |
+| [Switch the packages from Vite to Vite+](work/issues/repo/npm_vite-plus_a1y7q.md) | task | `repo/npm` | yes |
 
 ### P6 — Backlog / waiting
 
