@@ -2,13 +2,13 @@
 id: hg426
 title: Define and implement the multi-tenancy architecture
 type: feature
-status: open
+status: active
 priority: 2
 scope: [moox/moox-tenancy]
 affects: [moox/moox-core, moox/moox-jobs, moox/moox-schedule, moox/moox-user, moox/moox-permission, moox/moox-admin, moox/moox-test, moox/moox, repo/docs, repo/rust]
 parent:
 blocked_by: []
-assignee:
+assignee: alf_grok_moox_tenancy-plan
 github:
 ---
 
