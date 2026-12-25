@@ -85,13 +85,13 @@ Use the [issue template](templates/issue.md) for tasks and architecture decision
 | `open` | Recorded, `scope` may be empty | Anyone, including agents |
 | `ready` | Clear, scope is set, approved for work | A human |
 | `active` | Claimed, set on the branch of the assignee | The assignee |
-| `done` | Finished | The same merge as the code |
+| `done` | Finished. Set on the branch before the pull request opens, effective with its merge | The assignee |
 | `dropped` | Not planned, with the reason | A human |
 
 - `type` is `bug`, `feature`, `task` or `docs`.
 - `priority` follows the [priority definitions](#priorities).
 - Issues without a scope go to `issues/inbox/`. They move to their product when they become `ready`.
-- You may delete an issue recorded as `done` in Git history after checking all references and correcting any that would break or become misleading. Search the repository for the issue ID and filename, including links and `parent` and `blocked_by` fields. Update or remove obsolete references before deleting the file. If a link needs to preserve historical context, point it to the file at a specific commit. Keep the issue if any reference remains unresolved.
+- Finished issues stay until they are [removed separately](#removing-finished-issues).
 - `github` stays empty. It is reserved for a later sync with GitHub.
 
 The `id` has five random characters and starts with a letter. It never changes, even when the file is renamed. Create one with:
@@ -116,6 +116,18 @@ Creation generates a five-character ID and starts at `open`. The defaults are `t
 Claiming requires a scoped, unassigned `ready` issue with completed blockers. Only use `--direct-request` for an explicit maintainer instruction to implement an `open` issue. It does not set `ready`. Neither command creates a branch or grants human approval.
 
 Both commands refresh refs, check other worktrees and branches, validate the index and sign a commit limited to the issue and index. After pushing, they recheck claims and request signature verification through `gh` for standard GitHub HTTPS and SSH remotes. A conflict requires a maintainer decision even if the push succeeded. Never begin implementation after a failed check. Inspect `git status` and the published tip before retrying. A signing failure can leave staged files, a rejected push leaves a local commit, and a post-publication failure leaves the remote commit in place.
+
+### Removing finished issues
+
+Remove finished issues in a separate change, never in the pull request that closes them. `just scope` reads the claim from the issue file, and a squash merge would otherwise drop the text from the history of `main`.
+
+```sh
+git fetch origin
+just issue-prune --dry-run
+just issue-prune
+```
+
+The command deletes an issue when `origin/main` records exactly this text as `done` and no other file mentions its ID. Mentions in issues removed by the same run do not count. It lists the files that still refer to the others. Update those references first if they are obsolete. To preserve historical context, link to the file at a specific commit without keeping the ID elsewhere. The command does not remove `dropped` issues and does not commit. It cannot see references on other branches. `just work-check` reports missing `parent` and `blocked_by` issues after a merge.
 
 ### Priorities
 
@@ -175,7 +187,7 @@ Cursor and Grok refer to the same worker setup in this factory: Cursor is the ha
 2. Create a working branch using the convention above from the verified, agreed base (normally `main`). Publish it immediately. This makes work visible, not approved for integration.
 3. Set `status: active` and `assignee` to the actual published branch name. Commit and push the claim before writing code. Check other published claims for the same issue ID again after pushing.
 4. If there is a competing claim, stop and report it to a maintainer. Do not choose a winner or delete the other branch. The new branch naming convention no longer provides the atomic same-name protection of `issue/<id>`; a pushed claim and explicit conflict check are necessary.
-5. Do the work. Set `status: done` in the last commit and run `just status` and `just work-check`. The claim itself does not change the index. Publish work and blockers promptly.
+5. Do the work. The claim itself does not change the index. Publish work and blockers promptly. Set `status: done` in the last commit before opening the pull request, then run `just status` and `just work-check`. Until the merge, the open pull request shows that the work is in review. Record CI results and later evidence there. The issue stays `done` while you address findings on the branch.
 6. After the merge, the responsible worker deletes its finished branch. Only a human releases someone else's claim. To give up your own claim, publish the handoff and release your claim in accordance with the maintainer's instructions.
 
 Existing `issue/<id>` branches and their claims remain valid until finished or released; do not rename, steal or duplicate them during this transition. Where the harness mandates another branch name, record that actual name and explain the exception. If a worker cannot publish or inspect claims, report the limitation and do not start implementation on an assumed exclusive claim.
@@ -232,9 +244,9 @@ Git history describes changes and their reasons. Use the [versioning and release
 
 Keep the PR short and evidence-based. Use the [GitHub PR template](../.github/pull_request_template.md) for the scope, work item (or direct maintainer request), worker, summary, component-specific release impact, breaking changes, release-note fragment links or recorded gaps, and check status. Agents creating a PR through an API must fill the same fields rather than assume GitHub prefilled them. The work item remains the scope and assignment record.
 
-1. **Implementation:** The assigned worker performs the relevant checks and records commands, outcomes, and any unverified or unavailable checks in the PR. CI provides visible automated evidence when available ([CI issue](issues/repo/all_ci_y2q33.md)); passing CI is not a review.
-2. **Independent review:** Another worker checks the exact PR head commit against the work item, scope, compatibility, tests, docs and the [verified signatures of every introduced commit](../README.md#commit-signing). Record a terse GitHub PR review or comment: `Worker`, `Commit`, `Result` (`pass`, `changes-requested`, `not-run`, or `n/a`), and evidence or blocking findings. Herd is preferred for real runtime and browser checks; use any worker with the actual required environment. A docs-only PR may have no runtime/browser check; mark it `n/a` with the reason. Do not claim a pass for a check that was not run. Review findings belong in the PR, not only in chat. Review must be refreshed when the reviewed changes are modified.
-3. **Human decision:** A human must approve the actual PR and its limitations before integration. Use the native GitHub approving review from a separate eligible account where possible. If the implementer and human share the PR author's account and formal self-approval is unavailable, the responsible human must explicitly record the decision in the PR conversation; an AI must not fabricate or submit a human approval. Unresolved blockers or failed checks stop integration. If a necessary check is unavailable, only a human can expressly accept the documented limitation; it never becomes a passing check. Approval is bound to the reviewed PR head, its effective changes against the target base, and the intended merge method, not to the SHA of a future squash commit. Before integration, confirm that the approved head has not changed and re-check the effective changes and applicable checks against the current base; if the head or reviewed changes differ, refresh review and human approval. A squash merge may produce a new GitHub-signed commit with a different SHA; it must contain exactly the approved changes, preserve required signatures and linear history, and its resulting SHA and signature must be verified and recorded. Prefer squash merging when permitted; do not use rebase merging if it would invalidate signatures or use an administrator bypass for unsigned commits. Do not treat approval of a work item's scope as approval to merge or publish a release.
+1. **Implementation:** The assigned worker performs the relevant checks and records commands, outcomes, and any unverified or unavailable checks in the PR. CI provides visible automated evidence when available ([CI contract](../README.md#pull-request-ci)); passing CI is not a review.
+2. **Independent review:** Another worker checks the exact PR head commit against the work item, scope, compatibility, tests, docs and the [verified signatures of every introduced commit](../README.md#commit-signing). Record a terse GitHub PR review or comment: `Worker`, `Commit`, `Result` (`pass`, `changes-requested`, `not-run`, or `n/a`), and evidence or blocking findings. Herd is preferred for real runtime and browser checks; use any worker with the actual required environment. A docs-only PR may have no runtime/browser check; mark it `n/a` with the reason. Do not claim a pass for a check that was not run. The reviewer does not change the branch. The assignee fixes findings. Review findings belong in the PR, not only in chat. Review must be refreshed when the reviewed changes are modified.
+3. **Human decision:** A human must approve the actual PR and its limitations before integration. The merge follows that approval and closes the issue. Use the native GitHub approving review from a separate eligible account where possible. If the implementer and human share the PR author's account and formal self-approval is unavailable, the responsible human must explicitly record the decision in the PR conversation; an AI must not fabricate or submit a human approval. Unresolved blockers or failed checks stop integration. If a necessary check is unavailable, only a human can expressly accept the documented limitation; it never becomes a passing check. Approval is bound to the reviewed PR head, its effective changes against the target base, and the intended merge method, not to the SHA of a future squash commit. Before integration, confirm that the approved head has not changed and re-check the effective changes and applicable checks against the current base; if the head or reviewed changes differ, refresh review and human approval. A squash merge may produce a new GitHub-signed commit with a different SHA; it must contain exactly the approved changes, preserve required signatures and linear history, and its resulting SHA and signature must be verified and recorded. Prefer squash merging when permitted; do not use rebase merging if it would invalidate signatures or use an administrator bypass for unsigned commits. Do not treat approval of a work item's scope as approval to merge or publish a release.
 
 The reviewer, runtime tester and human do not need to be assigned by the harness name; select them based on capability and independent identity. Keep the PR check status (`pass`, `fail`, `pending`, `not-run`, `n/a`) and review result separate from the human decision (`pending`, `approved`, `changes-requested`).
 

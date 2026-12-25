@@ -65,6 +65,8 @@ enum Command {
     IssueCreate(work::write::Create),
     /// Claim a ready issue, publish the signed commit and recheck other branches.
     IssueClaim(work::write::Claim),
+    /// Remove finished issues that nothing refers to.
+    IssuePrune(work::prune::Prune),
     /// List open issues and changes on locally available branches.
     Issues { scope: Option<String> },
     /// List relevant issues with their parents and blockers.
@@ -112,6 +114,7 @@ fn main() -> Result<()> {
         }
         Command::IssueCreate(args) => work::write::run(work::write::Action::Create(args)),
         Command::IssueClaim(args) => work::write::run(work::write::Action::Claim(args)),
+        Command::IssuePrune(args) => work::prune::run(args),
         Command::Status => work::write_index(),
         Command::WorkCheck => work::check(),
         Command::Scope => work::scope::check(),

@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-The [repository license](../../../LICENSE) does not check third-party license terms. Cover Rust and frontend dependencies, including transitive dependencies, and detect accidentally committed secrets. Coordinate PR checks with [CI](all_ci_y2q33.md).
+The [repository license](../../../LICENSE) does not check third-party license terms. Cover Rust and frontend dependencies, including transitive dependencies, and detect accidentally committed secrets. Coordinate PR checks with the [pull request CI](../../../README.md#pull-request-ci).
 
 ## Done when
 
