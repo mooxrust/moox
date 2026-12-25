@@ -106,6 +106,16 @@ status:
 work-check:
     cargo run --quiet -p xtask -- work-check
 
+# Create and publish an open issue. See just issue-create --help.
+[positional-arguments]
+issue-create +args:
+    cargo run --quiet -p xtask -- issue-create "$@"
+
+# Claim and publish an approved issue. See just issue-claim --help.
+[positional-arguments]
+issue-claim +args:
+    cargo run --quiet -p xtask -- issue-claim "$@"
+
 # List issues in this worktree and on local and cached remote branches.
 issues scope="":
     cargo run --quiet -p xtask -- issues {{quote(scope)}}

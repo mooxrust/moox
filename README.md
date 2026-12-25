@@ -438,6 +438,8 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | `just format` | Format Rust and package sources |
 | `just verify` | check, test and lint |
 | `just status` | Write `STATUS.md`, the index of `work/` |
+| `just issue-create <worker> <title> --description <text> --done <criterion> …` | [Create, sign and push an open issue](work/README.md#writing-issues) |
+| `just issue-claim <id> <worker>` | [Claim a ready issue and recheck other branches](work/README.md#writing-issues) |
 | `just issues [scope]` | [List open work and competing claims across branches](work/README.md#branch-overview) |
 | `just context <scope>` | Show relevant issue paths, parents, blockers and component READMEs |
 | `just scope` | [Check branch changes against declared scopes](work/README.md#checking-changed-paths) |

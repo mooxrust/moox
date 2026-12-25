@@ -13,6 +13,7 @@ use crate::targets;
 
 pub mod overview;
 pub mod scope;
+pub mod write;
 
 fn git(root: &Path, args: &[&str]) -> Result<String> {
     let output = std::process::Command::new("git")
@@ -30,8 +31,9 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 
 const INDEX: &str = "STATUS.md";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
+#[derive(clap::ValueEnum)]
 enum IssueType {
     Bug,
     Feature,
@@ -50,7 +52,7 @@ impl fmt::Display for IssueType {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 enum IssueStatus {
     Open,
@@ -70,7 +72,7 @@ const PRIORITIES: [(u8, &str); 7] = [
     (7, "P7 — Unknown (triage)"),
 ];
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 struct Issue {
     id: String,

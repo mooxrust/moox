@@ -100,6 +100,23 @@ The `id` has five random characters and starts with a letter. It never changes, 
 LC_ALL=C tr -dc 'a-z' </dev/urandom | head -c 1; LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 4; echo
 ```
 
+### Writing issues
+
+Use the [assigned worktree](#local-agent-worktrees) on a published [working branch](#branch-names) whose tip matches `origin`. Confirm the [worker identity](#identity-registry) first. Pass the actual `user_worker` prefix explicitly. Keep `work/` and `STATUS.md` clean. Configure [signing](../README.md#commit-signing) and authenticate the GitHub CLI before publication.
+
+These examples **commit and push immediately**. Substitute the assigned identity and actual issue details.
+
+```sh
+just issue-create alf_codex "Document queue retries" --type docs --priority 4 --scope moox/moox-jobs --description "Explain the retry policy." --done "The Jobs README includes a retry example."
+just issue-claim a1234 alf_codex
+```
+
+Creation generates a five-character ID and starts at `open`. The defaults are `task`, P7 and the inbox. Repeat `--scope`, `--affects`, `--blocked-by` and `--done` as needed. Use `--parent <id>` for grouping. See `just issue-create --help` and `just issue-claim --help`.
+
+Claiming requires a scoped, unassigned `ready` issue with completed blockers. Only use `--direct-request` for an explicit maintainer instruction to implement an `open` issue. It does not set `ready`. Neither command creates a branch or grants human approval.
+
+Both commands refresh refs, check other worktrees and branches, validate the index and sign a commit limited to the issue and index. After pushing, they recheck claims and request signature verification through `gh` for standard GitHub HTTPS and SSH remotes. A conflict requires a maintainer decision even if the push succeeded. Never begin implementation after a failed check. Inspect `git status` and the published tip before retrying. A signing failure can leave staged files, a rejected push leaves a local commit, and a post-publication failure leaves the remote commit in place.
+
 ### Priorities
 
 | Priority | Meaning |

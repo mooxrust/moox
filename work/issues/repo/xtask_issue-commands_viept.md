@@ -2,7 +2,7 @@
 id: viept
 title: Create and claim issues from the command line
 type: feature
-status: active
+status: done
 priority: 2
 scope: [repo/xtask]
 affects: [repo/docs]
@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-Add explicit write commands alongside the read-only branch overview. Preserve human approval, signing and ownership requirements.
+The [write commands](../../README.md#writing-issues) complement the read-only branch overview. Preserve human approval, signing and ownership requirements.
 
 ## Done when
 

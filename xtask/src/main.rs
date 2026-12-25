@@ -61,6 +61,10 @@ enum Command {
     WorkCheck,
     /// Check changed paths against the working branch declarations.
     Scope,
+    /// Create an open issue, sign the commit and publish it on the current branch.
+    IssueCreate(work::write::Create),
+    /// Claim a ready issue, publish the signed commit and recheck other branches.
+    IssueClaim(work::write::Claim),
     /// List open issues and changes on locally available branches.
     Issues { scope: Option<String> },
     /// List relevant issues with their parents and blockers.
@@ -106,6 +110,8 @@ fn main() -> Result<()> {
             let _lock = lock_workspace(&targets::root()?)?;
             clean::all()
         }
+        Command::IssueCreate(args) => work::write::run(work::write::Action::Create(args)),
+        Command::IssueClaim(args) => work::write::run(work::write::Action::Claim(args)),
         Command::Status => work::write_index(),
         Command::WorkCheck => work::check(),
         Command::Scope => work::scope::check(),
