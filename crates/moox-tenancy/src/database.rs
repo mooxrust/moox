@@ -241,11 +241,18 @@ async fn empty_unmarked_database(id: &TenantId) -> laravel::Result<bool> {
                   AND n.nspname <> 'information_schema'
                   AND n.nspname NOT LIKE 'pg_toast%'
                   AND n.nspname NOT LIKE 'pg_temp%'
-                  AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f', 'c')
                 UNION ALL
                 SELECT p.oid
                 FROM pg_catalog.pg_proc p
                 JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+                WHERE n.nspname <> 'pg_catalog'
+                  AND n.nspname <> 'information_schema'
+                  AND n.nspname NOT LIKE 'pg_toast%'
+                  AND n.nspname NOT LIKE 'pg_temp%'
+                UNION ALL
+                SELECT t.oid
+                FROM pg_catalog.pg_type t
+                JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
                 WHERE n.nspname <> 'pg_catalog'
                   AND n.nspname <> 'information_schema'
                   AND n.nspname NOT LIKE 'pg_toast%'
@@ -258,6 +265,16 @@ async fn empty_unmarked_database(id: &TenantId) -> laravel::Result<bool> {
                   AND n.nspname <> 'public'
                   AND n.nspname NOT LIKE 'pg_toast%'
                   AND n.nspname NOT LIKE 'pg_temp%'
+                UNION ALL
+                SELECT oid FROM pg_catalog.pg_largeobject_metadata
+                UNION ALL
+                SELECT oid FROM pg_catalog.pg_extension WHERE extname <> 'plpgsql'
+                UNION ALL
+                SELECT oid FROM pg_catalog.pg_event_trigger
+                UNION ALL
+                SELECT oid FROM pg_catalog.pg_foreign_data_wrapper
+                UNION ALL
+                SELECT oid FROM pg_catalog.pg_publication
             ) objects"
         )
         .select_one()

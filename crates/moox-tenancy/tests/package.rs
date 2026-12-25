@@ -2292,3 +2292,158 @@ async fn database_mode_setup_leaves_a_preexisting_foreign_sentinel(app: Applicat
     })
     .await;
 }
+
+#[laravel::test(app = create_database)]
+async fn database_mode_refuses_interrupted_provision_when_a_large_object_exists(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_database_mode().await;
+        let (tenant, name) = allocate_test_database("l");
+        let installation = installation_id();
+        let recorded = Command::new("psql")
+            .args([
+                "postgres://moox_tenancy:moox_tenancy@127.0.0.1/moox_tenancy_test",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &format!(
+                    "INSERT INTO moox_tenancy_provisioning (tenant_id, installation_id) VALUES ('{tenant}', '{installation}')"
+                ),
+            ])
+            .status()
+            .expect("record provisioning");
+        assert!(recorded.success());
+        let created = Command::new("psql")
+            .args([
+                "postgres://postgres@127.0.0.1/postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &format!("CREATE DATABASE \"{name}\" OWNER moox_tenancy"),
+            ])
+            .status()
+            .expect("create interrupted database");
+        assert!(created.success());
+        let prepared = Command::new("psql")
+            .args([
+                &format!("postgres://moox_tenancy:moox_tenancy@127.0.0.1/{name}"),
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                "SELECT lo_from_bytea(0, 'keep-me');",
+            ])
+            .output()
+            .expect("prepare large object");
+        assert!(prepared.status.success());
+        let error = create_tenant(
+            TenantId::parse(&tenant).expect("id"),
+            "Large",
+            "large.tenancy.test",
+        )
+        .await
+        .expect_err("large object");
+        assert!(error.to_string().contains("not owned by this installation"));
+        assert!(database_exists(&name));
+        assert_eq!(
+            psql(
+                &format!("postgres://postgres@127.0.0.1/{name}"),
+                "SELECT encode(lo_get(oid), 'escape') FROM pg_largeobject_metadata"
+            ),
+            "keep-me"
+        );
+        assert_eq!(
+            psql(
+                &format!("postgres://postgres@127.0.0.1/{name}"),
+                "SELECT 1 FROM pg_catalog.pg_tables WHERE schemaname = 'public' AND tablename = 'moox_tenancy_owner'"
+            ),
+            ""
+        );
+        drop_foreign_database(&name);
+    })
+    .await;
+}
+
+#[laravel::test(app = create_database)]
+async fn database_mode_refuses_incomplete_delete_when_a_large_object_exists(app: Application) {
+    let _guard = test_lock().await;
+    app.scope(async || {
+        prepare_database_mode().await;
+        let (tenant, name) = allocate_test_database("q");
+        let installation = installation_id();
+        let recorded = Command::new("psql")
+            .args([
+                "postgres://moox_tenancy:moox_tenancy@127.0.0.1/moox_tenancy_test",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &format!(
+                    "INSERT INTO moox_tenancy_tenants (id, name, down) VALUES ('{tenant}', 'Large', true); INSERT INTO moox_tenancy_domains (host, tenant_id) VALUES ('large-delete.tenancy.test', '{tenant}'); INSERT INTO moox_tenancy_provisioning (tenant_id, installation_id) VALUES ('{tenant}', '{installation}');"
+                ),
+            ])
+            .status()
+            .expect("record crash state");
+        assert!(recorded.success());
+        let created = Command::new("psql")
+            .args([
+                "postgres://postgres@127.0.0.1/postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &format!("CREATE DATABASE \"{name}\" OWNER moox_tenancy"),
+            ])
+            .status()
+            .expect("create interrupted database");
+        assert!(created.success());
+        let prepared = Command::new("psql")
+            .args([
+                &format!("postgres://moox_tenancy:moox_tenancy@127.0.0.1/{name}"),
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                "SELECT lo_from_bytea(0, 'keep-me');",
+            ])
+            .output()
+            .expect("prepare large object");
+        assert!(prepared.status.success());
+        let error = delete_tenant(&TenantId::parse(&tenant).expect("id"))
+            .await
+            .expect_err("large object");
+        assert!(error.to_string().contains("not owned by this installation"));
+        assert!(database_exists(&name));
+        assert_eq!(
+            psql(
+                &format!("postgres://postgres@127.0.0.1/{name}"),
+                "SELECT encode(lo_get(oid), 'escape') FROM pg_largeobject_metadata"
+            ),
+            "keep-me"
+        );
+        assert_eq!(
+            psql(
+                &format!("postgres://postgres@127.0.0.1/{name}"),
+                "SELECT 1 FROM pg_catalog.pg_tables WHERE schemaname = 'public' AND tablename = 'moox_tenancy_owner'"
+            ),
+            ""
+        );
+        assert!(
+            moox_tenancy::store_find_for_test(&tenant)
+                .await
+                .expect("find")
+                .is_some()
+        );
+        drop_foreign_database(&name);
+        let cleaned = Command::new("psql")
+            .args([
+                "postgres://moox_tenancy:moox_tenancy@127.0.0.1/moox_tenancy_test",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &format!(
+                    "DELETE FROM moox_tenancy_domains WHERE tenant_id = '{tenant}'; DELETE FROM moox_tenancy_tenants WHERE id = '{tenant}'; DELETE FROM moox_tenancy_provisioning WHERE tenant_id = '{tenant}';"
+                ),
+            ])
+            .status()
+            .expect("clean leftover tenant rows");
+        assert!(cleaned.success());
+    })
+    .await;
+}
