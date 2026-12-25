@@ -1,0 +1,344 @@
+<style>
+body{margin:0;font:14px/20px Inter,sans-serif;color:var(--text)}
+.shell{display:flex;height:100vh;overflow:hidden}
+#sidebar{width:240px;flex:none;background:var(--chrome);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+#topbar{height:56px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 24px 0 16px}
+.content{flex:1;overflow:auto;padding:16px 32px 24px}
+#page-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:6px}
+.crumbs icon,.crumbs svg{width:12px;height:12px;color:var(--text-subtle)}
+h1{font-size:24px;line-height:32px;font-weight:600;margin:0}
+.btn{height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font:500 14px/20px Inter,sans-serif;color:var(--text);white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.brand{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 20px;border-bottom:1px solid var(--border);flex:none}
+.brand b{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);color:var(--text-muted);background:none;border:0;position:relative}
+.icon-btn svg{width:20px;height:20px}
+.nav{flex:1;overflow:auto;padding:12px}
+.nav-group{margin-bottom:16px}
+.nav-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--text-subtle);padding:4px 8px 6px}
+.nav-label svg{width:12px;height:12px}
+.nav-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:var(--radius);color:var(--text-muted);font-weight:500}
+.nav-item svg{width:20px;height:20px;color:var(--text-subtle)}
+.nav-item.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-xs);outline:1px solid var(--border)}
+.nav-item.active svg{color:var(--text)}
+.nav-badge{margin-left:auto;font-size:12px;line-height:16px;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:500}
+.side-foot{border-top:1px solid var(--border);padding:12px;flex:none}
+.gsearch{width:380px;height:36px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-subtle);background:var(--surface)}
+.gsearch svg{width:16px;height:16px}
+.kbd{margin-left:auto;font-size:12px;line-height:16px;padding:1px 6px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted)}
+.dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
+.user{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;border:0;background:none}
+.user img{width:32px;height:32px;border-radius:50%}
+.user .n{font-weight:500;line-height:16px}.user .r{font-size:12px;line-height:16px;color:var(--text-muted)}
+.user>svg{width:16px;height:16px;color:var(--text-subtle)}
+#orders-tabs{display:flex;gap:24px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.tab{display:flex;align-items:center;gap:6px;padding:10px 0;color:var(--text-muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)}
+.count{font-size:12px;line-height:16px;padding:0 6px;border-radius:999px;background:#f4f4f5;color:var(--text-muted)}
+.tab.active .count{background:var(--accent);color:#fff}
+.toolbar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border)}
+.tsearch{width:280px;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);color:var(--text-subtle)}
+.tsearch svg{width:16px;height:16px}
+.btn .count{background:var(--accent);color:#fff}
+.chips{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--chrome);font-size:12px;line-height:16px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text)}
+.chip b{font-weight:500;color:var(--text-muted)}
+.chip svg{width:14px;height:14px;color:var(--text-subtle)}
+.linkbtn{color:var(--text-muted);font-weight:500;text-decoration:underline;text-underline-offset:2px}
+.bulk{display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--border);background:#f4f4f5}
+.bulk .sel-n{font-weight:500;margin-right:8px}
+.btn.sm{height:32px;padding:0 10px}
+.btn.danger{color:var(--danger)}
+.cb{width:16px;height:16px;border:1px solid var(--border-lip);border-radius:4px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow-xs);vertical-align:middle}
+.cb svg{width:12px;height:12px;color:#fff;display:none}
+.cb.on,.cb.mixed{background:var(--accent);border-color:var(--accent)}
+.cb.on svg{display:block}
+.cb.mixed::after{content:"";width:8px;height:2px;background:#fff;border-radius:1px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+th .s{display:inline-flex;align-items:center;gap:4px}
+th svg{width:12px;height:12px;color:var(--text-subtle)}
+th.sorted{color:var(--text)}th.sorted svg{color:var(--text)}
+td{padding:0 12px;height:40px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr.sel td{background:var(--chrome)}
+td.c,th.c{width:20px;padding-left:16px;padding-right:4px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.ono{font-weight:500}
+.muted{color:var(--text-muted)}
+.cur{font-size:12px;color:var(--text-muted);font-weight:500}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;padding:2px 8px;border-radius:999px}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-new{background:#eff6ff;color:#1d4ed8}.b-processing{background:#fffbeb;color:#b45309}.b-shipped{background:#f5f3ff;color:#6d28d9}.b-delivered{background:#f0fdf4;color:#15803d}.b-cancelled{background:#f4f4f5;color:#71717b}
+.ra{display:flex;gap:12px;justify-content:flex-end}
+.ra a{display:inline-flex;align-items:center;gap:4px;font-weight:500;color:var(--text-muted)}
+.ra a.edit{color:var(--text)}
+.ra svg{width:16px;height:16px}
+.pager{display:flex;align-items:center;gap:16px;padding:8px 16px;color:var(--text-muted)}
+.select{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 8px 0 10px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);color:var(--text);font-weight:500}
+.select svg{width:14px;height:14px;color:var(--text-subtle)}
+.pages{margin-left:auto;display:flex;gap:4px}
+.pg{min-width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);font-weight:500;color:var(--text-muted)}
+.pg.on{border:1px solid var(--border);box-shadow:var(--shadow-xs);color:var(--text)}
+.pg svg{width:16px;height:16px}
+.optrow{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);min-height:48px;box-sizing:border-box}
+.optrow .lbl{width:64px;flex:none;font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+.optrow .chip{font-size:12px;line-height:16px}
+.optrow .linkbtn{font-size:12px;margin-left:auto}
+.seg{display:inline-flex;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);overflow:hidden}
+.seg a{height:30px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;font-weight:500;color:var(--text-muted);border-left:1px solid var(--border)}
+.seg a:first-child{border-left:0}
+.seg a.on{background:#f4f4f5;color:var(--text)}
+.seg svg{width:14px;height:14px}
+.add-f{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px dashed var(--border-lip);border-radius:999px;font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+.add-f svg{width:12px;height:12px}
+.dropzone{flex:1;height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px dashed var(--border-lip);border-radius:var(--radius);color:var(--text-subtle);font-size:12px;line-height:16px}
+.dropzone svg{width:16px;height:16px}
+.gchip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 6px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:6px;background:var(--surface);box-shadow:var(--shadow-xs);color:var(--text);font-weight:500}
+.gchip svg{width:14px;height:14px;color:var(--text-subtle)}
+.dropzone .sep{width:14px;height:14px;color:var(--text-subtle)}
+tr.grp td{height:32px;background:var(--chrome);font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+tr.grp td .gl{display:flex;align-items:center;gap:8px}
+tr.grp svg{width:14px;height:14px;color:var(--text-subtle)}
+tr.grp .gsum{margin-left:auto}
+#orders-table-card{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+</style>
+<style>.toolbar .chip{font-size:12px;line-height:16px}.toolbar .linkbtn{font-size:12px}.tsearch{width:240px}.content{padding-bottom:16px}</style>
+<div class="shell">
+<aside id="sidebar"><div class="brand"><b>Moox</b><button class="icon-btn" title="Collapse sidebar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:panel-left-close" aria-hidden="true" class="lucide lucide-panel-left-close"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button></div>
+<nav class="nav">
+<a class="nav-item" style="margin-bottom:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:house" aria-hidden="true" class="lucide lucide-house"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dashboard</a>
+<div class="nav-group"><div class="nav-label">Shop<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shopping-bag" aria-hidden="true" class="lucide lucide-shopping-bag"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>Orders<span class="nav-badge">12</span></a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:package" aria-hidden="true" class="lucide lucide-package"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>Products</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:users" aria-hidden="true" class="lucide lucide-users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Customers</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:tag" aria-hidden="true" class="lucide lucide-tag"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>Categories</a>
+</div>
+<div class="nav-group"><div class="nav-label">Blog<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Posts</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:user-pen" aria-hidden="true" class="lucide lucide-user-pen"><path d="M11.5 15H7a4 4 0 0 0-4 4v2"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="7" r="4"/></svg>Authors</a>
+</div>
+<div class="nav-group"><div class="nav-label">Settings<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-user" aria-hidden="true" class="lucide lucide-circle-user"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>Users</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shield-check" aria-hidden="true" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Roles</a>
+</div>
+</nav>
+</aside>
+<div class="main">
+<header id="topbar"><div class="gsearch"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Search or run a command using /<span class="kbd">⌘K</span></div>
+<div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+<button class="icon-btn" id="theme-toggle" title="Switch to dark mode" aria-label="Switch to dark mode"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:sun" aria-hidden="true" class="lucide lucide-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+<button class="icon-btn" title="Notifications"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:bell" aria-hidden="true" class="lucide lucide-bell"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="dot"></span></button>
+<button class="user" title="Dana Okafor · Admin" aria-label="Account menu"><img src="avatar:woman/dana-okafor" alt="Dana Okafor"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></button>
+</div></header>
+<div class="content">
+<div id="page-header">
+<div><div class="crumbs"><span>Shop</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>Orders</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>List</span></div><h1>Orders</h1></div>
+<div style="display:flex;gap:8px"><button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:download" aria-hidden="true" class="lucide lucide-download"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Export all</button><button class="btn primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:plus" aria-hidden="true" class="lucide lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New order</button></div>
+</div>
+<nav id="orders-tabs"><a class="tab active">All<span class="count">248</span></a><a class="tab">New<span class="count">12</span></a><a class="tab">Processing<span class="count">31</span></a><a class="tab">Shipped<span class="count">47</span></a><a class="tab">Delivered<span class="count">149</span></a><a class="tab">Cancelled<span class="count">9</span></a></nav>
+<style>.alert {display:flex;gap:12px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--danger) 30%,var(--border));background:color-mix(in srgb,var(--danger) 5%,var(--surface));border-radius:var(--radius)}
+.alert>svg {width:20px;height:20px;color:var(--danger);flex:none}
+.alert .t {font-weight:500}
+.alert .d {color:var(--text-muted);margin-top:2px}
+.alert .acts {display:flex;gap:8px;margin-top:12px}
+#orders-table tr.bad td {background:color-mix(in srgb,var(--danger) 4%,var(--surface))}
+tr.bad.top td {border-bottom:0;height:36px;padding-top:4px}
+tr.bad.msg td {height:auto;padding-bottom:10px}
+tr.bad.msg .row-err {margin-top:0}
+tr.bad td:first-child {box-shadow:inset 2px 0 0 var(--danger)}
+.row-err {display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--danger);margin-top:2px}
+.row-err svg {width:14px;height:14px}
+#shipping-error{align-items:center;margin-bottom:16px}
+#shipping-error>svg{align-self:flex-start}
+#shipping-error button{margin-left:auto}
+tr.bad.msg td{padding-left:48px}
+</style><div class="alert" id="shipping-error"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-alert" aria-hidden="true" class="lucide lucide-circle-alert"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg><div><div class="t">Couldn’t mark 3 orders as shipped</div><div class="d">Fix the postal code for OR-24815, then try again. All 3 orders are still marked as New.</div></div><button class="btn sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:refresh-cw" aria-hidden="true" class="lucide lucide-refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Retry shipment</button></div>
+<section id="orders-table-card">
+<div class="optrow" id="grouping-row"><span class="lbl">Grouped</span>
+<div class="dropzone" id="row-group-panel"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:rows-3" aria-hidden="true" class="lucide lucide-rows-3"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Drag here to set row groups</div></div>
+<div class="optrow" id="active-filters"><span class="lbl">Filters</span>
+<span class="chip"><b>Order date:</b> Nov 1 – Dec 17, 2026<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:x" aria-hidden="true" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+<span class="chip"><b>Currency:</b> USD, EUR<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:x" aria-hidden="true" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+<span class="add-f"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:plus" aria-hidden="true" class="lucide lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add filter</span>
+<a class="linkbtn">Clear all</a></div>
+<div class="toolbar" id="table-toolbar">
+<div class="tsearch"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Search orders</div>
+<div style="margin-left:auto;display:flex;gap:8px">
+<button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:list-filter" aria-hidden="true" class="lucide lucide-list-filter"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></svg>Filters<span class="count">2</span></button>
+<button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:columns-3" aria-hidden="true" class="lucide lucide-columns-3"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>Columns</button>
+</div></div>
+<div class="bulk" id="bulk-actions"><span class="cb mixed"></span><span class="sel-n" style="margin-left:4px">3 selected</span><a class="linkbtn" style="font-size:12px;margin-right:8px">Select all 248</a>
+<button class="btn sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:truck" aria-hidden="true" class="lucide lucide-truck"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>Mark as shipped</button>
+<button class="btn sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:download" aria-hidden="true" class="lucide lucide-download"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Export</button>
+<button class="btn sm danger" style="margin-left:auto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:trash-2" aria-hidden="true" class="lucide lucide-trash-2"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Delete</button></div>
+<table id="orders-table"><thead><tr>
+<th class="c"><span class="cb mixed"></span></th>
+<th><span class="s">Number<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></th>
+<th><span class="s">Customer<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></th>
+<th>Status</th>
+<th><span class="s">Currency<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></th>
+<th class="num"><span class="s">Total<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></th>
+<th class="num"><span class="s">Shipping<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></th>
+<th class="sorted"><span class="s">Order date<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></span></th>
+<th></th>
+</tr></thead><tbody><tr class="sel"><td class="c"><span class="cb on"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td><td class="ono">OR-24817</td><td>Maren Holt</td><td><span class="badge b-new">New</span></td><td><span class="cur">USD</span></td><td class="num">$412.90</td><td class="num muted">$12.00</td><td class="muted">Dec 17, 2026 · 09:42</td><td><div class="ra"><a><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>View</a><a class="edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:square-pen" aria-hidden="true" class="lucide lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit</a></div></td></tr>
+<tr class="sel"><td class="c"><span class="cb on"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td><td class="ono">OR-24816</td><td>Kofi Boateng</td><td><span class="badge b-new">New</span></td><td><span class="cur">USD</span></td><td class="num">$89.50</td><td class="num muted">$6.95</td><td class="muted">Dec 17, 2026 · 08:15</td><td><div class="ra"><a><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>View</a><a class="edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:square-pen" aria-hidden="true" class="lucide lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit</a></div></td></tr>
+<tr class="sel bad top"><td class="c"><span class="cb on"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td><td class="ono">OR-24815</td><td>Sofia Marchetti</td><td><span class="badge b-new">New</span></td><td><span class="cur">EUR</span></td><td class="num">€1,248.00</td><td class="num muted">€0.00</td><td class="muted">Dec 16, 2026 · 22:03</td><td><div class="ra"><a><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>View</a><a class="edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:square-pen" aria-hidden="true" class="lucide lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit</a></div></td></tr>
+<tr class="bad msg" id="label-error"><td colspan="9"><div class="row-err"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-alert" aria-hidden="true" class="lucide lucide-circle-alert"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>Label not created: DHL rejected postal code 2012 as incomplete.</div></td></tr>
+<tr class=""><td class="c"><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td><td class="ono">OR-24814</td><td>Daniel Kim</td><td><span class="badge b-processing">Processing</span></td><td><span class="cur">USD</span></td><td class="num">$236.40</td><td class="num muted">$9.50</td><td class="muted">Dec 16, 2026 · 18:27</td><td><div class="ra"><a><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>View</a><a class="edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:square-pen" aria-hidden="true" class="lucide lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit</a></div></td></tr>
+<tr class=""><td class="c"><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td><td class="ono">OR-24813</td><td>Laura Jensen</td><td><span class="badge b-processing">Processing</span></td><td><span class="cur">EUR</span></td><td class="num">€74.99</td><td class="num muted">€5.90</td><td class="muted">Dec 16, 2026 · 14:51</td><td><div class="ra"><a><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>View</a><a class="edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:square-pen" aria-hidden="true" class="lucide lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit</a></div></td></tr>
+<tr class=""><td class="c"><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td><td class="ono">OR-24812</td><td>Marcus Johnson</td><td><span class="badge b-shipped">Shipped</span></td><td><span class="cur">USD</span></td><td class="num">$1,092.00</td><td class="num muted">$0.00</td><td class="muted">Dec 16, 2026 · 11:08</td><td><div class="ra"><a><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>View</a><a class="edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:square-pen" aria-hidden="true" class="lucide lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit</a></div></td></tr>
+<tr class=""><td class="c"><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td><td class="ono">OR-24811</td><td>Priya Raman</td><td><span class="badge b-shipped">Shipped</span></td><td><span class="cur">USD</span></td><td class="num">$58.25</td><td class="num muted">$6.95</td><td class="muted">Dec 15, 2026 · 19:34</td><td><div class="ra"><a><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>View</a><a class="edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:square-pen" aria-hidden="true" class="lucide lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit</a></div></td></tr>
+<tr class=""><td class="c"><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td><td class="ono">OR-24810</td><td>Henrik Dahl</td><td><span class="badge b-delivered">Delivered</span></td><td><span class="cur">EUR</span></td><td class="num">€329.00</td><td class="num muted">€7.50</td><td class="muted">Dec 15, 2026 · 10:12</td><td><div class="ra"><a><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>View</a><a class="edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:square-pen" aria-hidden="true" class="lucide lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit</a></div></td></tr>
+<tr class=""><td class="c"><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td><td class="ono">OR-24809</td><td>Grace Kim</td><td><span class="badge b-delivered">Delivered</span></td><td><span class="cur">USD</span></td><td class="num">$147.80</td><td class="num muted">$9.50</td><td class="muted">Dec 14, 2026 · 16:45</td><td><div class="ra"><a><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>View</a><a class="edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:square-pen" aria-hidden="true" class="lucide lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit</a></div></td></tr>
+<tr class=""><td class="c"><span class="cb "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:check" aria-hidden="true" class="lucide lucide-check"><path d="M20 6 9 17l-5-5"/></svg></span></td><td class="ono">OR-24808</td><td>Tunde Bakare</td><td><span class="badge b-cancelled">Cancelled</span></td><td><span class="cur">USD</span></td><td class="num">$615.00</td><td class="num muted">$12.00</td><td class="muted">Dec 14, 2026 · 09:20</td><td><div class="ra"><a><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>View</a><a class="edit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:square-pen" aria-hidden="true" class="lucide lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit</a></div></td></tr></tbody></table>
+<div class="pager" id="pagination"><span>Showing <b style="color:var(--text);font-weight:500">1–10</b> of <b style="color:var(--text);font-weight:500">248</b> orders</span>
+<span style="display:flex;align-items:center;gap:8px">Per page<span class="select">10<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></span></span>
+<div class="pages"><a class="pg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-left" aria-hidden="true" class="lucide lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg></a><a class="pg on">1</a><a class="pg">2</a><a class="pg">3</a><a class="pg">…</a><a class="pg">25</a><a class="pg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></a></div></div>
+</section>
+</div>
+</div>
+</div>
+<style>
+body{margin:0;font:14px/20px Inter,sans-serif;color:var(--text)}
+.shell{display:flex;height:100vh;overflow:hidden}
+#sidebar{width:240px;flex:none;background:var(--chrome);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+#topbar{height:56px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 24px 0 16px}
+.content{flex:1;overflow:auto;padding:16px 32px 24px}
+#page-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:6px}
+.crumbs icon,.crumbs svg{width:12px;height:12px;color:var(--text-subtle)}
+h1{font-size:24px;line-height:32px;font-weight:600;margin:0}
+.btn{height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font:500 14px/20px Inter,sans-serif;color:var(--text);white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.brand{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 20px;border-bottom:1px solid var(--border);flex:none}
+.brand b{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);color:var(--text-muted);background:none;border:0;position:relative}
+.icon-btn svg{width:20px;height:20px}
+.nav{flex:1;overflow:auto;padding:12px}
+.nav-group{margin-bottom:16px}
+.nav-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--text-subtle);padding:4px 8px 6px}
+.nav-label svg{width:12px;height:12px}
+.nav-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:var(--radius);color:var(--text-muted);font-weight:500}
+.nav-item svg{width:20px;height:20px;color:var(--text-subtle)}
+.nav-item.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-xs);outline:1px solid var(--border)}
+.nav-item.active svg{color:var(--text)}
+.nav-badge{margin-left:auto;font-size:12px;line-height:16px;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:500}
+.side-foot{border-top:1px solid var(--border);padding:12px;flex:none}
+.gsearch{width:380px;height:36px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-subtle);background:var(--surface)}
+.gsearch svg{width:16px;height:16px}
+.kbd{margin-left:auto;font-size:12px;line-height:16px;padding:1px 6px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted)}
+.dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
+.user{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;border:0;background:none}
+.user img{width:32px;height:32px;border-radius:50%}
+.user .n{font-weight:500;line-height:16px}.user .r{font-size:12px;line-height:16px;color:var(--text-muted)}
+.user>svg{width:16px;height:16px;color:var(--text-subtle)}
+#orders-tabs{display:flex;gap:24px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.tab{display:flex;align-items:center;gap:6px;padding:10px 0;color:var(--text-muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)}
+.count{font-size:12px;line-height:16px;padding:0 6px;border-radius:999px;background:#f4f4f5;color:var(--text-muted)}
+.tab.active .count{background:var(--accent);color:#fff}
+.toolbar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border)}
+.tsearch{width:280px;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);color:var(--text-subtle)}
+.tsearch svg{width:16px;height:16px}
+.btn .count{background:var(--accent);color:#fff}
+.chips{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--chrome);font-size:12px;line-height:16px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text)}
+.chip b{font-weight:500;color:var(--text-muted)}
+.chip svg{width:14px;height:14px;color:var(--text-subtle)}
+.linkbtn{color:var(--text-muted);font-weight:500;text-decoration:underline;text-underline-offset:2px}
+.bulk{display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--border);background:#f4f4f5}
+.bulk .sel-n{font-weight:500;margin-right:8px}
+.btn.sm{height:32px;padding:0 10px}
+.btn.danger{color:var(--danger)}
+.cb{width:16px;height:16px;border:1px solid var(--border-lip);border-radius:4px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow-xs);vertical-align:middle}
+.cb svg{width:12px;height:12px;color:#fff;display:none}
+.cb.on,.cb.mixed{background:var(--accent);border-color:var(--accent)}
+.cb.on svg{display:block}
+.cb.mixed::after{content:"";width:8px;height:2px;background:#fff;border-radius:1px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+th .s{display:inline-flex;align-items:center;gap:4px}
+th svg{width:12px;height:12px;color:var(--text-subtle)}
+th.sorted{color:var(--text)}th.sorted svg{color:var(--text)}
+td{padding:0 12px;height:40px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr.sel td{background:var(--chrome)}
+td.c,th.c{width:20px;padding-left:16px;padding-right:4px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.ono{font-weight:500}
+.muted{color:var(--text-muted)}
+.cur{font-size:12px;color:var(--text-muted);font-weight:500}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;padding:2px 8px;border-radius:999px}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-new{background:#eff6ff;color:#1d4ed8}.b-processing{background:#fffbeb;color:#b45309}.b-shipped{background:#f5f3ff;color:#6d28d9}.b-delivered{background:#f0fdf4;color:#15803d}.b-cancelled{background:#f4f4f5;color:#71717b}
+.ra{display:flex;gap:12px;justify-content:flex-end}
+.ra a{display:inline-flex;align-items:center;gap:4px;font-weight:500;color:var(--text-muted)}
+.ra a.edit{color:var(--text)}
+.ra svg{width:16px;height:16px}
+.pager{display:flex;align-items:center;gap:16px;padding:8px 16px;color:var(--text-muted)}
+.select{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 8px 0 10px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);color:var(--text);font-weight:500}
+.select svg{width:14px;height:14px;color:var(--text-subtle)}
+.pages{margin-left:auto;display:flex;gap:4px}
+.pg{min-width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);font-weight:500;color:var(--text-muted)}
+.pg.on{border:1px solid var(--border);box-shadow:var(--shadow-xs);color:var(--text)}
+.pg svg{width:16px;height:16px}
+.optrow{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);min-height:48px;box-sizing:border-box}
+.optrow .lbl{width:64px;flex:none;font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+.optrow .chip{font-size:12px;line-height:16px}
+.optrow .linkbtn{font-size:12px;margin-left:auto}
+.seg{display:inline-flex;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);overflow:hidden}
+.seg a{height:30px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;font-weight:500;color:var(--text-muted);border-left:1px solid var(--border)}
+.seg a:first-child{border-left:0}
+.seg a.on{background:#f4f4f5;color:var(--text)}
+.seg svg{width:14px;height:14px}
+.add-f{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px dashed var(--border-lip);border-radius:999px;font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+.add-f svg{width:12px;height:12px}
+.dropzone{flex:1;height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px dashed var(--border-lip);border-radius:var(--radius);color:var(--text-subtle);font-size:12px;line-height:16px}
+.dropzone svg{width:16px;height:16px}
+.gchip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 6px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:6px;background:var(--surface);box-shadow:var(--shadow-xs);color:var(--text);font-weight:500}
+.gchip svg{width:14px;height:14px;color:var(--text-subtle)}
+.dropzone .sep{width:14px;height:14px;color:var(--text-subtle)}
+tr.grp td{height:32px;background:var(--chrome);font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+tr.grp td .gl{display:flex;align-items:center;gap:8px}
+tr.grp svg{width:14px;height:14px;color:var(--text-subtle)}
+tr.grp .gsum{margin-left:auto}
+#orders-table-card{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+</style>
+<style>.toolbar .chip{font-size:12px;line-height:16px}.toolbar .linkbtn{font-size:12px}.tsearch{width:240px}.content{padding-bottom:16px}
+#order-toasts{position:fixed;right:24px;top:68px;display:grid;gap:8px;z-index:100}
+#order-toasts .toast{width:400px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:12px 12px 12px 16px;display:flex;gap:12px;align-items:flex-start}
+#order-toasts .toast .ic{width:20px;height:20px;flex:none;margin-top:0}
+#order-toasts .toast.notice .ic{color:var(--chart)}
+#order-toasts .toast.warning .ic{color:#d97706}
+#order-toasts .toast.error .ic{color:var(--danger)}
+#order-toasts .toast .body{flex:1;min-width:0}
+#order-toasts .toast .t{font-weight:500}
+#order-toasts .toast .d{color:var(--text-muted);margin-top:2px}
+#order-toasts .toast .x{width:28px;height:28px;margin:-4px -4px 0 0;border:0;background:none;border-radius:6px;display:grid;place-items:center;color:var(--text-subtle);flex:none}
+#order-toasts .toast .x svg{width:16px;height:16px}
+#order-toasts .acts{display:flex;gap:8px;margin-top:12px;align-items:center}
+#order-toasts .btn{height:32px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font:500 13px/1 Inter,sans-serif;color:var(--text);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#order-toasts .btn svg{width:16px;height:16px}
+#order-toasts .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#order-toasts .btn.ghost{border-color:transparent;box-shadow:none;background:none;color:var(--text-muted)}
+#order-toasts .btn.danger{color:var(--danger)}
+#order-toasts .acts .sep{margin-left:auto}
+#order-toasts .timer{height:2px;background:var(--border);border-radius:2px;margin-top:12px;overflow:hidden}
+#order-toasts .timer i{display:block;height:100%;width:62%;background:var(--text-subtle)}
+</style><style>
+body{--text:#fafafa;--accent:#fafafa;--text-muted:#a1a1aa;--text-subtle:#9898a3;--border:#ffffff1a;--border-lip:#ffffff30;--surface:#18181b;--chrome:#09090b;--danger:#f87171;background:var(--surface);color-scheme:dark}
+.btn.primary,.tab.active .count,.btn .count,.cb svg,#order-toasts .btn.primary{color:#18181b}
+.cb.mixed:after{background:#18181b}
+.count,.seg a.on,.bulk,.nav-item.active,.b-cancelled{background:#27272a;color:#d4d4d8}
+.b-new{background:#2563eb30;color:#93c5fd}
+.b-processing,.nav-badge{background:#d9770626;color:#fbbf24}
+.b-shipped{background:#8b5cf629;color:#c4b5fd}
+.b-delivered{background:#16a34a24;color:#86efac}
+#order-toasts .toast{background:#27272a;box-shadow:0 12px 30px #0007,0 3px 8px #0004}
+#order-toasts .toast.warning .ic{color:#fbbf24}
+</style>

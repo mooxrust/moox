@@ -2,7 +2,7 @@
 id: u4v7x
 title: Pull Paraframe boards into design
 type: feature
-status: active
+status: done
 priority: 4
 scope:
 - repo/xtask
@@ -22,7 +22,7 @@ The admin UI is designed in Paraframe. Issues and other workers need a versioned
 
 ## Done when
 
-- `just design-pull` writes the board index, the design guide and one HTML file per screen for every board in `design/boards.toml`. A second run without changes leaves the files untouched.
+- `just design-pull` writes the board index, the design guide of a named style and one HTML file per screen for every board in `design/boards.toml`. A second run without changes leaves the files untouched.
 - Renamed and deleted screens are followed by their stable ID. Handwritten files are never changed.
 - Screens without a status in the board README are reported. A closed or unreachable Paraframe fails without changing files.
 - `design/` belongs to a registered scope and its rules are documented.

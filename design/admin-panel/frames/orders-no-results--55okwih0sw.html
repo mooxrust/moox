@@ -1,0 +1,169 @@
+<style>
+body{margin:0;font:14px/20px Inter,sans-serif;color:var(--text)}
+.shell{display:flex;height:100vh;overflow:hidden}
+#sidebar{width:240px;flex:none;background:var(--chrome);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+#topbar{height:56px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 24px 0 16px}
+.content{flex:1;overflow:auto;padding:16px 32px 24px}
+#page-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:6px}
+.crumbs icon,.crumbs svg{width:12px;height:12px;color:var(--text-subtle)}
+h1{font-size:24px;line-height:32px;font-weight:600;margin:0}
+.btn{height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font:500 14px/20px Inter,sans-serif;color:var(--text);white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.brand{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 20px;border-bottom:1px solid var(--border);flex:none}
+.brand b{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);color:var(--text-muted);background:none;border:0;position:relative}
+.icon-btn svg{width:20px;height:20px}
+.nav{flex:1;overflow:auto;padding:12px}
+.nav-group{margin-bottom:16px}
+.nav-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--text-subtle);padding:4px 8px 6px}
+.nav-label svg{width:12px;height:12px}
+.nav-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:var(--radius);color:var(--text-muted);font-weight:500}
+.nav-item svg{width:20px;height:20px;color:var(--text-subtle)}
+.nav-item.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-xs);outline:1px solid var(--border)}
+.nav-item.active svg{color:var(--text)}
+.nav-badge{margin-left:auto;font-size:12px;line-height:16px;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:500}
+.side-foot{border-top:1px solid var(--border);padding:12px;flex:none}
+.gsearch{width:380px;height:36px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-subtle);background:var(--surface)}
+.gsearch svg{width:16px;height:16px}
+.kbd{margin-left:auto;font-size:12px;line-height:16px;padding:1px 6px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted)}
+.dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
+.user{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;border:0;background:none}
+.user img{width:32px;height:32px;border-radius:50%}
+.user .n{font-weight:500;line-height:16px}.user .r{font-size:12px;line-height:16px;color:var(--text-muted)}
+.user>svg{width:16px;height:16px;color:var(--text-subtle)}
+#orders-tabs{display:flex;gap:24px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.tab{display:flex;align-items:center;gap:6px;padding:10px 0;color:var(--text-muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)}
+.count{font-size:12px;line-height:16px;padding:0 6px;border-radius:999px;background:#f4f4f5;color:var(--text-muted)}
+.tab.active .count{background:var(--accent);color:#fff}
+.toolbar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border)}
+.tsearch{width:280px;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);color:var(--text-subtle)}
+.tsearch svg{width:16px;height:16px}
+.btn .count{background:var(--accent);color:#fff}
+.chips{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--chrome);font-size:12px;line-height:16px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text)}
+.chip b{font-weight:500;color:var(--text-muted)}
+.chip svg{width:14px;height:14px;color:var(--text-subtle)}
+.linkbtn{color:var(--text-muted);font-weight:500;text-decoration:underline;text-underline-offset:2px}
+.bulk{display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--border);background:#f4f4f5}
+.bulk .sel-n{font-weight:500;margin-right:8px}
+.btn.sm{height:32px;padding:0 10px}
+.btn.danger{color:var(--danger)}
+.cb{width:16px;height:16px;border:1px solid var(--border-lip);border-radius:4px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow-xs);vertical-align:middle}
+.cb svg{width:12px;height:12px;color:#fff;display:none}
+.cb.on,.cb.mixed{background:var(--accent);border-color:var(--accent)}
+.cb.on svg{display:block}
+.cb.mixed::after{content:"";width:8px;height:2px;background:#fff;border-radius:1px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+th .s{display:inline-flex;align-items:center;gap:4px}
+th svg{width:12px;height:12px;color:var(--text-subtle)}
+th.sorted{color:var(--text)}th.sorted svg{color:var(--text)}
+td{padding:0 12px;height:40px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr.sel td{background:var(--chrome)}
+td.c,th.c{width:20px;padding-left:16px;padding-right:4px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.ono{font-weight:500}
+.muted{color:var(--text-muted)}
+.cur{font-size:12px;color:var(--text-muted);font-weight:500}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;padding:2px 8px;border-radius:999px}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-new{background:#eff6ff;color:#1d4ed8}.b-processing{background:#fffbeb;color:#b45309}.b-shipped{background:#f5f3ff;color:#6d28d9}.b-delivered{background:#f0fdf4;color:#15803d}.b-cancelled{background:#f4f4f5;color:#71717b}
+.ra{display:flex;gap:12px;justify-content:flex-end}
+.ra a{display:inline-flex;align-items:center;gap:4px;font-weight:500;color:var(--text-muted)}
+.ra a.edit{color:var(--text)}
+.ra svg{width:16px;height:16px}
+.pager{display:flex;align-items:center;gap:16px;padding:8px 16px;color:var(--text-muted)}
+.select{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 8px 0 10px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);color:var(--text);font-weight:500}
+.select svg{width:14px;height:14px;color:var(--text-subtle)}
+.pages{margin-left:auto;display:flex;gap:4px}
+.pg{min-width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);font-weight:500;color:var(--text-muted)}
+.pg.on{border:1px solid var(--border);box-shadow:var(--shadow-xs);color:var(--text)}
+.pg svg{width:16px;height:16px}
+.optrow{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);min-height:48px;box-sizing:border-box}
+.optrow .lbl{width:64px;flex:none;font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+.optrow .chip{font-size:12px;line-height:16px}
+.optrow .linkbtn{font-size:12px;margin-left:auto}
+.seg{display:inline-flex;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);overflow:hidden}
+.seg a{height:30px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;font-weight:500;color:var(--text-muted);border-left:1px solid var(--border)}
+.seg a:first-child{border-left:0}
+.seg a.on{background:#f4f4f5;color:var(--text)}
+.seg svg{width:14px;height:14px}
+.add-f{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px dashed var(--border-lip);border-radius:999px;font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+.add-f svg{width:12px;height:12px}
+.dropzone{flex:1;height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px dashed var(--border-lip);border-radius:var(--radius);color:var(--text-subtle);font-size:12px;line-height:16px}
+.dropzone svg{width:16px;height:16px}
+.gchip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 6px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:6px;background:var(--surface);box-shadow:var(--shadow-xs);color:var(--text);font-weight:500}
+.gchip svg{width:14px;height:14px;color:var(--text-subtle)}
+.dropzone .sep{width:14px;height:14px;color:var(--text-subtle)}
+tr.grp td{height:32px;background:var(--chrome);font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+tr.grp td .gl{display:flex;align-items:center;gap:8px}
+tr.grp svg{width:14px;height:14px;color:var(--text-subtle)}
+tr.grp .gsum{margin-left:auto}
+#orders-table-card{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+#no-results{display:flex;flex-direction:column;align-items:center;padding:88px 0 108px;border-top:1px solid var(--border)}
+#empty-message{text-align:center}
+#empty-message>svg{width:36px;height:36px;color:var(--text-muted);margin:0 auto 16px;display:block}
+#empty-message h2{font:500 18px/26px Inter;margin:0}
+#empty-message p{color:var(--text-muted);margin:6px 0 20px;font-size:14px}
+.tsearch .query{color:var(--text);flex:1}
+</style>
+<style>.toolbar .chip{font-size:12px;line-height:16px}.toolbar .linkbtn{font-size:12px}.tsearch{width:240px}.content{padding-bottom:16px}#no-results{display:flex;flex-direction:column;align-items:center;padding:88px 0 108px;border-top:1px solid var(--border)}
+#empty-message{text-align:center}
+#empty-message>svg{width:36px;height:36px;color:var(--text-muted);margin:0 auto 16px;display:block}
+#empty-message h2{font:500 18px/26px Inter;margin:0}
+#empty-message p{color:var(--text-muted);margin:6px 0 20px;font-size:14px}
+.tsearch .query{color:var(--text);flex:1}
+</style><div class="shell"><aside id="sidebar"><div class="brand"><b>Moox</b><button class="icon-btn" title="Collapse sidebar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:panel-left-close" aria-hidden="true" class="lucide lucide-panel-left-close"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button></div>
+<nav class="nav">
+<a class="nav-item" style="margin-bottom:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:house" aria-hidden="true" class="lucide lucide-house"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dashboard</a>
+<div class="nav-group"><div class="nav-label">Shop<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shopping-bag" aria-hidden="true" class="lucide lucide-shopping-bag"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>Orders<span class="nav-badge">12</span></a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:package" aria-hidden="true" class="lucide lucide-package"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>Products</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:users" aria-hidden="true" class="lucide lucide-users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Customers</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:tag" aria-hidden="true" class="lucide lucide-tag"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>Categories</a>
+</div>
+<div class="nav-group"><div class="nav-label">Blog<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Posts</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:user-pen" aria-hidden="true" class="lucide lucide-user-pen"><path d="M11.5 15H7a4 4 0 0 0-4 4v2"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="7" r="4"/></svg>Authors</a>
+</div>
+<div class="nav-group"><div class="nav-label">Settings<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-user" aria-hidden="true" class="lucide lucide-circle-user"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>Users</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shield-check" aria-hidden="true" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Roles</a>
+</div>
+</nav>
+</aside><div class="main"><header id="topbar"><div class="gsearch"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Search or run a command using /<span class="kbd">⌘K</span></div>
+<div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+<button class="icon-btn" id="theme-toggle" title="Switch to dark mode" aria-label="Switch to dark mode"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:moon" aria-hidden="true" class="lucide lucide-moon"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+<button class="icon-btn" title="Notifications"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:bell" aria-hidden="true" class="lucide lucide-bell"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="dot"></span></button>
+<button class="user" title="Dana Okafor · Admin" aria-label="Account menu"><img src="avatar:woman/dana-okafor" alt="Dana Okafor"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></button>
+</div></header><div class="content"><div id="page-header">
+<div><div class="crumbs"><span>Shop</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>Orders</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>List</span></div><h1>Orders</h1></div>
+<div style="display:flex;gap:8px"><button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:download" aria-hidden="true" class="lucide lucide-download"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Export all</button><button class="btn primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:plus" aria-hidden="true" class="lucide lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New order</button></div>
+</div>
+<nav id="orders-tabs"><a class="tab active">All<span class="count">248</span></a><a class="tab">New<span class="count">12</span></a><a class="tab">Processing<span class="count">31</span></a><a class="tab">Shipped<span class="count">47</span></a><a class="tab">Delivered<span class="count">149</span></a><a class="tab">Cancelled<span class="count">9</span></a></nav><section id="orders-table-card"><div class="optrow" id="grouping-row"><span class="lbl">Grouped</span>
+<div class="dropzone" id="row-group-panel"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:rows-3" aria-hidden="true" class="lucide lucide-rows-3"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Drag here to set row groups</div></div>
+<div class="optrow" id="active-filters"><span class="lbl">Filters</span>
+<span class="chip"><b>Order date:</b> Nov 1 – Dec 17, 2026<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:x" aria-hidden="true" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+<span class="chip"><b>Currency:</b> USD, EUR<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:x" aria-hidden="true" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+<span class="add-f"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:plus" aria-hidden="true" class="lucide lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add filter</span>
+<a class="linkbtn">Clear all</a></div>
+<div class="toolbar" id="table-toolbar">
+<div class="tsearch"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span class="query">Maren Holt</span><icon name="x-mark" variant="micro"></icon></div>
+<div style="margin-left:auto;display:flex;gap:8px">
+<button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:list-filter" aria-hidden="true" class="lucide lucide-list-filter"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></svg>Filters<span class="count">2</span></button>
+<button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:columns-3" aria-hidden="true" class="lucide lucide-columns-3"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>Columns</button>
+</div></div><table id="orders-table"><thead><tr>
+<th class="c"><span class="cb" style="opacity:.45"></span></th>
+<th><span class="s">Number<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></th>
+<th><span class="s">Customer<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></th>
+<th>Status</th>
+<th><span class="s">Currency<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></th>
+<th class="num"><span class="s">Total<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></th>
+<th class="num"><span class="s">Shipping<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></th>
+<th class="sorted"><span class="s">Order date<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></span></th>
+<th></th>
+</tr></thead></table><div id="no-results"><div id="empty-message"><icon name="magnifying-glass"></icon><h2>No orders found</h2><p>No orders match “Maren Holt” with the current filters.</p><button class="btn">Clear search</button></div></div></section></div></div></div>

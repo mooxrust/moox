@@ -1,0 +1,301 @@
+<style>
+body{margin:0;font-size:13px;line-height:18px;color:var(--text);}
+.shell{display:flex;height:100vh;overflow:hidden;background:var(--surface);}
+#sidebar{width:240px;flex:none;background:var(--chrome);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+#topbar{height:56px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 24px 0 16px}
+.nav{flex:1;overflow:auto;padding:12px}
+.nav-group{margin-bottom:16px}
+.nav-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--text-subtle);padding:4px 8px 6px}
+.nav-label svg{width:12px;height:12px}
+.nav-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:var(--radius);color:var(--text-muted);font-weight:500;font-size:14px;line-height:20px}
+.nav-item svg{width:20px;height:20px;color:var(--text-subtle)}
+.nav-item.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-xs);outline:1px solid var(--border)}
+.nav-item.active svg{color:var(--text)}
+.nav-badge{margin-left:auto;font-size:12px;line-height:16px;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:500}
+.gsearch{width:380px;height:36px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-subtle);background:var(--surface);font-size:14px;line-height:20px}
+.gsearch svg{width:16px;height:16px}
+.kbd{margin-left:auto;font-size:12px;line-height:16px;padding:1px 6px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted)}
+.dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
+#detail{width:400px;flex:none;display:flex;flex-direction:column;background:var(--surface);}
+.brand{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 20px;border-bottom:1px solid var(--border);flex:none}
+.brand b{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.user{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;border:0;background:none}
+.user img{width:32px;height:32px;border-radius:50%}
+.user>svg{width:16px;height:16px;color:var(--text-subtle)}
+
+.crumbs{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:6px}
+.crumbs svg{width:12px;height:12px;color:var(--text-subtle)}
+#cmdk{flex:1;max-width:360px;margin-left:auto;height:32px;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:8px;box-shadow:var(--shadow-xs);color:var(--text-subtle);}
+#cmdk svg{width:16px;height:16px;}
+#cmdk span{flex:1;}
+.btn{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 6px 0 10px;border-radius:8px;border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font-weight:500;white-space:nowrap;color:var(--text);}
+.btn svg{width:16px;height:16px;}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn.primary kbd{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.8);}
+.btn.sm{height:28px;}
+.btn.danger{color:var(--danger);}
+#tabs{display:flex;gap:20px;padding:0 16px;border-bottom:1px solid var(--border);flex:none;}
+.tab{height:40px;display:flex;align-items:center;gap:6px;color:var(--text-muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab.on{color:var(--text);border-bottom-color:var(--text);}
+.tab .ct{font-size:11px;line-height:16px;padding:0 6px;border-radius:999px;background:var(--chrome);border:1px solid var(--border);color:var(--text-muted);}
+#toolbar{display:flex;align-items:center;gap:8px;padding:10px 16px;flex:none;}
+.search{width:220px;height:28px;display:flex;align-items:center;gap:6px;padding:0 6px 0 8px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:8px;box-shadow:var(--shadow-xs);color:var(--text);}
+.search svg{width:14px;height:14px;color:var(--text-subtle);}
+.search span{flex:1;}
+.chip{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 6px 0 10px;border:1px solid var(--border);border-radius:8px;background:var(--chrome);white-space:nowrap;}
+.chip i{font-style:normal;color:var(--text-muted);}
+.chip svg{width:14px;height:14px;color:var(--text-subtle);}
+.link{color:var(--text-muted);font-weight:500;white-space:nowrap;}
+.tb-right{margin-left:auto;display:flex;gap:8px;}
+#bulk{display:flex;align-items:center;gap:8px;margin:0 16px 8px;padding:4px 4px 4px 10px;border:1px solid var(--border);border-radius:8px;background:var(--chrome);flex:none;}
+#bulk .n{font-weight:500;margin-right:8px;white-space:nowrap;}
+#bulk .end{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--text-muted);padding-right:4px;}
+#table-wrap{flex:1;overflow:auto;}
+table{width:100%;border-collapse:collapse;table-layout:fixed;}
+th{height:32px;text-align:left;font-weight:500;font-size:12px;color:var(--text-muted);border-bottom:1px solid var(--border);padding:0 8px;white-space:nowrap;}
+th .s{display:inline-flex;align-items:center;gap:2px;}
+th svg{width:12px;height:12px;color:var(--text-subtle);}
+th.sorted{color:var(--text);}
+th.sorted svg{color:var(--text);}
+td{height:36px;padding:0 8px;border-bottom:1px solid var(--rule);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+th:first-child,td:first-child{padding-left:16px;}
+th:last-child,td:last-child{padding-right:12px;}
+.num{text-align:right;font-variant-numeric:tabular-nums;}
+.mono{font-variant-numeric:tabular-nums;font-weight:500;}
+.muted{color:var(--text-muted);}
+.cb{width:14px;height:14px;border:1px solid var(--border-lip);border-radius:4px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;}
+.cb svg{width:10px;height:10px;color:#fff;display:none;}
+tr.sel .cb,.cb.on,.cb.some{background:var(--accent);border-color:var(--accent);}
+tr.sel .cb svg,.cb.on svg{display:block;}
+.cb.some::after{content:"";width:8px;height:2px;background:#fff;border-radius:1px;}
+tr.sel td{background:var(--chrome);}
+tr.active td{background:#f4f4f5;}
+tr.active td:first-child{box-shadow:inset 2px 0 0 var(--accent);}
+.row-act{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--text-subtle);}
+.row-act svg{width:16px;height:16px;}
+.badge{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid transparent;}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;}
+.badge.new{background:#eff6ff;color:#1d4ed8;border-color:#dbeafe;}
+.badge.processing{background:#fffbeb;color:#b45309;border-color:#fef3c7;}
+.badge.shipped{background:#f5f3ff;color:#6d28d9;border-color:#ede9fe;}
+.badge.delivered{background:#f0fdf4;color:#15803d;border-color:#dcfce7;}
+.badge.cancelled{background:var(--chrome);color:var(--text-muted);border-color:var(--border);}
+#pager{height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-top:1px solid var(--border);color:var(--text-muted);}
+#pager b{font-weight:500;color:var(--text);}
+.pg{margin-left:auto;display:flex;align-items:center;gap:4px;}
+.pg a{min-width:28px;height:28px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.pg a.on{background:var(--chrome);color:var(--text);font-weight:500;box-shadow:inset 0 0 0 1px var(--border);}
+.pg a svg{width:14px;height:14px;}
+.hints{display:flex;align-items:center;gap:4px;margin-left:16px;font-size:12px;}
+#d-head{height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 20px;border-bottom:1px solid var(--border);}
+#d-head h2{font-size:16px;line-height:24px;font-weight:600;font-variant-numeric:tabular-nums;}
+#d-head .tools{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);color:var(--text-muted);background:none;border:0;position:relative}
+.icon-btn svg{width:20px;height:20px}
+#d-body{flex:1;overflow:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:20px;}
+#d-foot{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 20px;border-top:1px solid var(--border);}
+#d-foot .saved{color:var(--text-muted);font-size:12px;margin-right:auto;}
+.sec-t{font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:8px;display:flex;align-items:center;}
+.sec-t a{margin-left:auto;font-weight:500;color:var(--text-muted);}
+.props{display:grid;grid-template-columns:104px 1fr;row-gap:2px;align-items:center;}
+.props dt{color:var(--text-muted);}
+.props dd{margin:0;min-height:30px;display:flex;align-items:center;gap:6px;padding:0 8px;margin-left:-8px;border-radius:6px;border:1px solid transparent;}
+.props dd.edit{border-color:var(--border);border-bottom-color:var(--border-lip);box-shadow:var(--shadow-xs);}
+.props dd.edit svg{width:14px;height:14px;color:var(--text-subtle);margin-left:auto;}
+.props dd.focus{border-color:var(--text);box-shadow:0 0 0 3px rgba(39,39,42,.08);}
+.props dd.dirty::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--chart);margin-left:auto;}
+.props .av{width:20px;height:20px;border-radius:50%;object-fit:cover;}
+.caret{width:1px;height:16px;background:var(--text);}
+.props dd .ph{color:var(--text-subtle);}
+.items{border:1px solid var(--border);border-radius:8px;}
+.item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--rule);}
+.item .th{width:32px;height:32px;border-radius:6px;background:var(--chrome);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-subtle);flex:none;}
+.item .th svg{width:16px;height:16px;}
+.item .nm{flex:1;min-width:0;}
+.item .nm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.item .nm small{font-size:12px;color:var(--text-muted);}
+.item .q{color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.item .p{width:64px;text-align:right;font-variant-numeric:tabular-nums;}
+.totals{padding:8px 10px;display:grid;grid-template-columns:1fr auto;row-gap:4px;font-variant-numeric:tabular-nums;}
+.totals span:nth-child(odd){color:var(--text-muted);}
+.totals span:nth-child(even){text-align:right;}
+.totals .grand{font-weight:600;color:var(--text)!important;padding-top:6px;border-top:1px solid var(--rule);margin-top:2px;}
+.addr{line-height:20px;}
+#list{border-right:0;}
+#latest-orders tbody tr:last-child td{border-bottom:0;}
+#latest-orders th:first-child,#latest-orders td:first-child{padding-left:14px;}
+#dash{flex:1;overflow:auto;padding:16px 32px 24px;display:flex;flex-direction:column;gap:12px;}
+#page-head{display:flex;align-items:flex-end;gap:8px;}
+#page-head .ttl{margin-right:auto;}
+#page-head h1{font-size:24px;line-height:32px;font-weight:600;margin:0;}
+.range{height:28px;display:inline-flex;align-items:center;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:8px;box-shadow:var(--shadow-xs);overflow:hidden;}
+.range a{height:100%;display:inline-flex;align-items:center;padding:0 10px;color:var(--text-muted);font-weight:500;border-left:1px solid var(--border);}
+.range a:first-child{border-left:0;}
+.range a.on{background:var(--chrome);color:var(--text);}
+.range-lbl{color:var(--text-muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.w{border:1px solid var(--border);border-radius:12px;background:var(--surface);}
+.w-head{height:40px;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;border-bottom:1px solid var(--rule);}
+.w-head h3{font-size:13px;font-weight:600;}
+.w-head .sub{color:var(--text-muted);}
+.w-head .go{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-weight:500;padding:0 6px;}
+.w-head .go svg{width:14px;height:14px;}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.stat{padding:12px 14px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;row-gap:6px;column-gap:8px;}
+.stat .lbl{color:var(--text-muted);display:flex;align-items:center;gap:6px;}
+.stat .lbl kbd{margin-left:auto;}
+.stat .lbl{grid-column:1/3;}
+.stat .val{font-size:22px;line-height:28px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+.stat .d{font-size:12px;font-weight:500;margin-left:6px;}
+.d.up{color:var(--up);}.d.down{color:var(--down);}.d.flat{color:var(--text-muted);}
+.stat svg.spark{width:96px;height:28px;align-self:end;overflow:visible;}
+.spark path.l{fill:none;stroke:var(--chart);stroke-width:1.5;stroke-linejoin:round;}
+.spark path.a{fill:var(--chart);opacity:.08;}
+#charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.chart-body{padding:12px 14px 10px;display:grid;grid-template-columns:32px 1fr;column-gap:8px;}
+.yax{display:flex;flex-direction:column;justify-content:space-between;height:184px;font-size:11px;line-height:12px;color:var(--text-subtle);text-align:right;font-variant-numeric:tabular-nums;margin-top:-6px;}
+.plot{position:relative;height:172px;background:repeating-linear-gradient(to bottom,var(--rule) 0 1px,transparent 1px 43px);border-bottom:1px solid var(--border);}
+.bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:8px;padding:0 4px;}
+.bars i{flex:1;background:var(--chart);opacity:.35;border-radius:3px 3px 0 0;}
+.bars i:last-child{opacity:1;}
+.plot path{vector-effect:non-scaling-stroke;}
+.xax{grid-column:2;display:flex;justify-content:space-between;padding:6px 4px 0;font-size:11px;line-height:12px;color:var(--text-subtle);}
+.xax.even span{flex:1;text-align:center;}
+.legend{display:flex;align-items:center;gap:10px;color:var(--text-muted);font-size:12px;}
+.legend i{display:inline-block;width:10px;height:2px;background:var(--chart);margin-right:5px;vertical-align:middle;}
+.legend i.prev{background:none;border-top:2px dashed var(--text-subtle);height:0;}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+kbd{font-family:Inter,sans-serif;font-size:11px;line-height:16px;min-width:18px;padding:0 4px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:4px;background:var(--surface);color:var(--text-muted);text-align:center;display:inline-block;}
+</style>
+<style id="dark-theme">
+:root{color-scheme:dark;--surface:#18181b;--chrome:#131316;--text:#fafafa;--text-muted:#a1a1aa;--text-subtle:#71717b;--border:#2a2a2f;--border-lip:#3f3f46;--rule:rgba(255,255,255,.1);--accent:#fafafa;--danger:#f87171;--shadow-xs:0 1px 2px rgba(0,0,0,.4)}
+body{background:var(--surface)}
+.btn.primary{color:#18181b}
+.btn .count,.tab.active .count{color:#18181b}
+.cb svg{color:#18181b}.cb.mixed::after{background:#18181b}
+.count{background:#27272a}
+.bulk,.seg a.on{background:#202024}
+tr.sel td{background:#1d1d21}
+tr.g td{background:#141417}tr.g.l1 td{background:#161619}
+.nav-badge{background:rgba(251,191,36,.15);color:#fcd34d}
+.b-new{background:rgba(59,130,246,.15);color:#93c5fd}.b-processing{background:rgba(245,158,11,.15);color:#fcd34d}.b-shipped{background:rgba(139,92,246,.18);color:#c4b5fd}.b-delivered{background:rgba(34,197,94,.15);color:#86efac}.b-cancelled{background:#27272a;color:#a1a1aa}
+.dot{border-color:var(--surface)}
+</style>
+<style id="dark-theme-local">
+:root{--up:#4ade80;--down:#f87171}
+.btn.primary kbd{background:rgba(0,0,0,.08);border-color:rgba(0,0,0,.15);color:#52525b}
+.badge.new{background:rgba(59,130,246,.15);color:#93c5fd;border-color:transparent}
+.badge.processing{background:rgba(245,158,11,.15);color:#fcd34d;border-color:transparent}
+.badge.shipped{background:rgba(139,92,246,.18);color:#c4b5fd;border-color:transparent}
+.badge.delivered{background:rgba(34,197,94,.15);color:#86efac;border-color:transparent}
+.badge.cancelled{background:#27272a;color:#a1a1aa;border-color:transparent}
+.range a.on{background:#27272a}
+tr.active td{background:#1d1d21}
+.spark path.a{opacity:.15}
+.bars i{opacity:.4}
+.plot svg path[fill="var(--chart)"]{opacity:.14}
+kbd{background:var(--chrome)}
+</style>
+<div class="shell" id="app">
+  <aside id="sidebar"><div class="brand"><b>Moox</b><button class="icon-btn" title="Collapse sidebar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:panel-left-close" aria-hidden="true" class="lucide lucide-panel-left-close"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button></div>
+<nav class="nav">
+<a class="nav-item active" style="margin-bottom:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:house" aria-hidden="true" class="lucide lucide-house"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dashboard</a>
+<div class="nav-group"><div class="nav-label">Shop<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shopping-bag" aria-hidden="true" class="lucide lucide-shopping-bag"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>Orders<span class="nav-badge">12</span></a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:package" aria-hidden="true" class="lucide lucide-package"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>Products</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:users" aria-hidden="true" class="lucide lucide-users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Customers</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:tag" aria-hidden="true" class="lucide lucide-tag"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>Categories</a>
+</div>
+<div class="nav-group"><div class="nav-label">Blog<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Posts</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:user-pen" aria-hidden="true" class="lucide lucide-user-pen"><path d="M11.5 15H7a4 4 0 0 0-4 4v2"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="7" r="4"/></svg>Authors</a>
+</div>
+<div class="nav-group"><div class="nav-label">Settings<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-user" aria-hidden="true" class="lucide lucide-circle-user"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>Users</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shield-check" aria-hidden="true" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Roles</a>
+</div>
+</nav>
+</aside>
+  <section class="main" id="list">
+    <header id="topbar"><div class="gsearch"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Search or run a command using /<span class="kbd">⌘K</span></div>
+<div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+<button class="icon-btn" id="theme-toggle" title="Switch to light mode" aria-label="Switch to light mode"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:sun" aria-hidden="true" class="lucide lucide-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+<button class="icon-btn" title="Notifications"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:bell" aria-hidden="true" class="lucide lucide-bell"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="dot"></span></button>
+<button class="user" title="Dana Okafor · Admin" aria-label="Account menu"><img src="avatar:woman/dana-okafor" alt="Dana Okafor"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></button>
+</div></header>
+    <main id="dash">
+      <div id="page-head">
+        <div class="ttl"><div class="crumbs"><span>Moox</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>Dashboard</span></div><h1>Dashboard</h1></div>
+        <span class="range-lbl" style="line-height:28px">Nov 18 – Dec 17, 2026 <span class="muted">vs previous 30 days</span></span>
+        <div class="range" id="date-range"><a>Today</a><a>7d</a><a class="on">30d</a><a>90d</a><a>12m</a></div>
+        <a class="btn sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:calendar" aria-hidden="true" class="lucide lucide-calendar"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>Custom<kbd>D</kbd></a>
+      </div>
+      <section id="stats">
+        <a class="w stat"><div class="lbl">Revenue this month<kbd>1</kbd></div><div><span class="val">$84,210</span><span class="d up">+12%</span></div><svg class="spark" viewBox="0 0 96 28"><path class="a" d="M0 22 L12 20 L24 21 L36 16 L48 17 L60 12 L72 13 L84 8 L96 5 L96 28 L0 28 Z"/><path class="l" d="M0 22 L12 20 L24 21 L36 16 L48 17 L60 12 L72 13 L84 8 L96 5"/></svg></a>
+        <a class="w stat"><div class="lbl">New orders<kbd>2</kbd></div><div><span class="val">312</span><span class="d up">+8%</span></div><svg class="spark" viewBox="0 0 96 28"><path class="a" d="M0 18 L12 21 L24 15 L36 17 L48 12 L60 14 L72 9 L84 11 L96 6 L96 28 L0 28 Z"/><path class="l" d="M0 18 L12 21 L24 15 L36 17 L48 12 L60 14 L72 9 L84 11 L96 6"/></svg></a>
+        <a class="w stat"><div class="lbl">New customers<kbd>3</kbd></div><div><span class="val">96</span><span class="d down">−3%</span></div><svg class="spark" viewBox="0 0 96 28"><path class="a" d="M0 8 L12 10 L24 7 L36 12 L48 11 L60 15 L72 13 L84 17 L96 16 L96 28 L0 28 Z"/><path class="l" d="M0 8 L12 10 L24 7 L36 12 L48 11 L60 15 L72 13 L84 17 L96 16"/></svg></a>
+        <a class="w stat"><div class="lbl">Avg. order<kbd>4</kbd></div><div><span class="val">$112.40</span><span class="d flat">+0.6%</span></div><svg class="spark" viewBox="0 0 96 28"><path class="a" d="M0 15 L12 13 L24 16 L36 14 L48 15 L60 12 L72 14 L84 13 L96 12 L96 28 L0 28 Z"/><path class="l" d="M0 15 L12 13 L24 16 L36 14 L48 15 L60 12 L72 14 L84 13 L96 12"/></svg></a>
+      </section>
+      <section id="charts">
+        <div class="w" id="orders-chart">
+          <div class="w-head"><h3>Orders per month</h3><span class="sub">· 3,486 in 12 months</span><a class="go">Orders<kbd>G</kbd><kbd>O</kbd></a></div>
+          <div class="chart-body">
+            <div class="yax"><span>400</span><span>300</span><span>200</span><span>100</span><span>0</span></div>
+            <div class="plot"><div class="bars">
+              <i style="height:62%"></i>
+              <i style="height:58%"></i>
+              <i style="height:66%"></i>
+              <i style="height:63%"></i>
+              <i style="height:70%"></i>
+              <i style="height:68%"></i>
+              <i style="height:61%"></i>
+              <i style="height:66%"></i>
+              <i style="height:72%"></i>
+              <i style="height:80%"></i>
+              <i style="height:94%"></i>
+              <i style="height:78%"></i>
+            </div></div>
+            <div class="xax even"><span>J</span>
+<span>F</span>
+<span>M</span>
+<span>A</span>
+<span>M</span>
+<span>J</span>
+<span>J</span>
+<span>A</span>
+<span>S</span>
+<span>O</span>
+<span>N</span>
+<span>D</span></div>
+          </div>
+        </div>
+        <div class="w" id="revenue-chart">
+          <div class="w-head"><h3>Revenue</h3><span class="legend"><span><i></i>Last 30 days</span><span><i class="prev"></i>Previous</span></span><a class="go">Report<kbd>G</kbd><kbd>R</kbd></a></div>
+          <div class="chart-body">
+            <div class="yax"><span>$4k</span><span>$3k</span><span>$2k</span><span>$1k</span><span>0</span></div>
+            <div class="plot"><svg viewBox="0 0 300 128" preserveAspectRatio="none">
+              <path d="M0 74 L20 70 L40 78 L60 66 L80 72 L100 62 L120 68 L140 60 L160 64 L180 56 L200 62 L220 54 L240 58 L260 52 L280 56 L300 50" fill="none" stroke="var(--text-subtle)" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <path d="M0 70 L20 64 L40 72 L60 58 L80 62 L100 50 L120 56 L140 44 L160 52 L180 40 L200 46 L220 34 L240 40 L260 26 L280 32 L300 22 L300 128 L0 128 Z" fill="var(--chart)" opacity=".08"/>
+              <path d="M0 70 L20 64 L40 72 L60 58 L80 62 L100 50 L120 56 L140 44 L160 52 L180 40 L200 46 L220 34 L240 40 L260 26 L280 32 L300 22" fill="none" stroke="var(--chart)" stroke-width="2" stroke-linejoin="round"/>
+            </svg></div>
+            <div class="xax"><span>Nov 18</span><span>Nov 25</span><span>Dec 2</span><span>Dec 9</span><span>Dec 17</span></div>
+          </div>
+        </div>
+      </section>
+      <section id="latest-orders" class="w">
+        <div class="w-head"><h3>Latest orders</h3><span class="sub">· 12 new since yesterday</span><a class="go">View all<kbd>G</kbd><kbd>O</kbd></a></div>
+        <table>
+          <colgroup><col style="width:120px"><col><col style="width:120px"><col style="width:100px"><col style="width:88px"><col style="width:140px"><col style="width:44px"></colgroup>
+          <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="num">Total</th><th class="num">Shipping</th><th>Placed</th><th></th></tr></thead>
+          <tbody>
+            <tr><td class="mono">#HB-10491</td><td>Priya Raman</td><td><span class="badge new">New</span></td><td class="num">$248.00</td><td class="num muted">Free</td><td class="muted">Today, 09:42</td><td><span class="row-act"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span></td></tr>
+            <tr><td class="mono">#HB-10490</td><td>Marcus Johnson</td><td><span class="badge new">New</span></td><td class="num">$412.50</td><td class="num muted">Free</td><td class="muted">Today, 08:15</td><td><span class="row-act"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span></td></tr>
+            <tr><td class="mono">#HB-10488</td><td>Sofia Marchetti</td><td><span class="badge processing">Processing</span></td><td class="num">$136.90</td><td class="num muted">$8.95</td><td class="muted">Yesterday, 21:03</td><td><span class="row-act"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span></td></tr>
+            <tr><td class="mono">#HB-10486</td><td>Henrik Dahl</td><td><span class="badge processing">Processing</span></td><td class="num">$1,184.00</td><td class="num muted">Free</td><td class="muted">Yesterday, 17:48</td><td><span class="row-act"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span></td></tr>
+            <tr><td class="mono">#HB-10482</td><td>Leila Farahani</td><td><span class="badge processing">Processing</span></td><td class="num">$327.40</td><td class="num muted">$12.50</td><td class="muted">Yesterday, 11:26</td><td><span class="row-act"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </section>
+</div>

@@ -1,0 +1,390 @@
+<style>
+body{margin:0;font:14px/20px Inter,sans-serif;color:var(--text)}
+.shell{display:flex;height:100vh;overflow:hidden}
+#sidebar{width:240px;flex:none;background:var(--chrome);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+#topbar{height:56px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 24px 0 16px}
+.content{flex:1;overflow:auto;padding:16px 32px 24px}
+#page-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:6px}
+.crumbs icon,.crumbs svg{width:12px;height:12px;color:var(--text-subtle)}
+h1{font-size:24px;line-height:32px;font-weight:600;margin:0}
+.btn{height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font:500 14px/20px Inter,sans-serif;color:var(--text);white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.brand{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 20px;border-bottom:1px solid var(--border);flex:none}
+.brand b{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);color:var(--text-muted);background:none;border:0;position:relative}
+.icon-btn svg{width:20px;height:20px}
+.nav{flex:1;overflow:auto;padding:12px}
+.nav-group{margin-bottom:16px}
+.nav-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--text-subtle);padding:4px 8px 6px}
+.nav-label svg{width:12px;height:12px}
+.nav-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:var(--radius);color:var(--text-muted);font-weight:500}
+.nav-item svg{width:20px;height:20px;color:var(--text-subtle)}
+.nav-item.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-xs);outline:1px solid var(--border)}
+.nav-item.active svg{color:var(--text)}
+.nav-badge{margin-left:auto;font-size:12px;line-height:16px;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:500}
+.side-foot{border-top:1px solid var(--border);padding:12px;flex:none}
+.gsearch{width:380px;height:36px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-subtle);background:var(--surface)}
+.gsearch svg{width:16px;height:16px}
+.kbd{margin-left:auto;font-size:12px;line-height:16px;padding:1px 6px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted)}
+.dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
+.user{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;border:0;background:none}
+.user img{width:32px;height:32px;border-radius:50%}
+.user .n{font-weight:500;line-height:16px}.user .r{font-size:12px;line-height:16px;color:var(--text-muted)}
+.user>svg{width:16px;height:16px;color:var(--text-subtle)}
+#orders-tabs{display:flex;gap:24px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.tab{display:flex;align-items:center;gap:6px;padding:10px 0;color:var(--text-muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)}
+.count{font-size:12px;line-height:16px;padding:0 6px;border-radius:999px;background:#f4f4f5;color:var(--text-muted)}
+.tab.active .count{background:var(--accent);color:#fff}
+.toolbar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border)}
+.tsearch{width:280px;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);color:var(--text-subtle)}
+.tsearch svg{width:16px;height:16px}
+.btn .count{background:var(--accent);color:#fff}
+.chips{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--chrome);font-size:12px;line-height:16px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text)}
+.chip b{font-weight:500;color:var(--text-muted)}
+.chip svg{width:14px;height:14px;color:var(--text-subtle)}
+.linkbtn{color:var(--text-muted);font-weight:500;text-decoration:underline;text-underline-offset:2px}
+.bulk{display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--border);background:#f4f4f5}
+.bulk .sel-n{font-weight:500;margin-right:8px}
+.btn.sm{height:32px;padding:0 10px}
+.btn.danger{color:var(--danger)}
+.cb{width:16px;height:16px;border:1px solid var(--border-lip);border-radius:4px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow-xs);vertical-align:middle}
+.cb svg{width:12px;height:12px;color:#fff;display:none}
+.cb.on,.cb.mixed{background:var(--accent);border-color:var(--accent)}
+.cb.on svg{display:block}
+.cb.mixed::after{content:"";width:8px;height:2px;background:#fff;border-radius:1px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+th .s{display:inline-flex;align-items:center;gap:4px}
+th svg{width:12px;height:12px;color:var(--text-subtle)}
+th.sorted{color:var(--text)}th.sorted svg{color:var(--text)}
+td{padding:0 12px;height:40px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr.sel td{background:var(--chrome)}
+td.c,th.c{width:20px;padding-left:16px;padding-right:4px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.ono{font-weight:500}
+.muted{color:var(--text-muted)}
+.cur{font-size:12px;color:var(--text-muted);font-weight:500}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;padding:2px 8px;border-radius:999px}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-new{background:#eff6ff;color:#1d4ed8}.b-processing{background:#fffbeb;color:#b45309}.b-shipped{background:#f5f3ff;color:#6d28d9}.b-delivered{background:#f0fdf4;color:#15803d}.b-cancelled{background:#f4f4f5;color:#71717b}
+.ra{display:flex;gap:12px;justify-content:flex-end}
+.ra a{display:inline-flex;align-items:center;gap:4px;font-weight:500;color:var(--text-muted)}
+.ra a.edit{color:var(--text)}
+.ra svg{width:16px;height:16px}
+.pager{display:flex;align-items:center;gap:16px;padding:8px 16px;color:var(--text-muted)}
+.select{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 8px 0 10px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);color:var(--text);font-weight:500}
+.select svg{width:14px;height:14px;color:var(--text-subtle)}
+.pages{margin-left:auto;display:flex;gap:4px}
+.pg{min-width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);font-weight:500;color:var(--text-muted)}
+.pg.on{border:1px solid var(--border);box-shadow:var(--shadow-xs);color:var(--text)}
+.pg svg{width:16px;height:16px}
+#orders-table-card{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+</style>
+<style>.toolbar .chip{font-size:12px;line-height:16px}.toolbar .linkbtn{font-size:12px}.tsearch{width:240px}.content{padding-bottom:16px}</style>
+<style>
+.content{padding:16px 32px 0}
+#page-header{margin-bottom:20px}
+.form-grid{display:grid;grid-template-columns:1fr 280px;gap:24px;align-items:start;padding-bottom:24px}
+.col{display:flex;flex-direction:column;gap:24px}
+.card{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
+.card-h{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-h h2{font-size:16px;line-height:24px;font-weight:600;margin:0}
+.card-h p{margin:0;font-size:12px;line-height:16px;color:var(--text-muted)}
+.card-b{padding:20px}
+.btn.danger{color:var(--danger)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:20px 16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field.full,#order-details .field:nth-child(3),#order-details .field:nth-child(4){grid-column:1/-1}
+.field label{font-weight:500}
+.field label .req{color:var(--danger);margin-left:2px}
+.input{height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);background:var(--surface);color:var(--text)}
+.input{white-space:nowrap;overflow:hidden}
+.input .txt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.input.ro{background:var(--chrome);color:var(--text-muted);box-shadow:none}
+.input .chev{margin-left:auto;width:16px;height:16px;color:var(--text-subtle)}
+.input img{width:20px;height:20px;border-radius:50%}
+.input .sub{color:var(--text-muted)}
+.hint{font-size:12px;line-height:16px;color:var(--text-muted)}
+.seg{display:flex;padding:3px;gap:2px;background:#f4f4f5;border-radius:var(--radius);width:max-content}
+.seg span{height:30px;padding:0 14px;display:flex;align-items:center;gap:6px;border-radius:6px;font-weight:500;color:var(--text-muted)}
+.seg span.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow-xs),0 0 0 1px var(--border)}
+.seg span.on::before{content:"";width:6px;height:6px;border-radius:50%;background:#1d4ed8}
+.rte{border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs)}
+.rte-bar{display:flex;gap:2px;padding:4px 6px;border-bottom:1px solid var(--border)}
+.rte-bar i{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--text-muted)}
+.rte-bar i svg{width:16px;height:16px}
+.rte-bar .sep{width:1px;background:var(--border);margin:4px 4px}
+.rte-body{padding:10px 12px;min-height:72px}
+.rte-body p{margin:0 0 6px}
+.rep{display:flex;flex-direction:column;gap:12px}
+.rep-item{border:1px solid var(--border);border-radius:var(--radius);background:var(--chrome)}
+.rep-item.err{border-color:color-mix(in srgb,var(--danger) 40%,var(--border))}
+.rep-h{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--border);font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+.rep-h .grip{width:16px;height:16px;color:var(--text-subtle)}
+.rep-h .acts{margin-left:auto;display:flex;gap:2px}
+.rep-h .acts i{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--text-subtle)}
+.rep-h .acts i svg{width:16px;height:16px}
+.rep-h .acts i.del{color:var(--danger)}
+.rep-b{display:grid;grid-template-columns:minmax(0,1fr) 88px 112px 88px;gap:12px;padding:12px}
+.rep-b .field{gap:6px}
+.lt{height:36px;display:flex;align-items:center;justify-content:flex-end;font-weight:500;font-variant-numeric:tabular-nums}
+.input.bad{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 12%,transparent)}
+.input .pre{color:var(--text-subtle)}
+.err-msg{grid-column:2/-1;display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--danger);margin-top:-4px}
+.err-msg svg{width:14px;height:14px}
+.rep-foot{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.totals{display:grid;grid-template-columns:auto 120px;gap:4px 0;text-align:right;font-variant-numeric:tabular-nums}
+.totals .k{color:var(--text-muted)}
+.totals .t{font-weight:600;padding-top:6px;border-top:1px solid var(--border)}
+#order-meta{position:sticky;top:0}
+.meta{display:flex;flex-direction:column;gap:16px}
+.meta dt{font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:4px}
+.meta dd{margin:0}
+.meta .sub{font-size:12px;line-height:16px;color:var(--text-muted)}
+.meta hr{border:0;border-top:1px solid var(--border);margin:0}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;padding:2px 8px;border-radius:999px}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-paid{background:#f0fdf4;color:#15803d}.b-new{background:#eff6ff;color:#1d4ed8}
+.pay{display:flex;align-items:center;gap:8px}
+.pay svg{width:16px;height:16px;color:var(--text-subtle)}
+#form-footer{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);margin:0 -32px;padding:12px 32px;display:flex;gap:8px;align-items:center}
+</style>
+<style>
+.cms{flex:1;display:flex;min-height:0}
+#page-tree{width:272px;flex:none;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--surface)}
+.tree-h{padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px;border-bottom:1px solid var(--border)}
+.tree-title{display:flex;align-items:center;justify-content:space-between}
+.tree-title h2{font-size:14px;line-height:20px;font-weight:600;margin:0}
+.tree-acts{display:flex;gap:2px}
+.tree-acts .icon-btn{width:28px;height:28px}.tree-acts .icon-btn svg{width:16px;height:16px}
+.tree-h .tsearch{width:auto;height:32px}
+.tree{flex:1;overflow:auto;padding:8px}
+.node{display:flex;align-items:center;gap:6px;height:30px;padding-right:8px;border-radius:6px;color:var(--text);white-space:nowrap}
+.node .tw{width:16px;height:16px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--text-subtle)}
+.node .tw svg{width:14px;height:14px}
+.node .pi{width:16px;height:16px;flex:none;color:var(--text-muted)}
+.node .lbl{overflow:hidden;text-overflow:ellipsis}
+.node .uid{margin-left:auto;font-size:12px;color:var(--text-subtle);font-variant-numeric:tabular-nums}
+.node.root{font-weight:600}
+.node.root .pi{color:var(--text)}
+.node.off .lbl,.node.off .pi{color:var(--text-subtle)}
+.node.off .lbl{text-decoration:line-through;text-decoration-color:var(--border-lip)}
+.node.active{background:#f4f4f5;font-weight:500}
+.node.active .pi{color:var(--text)}
+.l1{padding-left:4px}.l2{padding-left:20px}.l3{padding-left:36px}
+.tree-foot{border-top:1px solid var(--border);padding:10px 16px;font-size:12px;line-height:16px;color:var(--text-muted);display:flex;gap:12px}
+.tree-foot span{display:inline-flex;align-items:center;gap:4px}
+.tree-foot svg{width:14px;height:14px;color:var(--text-subtle)}
+#cms-main{flex:1;min-width:0;display:flex;flex-direction:column}
+#cms-header{padding:16px 24px 0;border-bottom:1px solid var(--border);flex:none}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:8px}
+.ph h1{display:flex;align-items:center;gap:10px}
+.ph-meta{display:flex;align-items:center;gap:12px;font-size:12px;line-height:16px;color:var(--text-muted);margin-top:4px}
+.ph-meta svg{width:14px;height:14px;color:var(--text-subtle)}
+.ph-meta span{display:inline-flex;align-items:center;gap:4px}
+.b-live{background:#f0fdf4;color:#15803d}
+.ph-acts{display:flex;gap:8px;align-items:center}
+.lang{height:36px;display:inline-flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);font-weight:500}
+.lang .code{font-size:12px;line-height:16px;padding:0 5px;border-radius:4px;background:#f4f4f5;color:var(--text-muted)}
+.lang svg{width:14px;height:14px;color:var(--text-subtle)}
+#cms-tabs{display:flex;gap:24px;margin-top:12px}
+#cms-columns{flex:1;overflow:auto;padding:20px 24px 24px;background:var(--chrome);display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:16px;align-items:start}
+.colpos{display:flex;flex-direction:column;gap:8px}
+.colpos-h{display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted);padding:0 2px 4px}
+.colpos-h .n{color:var(--text-subtle);font-weight:400}
+.ce{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
+.ce-h{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 12px;border-bottom:1px solid var(--border)}
+.ce-h .grip{width:14px;height:14px;color:var(--text-subtle)}
+.ce-type{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+.ce-type svg{width:14px;height:14px}
+.ce-acts{margin-left:auto;display:flex}
+.ce-acts i{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--text-subtle)}
+.ce-acts i svg{width:16px;height:16px}
+.ce-b{padding:12px 14px 14px}
+.ce-b h3{font-size:14px;line-height:20px;font-weight:600;margin:0 0 4px}
+.ce-b p{margin:0;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ce.hidden-ce{background:transparent;border-style:dashed}
+.ce.hidden-ce .ce-b{opacity:.55}
+.b-hidden{background:#f4f4f5;color:#71717b}
+.add{height:28px;display:flex;align-items:center;justify-content:center;gap:4px;border:1px dashed var(--border-lip);border-radius:var(--radius);font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted)}
+.add svg{width:12px;height:12px}
+.media{display:flex;gap:12px;align-items:flex-start}
+.thumb{width:88px;height:64px;flex:none;border-radius:6px;background:#f4f4f5;border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:14px;color:var(--text-subtle)}
+.thumb svg{width:18px;height:18px}
+.faces{display:flex;align-items:center;margin-top:8px}
+.faces img,.faces .ini{width:28px;height:28px;border-radius:50%;border:2px solid var(--surface);margin-left:-6px}
+.faces img:first-child{margin-left:0}
+.faces .ini{display:flex;align-items:center;justify-content:center;background:#e4e4e7;color:var(--text-muted);font-size:11px;font-weight:500}
+.faces .more{margin-left:8px;font-size:12px;color:var(--text-muted)}
+.cta{margin-top:10px;display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;padding:4px 8px;border:1px solid var(--border);border-radius:6px}
+</style>
+<style>
+.branch {position:relative;background:#f5f9ff;border-radius:6px;margin:2px 0}
+.branch::before {content:"";position:absolute;left:27px;top:4px;bottom:8px;width:1px;background:#2b7fff;opacity:.35}
+.node .ri {width:16px;height:16px;flex:none;color:#2b7fff}
+.node .ov {font-size:11px;line-height:14px;font-weight:500;color:#1d5fd1;background:#e6f0ff;padding:1px 6px;border-radius:999px}
+.node.active.rules {background:#e6f0ff}
+.b-rules {background:#e6f0ff;color:#1d5fd1}
+#scope {display:flex;align-items:center;gap:12px;padding:10px 24px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12px;line-height:16px;color:var(--text-muted)}
+#scope * {white-space:nowrap}
+.node.rules .ri {margin-left:auto}
+#scope .chain {display:flex;align-items:center;gap:6px}
+#scope .chain b {font-weight:500;color:var(--text)}
+#scope .chain .here {color:#1d5fd1}
+#scope icon,#scope svg {width:12px;height:12px;color:var(--text-subtle)}
+#scope .sp {margin-left:auto;display:flex;gap:12px}
+#scope .sp span {display:inline-flex;align-items:center;gap:4px}
+#rules {flex:1;overflow:auto;padding:20px 24px 24px;background:var(--chrome);display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
+.sec-h {display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted);padding:0 2px 8px}
+.sec-h .n {color:var(--text-subtle);font-weight:400}
+.tpl {display:flex;flex-direction:column;gap:8px}
+.rg {border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
+.rg.open {border-style:dashed;border-color:var(--border-lip);background:transparent}
+.rg-h {display:flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 12px}
+.rg-h .grip {width:14px;height:14px;color:var(--text-subtle)}
+.rg-h .nm {font-weight:500}
+.rg-h .bt {font:12px/16px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-subtle)}
+.lock {margin-left:auto;height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 8px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:6px;box-shadow:var(--shadow-xs);font-size:12px;line-height:16px;font-weight:500;background:var(--surface)}
+.lock icon,.lock svg {width:12px;height:12px}
+.lock .cv {color:var(--text-subtle)}
+.lock.l-all {color:var(--text)}
+.lock.l-content {color:#1d5fd1}
+.lock.l-open {color:#15803d}
+.rg-b {padding:0 12px 12px 34px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wf {height:8px;border-radius:4px;background:#ececef}
+.chip {display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:6px;background:#f4f4f5;font-size:12px;line-height:16px;color:var(--text-muted)}
+.chip icon,.chip svg {width:12px;height:12px}
+.rg-note {font-size:12px;line-height:16px;color:var(--text-subtle)}
+#side-col {display:flex;flex-direction:column;gap:16px}
+.card {border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
+.card-h {display:flex;align-items:center;justify-content:space-between;padding:12px 14px 0}
+.card-h h3 {font-size:14px;line-height:20px;font-weight:600;margin:0}
+.card-h .n {font-size:12px;color:var(--text-subtle)}
+.grp {padding:10px 14px 12px}
+.grp + .grp {border-top:1px solid var(--border)}
+.grp-l {display:flex;align-items:center;gap:4px;font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:8px}
+.grp-l icon,.grp-l svg {width:12px;height:12px;color:var(--text-subtle)}
+.tags {display:flex;flex-wrap:wrap;gap:4px}
+.tags .chip {height:22px;padding:0 6px}
+.chip.add-b {background:#f0fdf4;color:#15803d}
+.chip.rm-b {background:transparent;border:1px dashed var(--border-lip);text-decoration:line-through}
+.sub {display:flex;align-items:flex-start;gap:8px;padding:10px 14px}
+.sub + .sub {border-top:1px solid var(--border)}
+.sub icon.pi,.sub svg.pi {width:16px;height:16px;flex:none;margin-top:2px;color:var(--text-muted)}
+.sub .t {font-weight:500}
+.sub .d {font-size:12px;line-height:16px;color:var(--text-muted)}
+.sub .ov {margin-left:auto;font-size:11px;line-height:14px;font-weight:500;color:#1d5fd1;background:#e6f0ff;padding:1px 6px;border-radius:999px;flex:none;margin-top:3px}
+.switch {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-top:1px solid var(--border);font-size:12px;line-height:16px;color:var(--text-muted)}
+.sw {width:28px;height:16px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.sw::after {content:"";position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+</style>
+<div class="shell">
+<aside id="sidebar"><div class="brand"><b>Moox</b><button class="icon-btn" title="Collapse sidebar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:panel-left-close" aria-hidden="true" class="lucide lucide-panel-left-close"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button></div>
+<nav class="nav">
+<a class="nav-item" style="margin-bottom:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:house" aria-hidden="true" class="lucide lucide-house"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dashboard</a>
+<div class="nav-group"><div class="nav-label">Content<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:layers" aria-hidden="true" class="lucide lucide-layers"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Pages</a>
+</div>
+<div class="nav-group"><div class="nav-label">Shop<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shopping-bag" aria-hidden="true" class="lucide lucide-shopping-bag"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>Orders<span class="nav-badge">12</span></a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:package" aria-hidden="true" class="lucide lucide-package"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>Products</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:users" aria-hidden="true" class="lucide lucide-users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Customers</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:tag" aria-hidden="true" class="lucide lucide-tag"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>Categories</a>
+</div>
+<div class="nav-group"><div class="nav-label">Blog<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Posts</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:user-pen" aria-hidden="true" class="lucide lucide-user-pen"><path d="M11.5 15H7a4 4 0 0 0-4 4v2"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="7" r="4"/></svg>Authors</a>
+</div>
+<div class="nav-group"><div class="nav-label">Settings<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-user" aria-hidden="true" class="lucide lucide-circle-user"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>Users</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shield-check" aria-hidden="true" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Roles</a>
+</div>
+</nav>
+</aside>
+<div class="main">
+<header id="topbar"><div class="gsearch"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Search or run a command using /<span class="kbd">⌘K</span></div>
+<div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+<button class="icon-btn" id="theme-toggle" title="Switch to dark mode" aria-label="Switch to dark mode"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:moon" aria-hidden="true" class="lucide lucide-moon"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+<button class="icon-btn" title="Notifications"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:bell" aria-hidden="true" class="lucide lucide-bell"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="dot"></span></button>
+<button class="user" title="Dana Okafor · Admin" aria-label="Account menu"><img src="avatar:woman/dana-okafor" alt="Dana Okafor"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></button>
+</div></header>
+<div class="cms">
+<aside id="page-tree">
+<div class="tree-h"><div class="tree-title"><h2>Page tree</h2><div class="tree-acts"><button class="icon-btn" title="New page"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-plus" aria-hidden="true" class="lucide lucide-file-plus"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M9 15h6"/><path d="M12 18v-6"/></svg></button><button class="icon-btn" title="Collapse all"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-down-up" aria-hidden="true" class="lucide lucide-chevrons-down-up"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg></button><button class="icon-btn" title="More"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:ellipsis" aria-hidden="true" class="lucide lucide-ellipsis"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></div></div>
+<div class="tsearch"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Filter pages…</div></div>
+<div class="tree" id="tree">
+<div class="node root l1"><span class="tw"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:globe" aria-hidden="true" class="lucide lucide-globe pi"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><span class="lbl">Moox website</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:sliders-horizontal" aria-hidden="true" class="lucide lucide-sliders-horizontal ri" style="color:var(--text-subtle)"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></div>
+<div class="node l2"><span class="tw"></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:house" aria-hidden="true" class="lucide lucide-house pi"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="lbl">Home</span><span class="uid">1</span></div>
+<div class="node l2"><span class="tw"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file" aria-hidden="true" class="lucide lucide-file pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span class="lbl">Shop</span><span class="uid">4</span></div>
+<div class="node l2 active rules"><span class="tw"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file" aria-hidden="true" class="lucide lucide-file pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span class="lbl">Journal</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:sliders-horizontal" aria-hidden="true" class="lucide lucide-sliders-horizontal ri"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg><span class="uid" style="margin-left:6px">12</span></div>
+<div class="branch">
+<div class="node l3"><span class="tw"></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="lbl">Spring linen edit</span><span class="uid">13</span></div>
+<div class="node l3"><span class="tw"></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="lbl">Behind the kiln</span><span class="uid">14</span></div>
+<div class="node l3"><span class="tw"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file" aria-hidden="true" class="lucide lucide-file pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span class="lbl">Recipes</span><span class="ov">Override</span><span class="uid" style="margin-left:6px">15</span></div>
+<div class="node l3"><span class="tw"></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="lbl">Meet the makers</span><span class="uid">16</span></div>
+<div class="node l3"><span class="tw"></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="lbl">Wool care, explained</span><span class="uid">17</span></div>
+<div class="node l3 off"><span class="tw"></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye-off" aria-hidden="true" class="lucide lucide-eye-off pi"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg><span class="lbl">Winter drafts</span><span class="uid">40</span></div>
+</div>
+<div class="node l2"><span class="tw"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file" aria-hidden="true" class="lucide lucide-file pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span class="lbl">About</span><span class="uid">18</span></div>
+<div class="node l2"><span class="tw"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file" aria-hidden="true" class="lucide lucide-file pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span class="lbl">Customer service</span><span class="uid">24</span></div>
+<div class="node l2"><span class="tw"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:folder" aria-hidden="true" class="lucide lucide-folder pi"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="lbl">Legal</span><span class="uid">30</span></div>
+<div class="node l2"><span class="tw"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:folder" aria-hidden="true" class="lucide lucide-folder pi"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="lbl">Storage: Campaigns</span><span class="uid">34</span></div>
+</div>
+<div class="tree-foot"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:sliders-horizontal" aria-hidden="true" style="color:#2b7fff" class="lucide lucide-sliders-horizontal"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg>Sets editor rules</span><span><span style="width:8px;height:8px;border-radius:2px;background:#dbe8ff"></span>Inherits</span></div>
+</aside>
+<section id="cms-main">
+<div id="cms-header">
+<div class="crumbs"><span>Moox website</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>Journal</span></div>
+<div class="ph"><div><h1>Journal<span class="badge b-rules">Rules for 11 subpages</span></h1>
+<div class="ph-meta"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:link" aria-hidden="true" class="lucide lucide-link"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>/journal</span><span>Rules changed yesterday by Dana Okafor</span></div></div>
+<div class="ph-acts"><button class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:eye" aria-hidden="true" class="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Preview on “Behind the kiln”</button><button class="btn primary">Save rules</button></div></div>
+<nav id="cms-tabs"><a class="tab">Layout</a><a class="tab">Page properties</a><a class="tab active">Editor rules</a><a class="tab">SEO</a><a class="tab">Access</a><a class="tab">History</a></nav>
+</div>
+<div id="scope">
+<div class="chain"><span>Moox website</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><b class="here">Journal</b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>all subpages</span></div>
+<div class="sp"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:download" aria-hidden="true" class="lucide lucide-download"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>3 inherited</span><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:pencil" aria-hidden="true" class="lucide lucide-pencil"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>4 set here</span><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:undo-2" aria-hidden="true" class="lucide lucide-undo-2"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>1 override below</span></div>
+</div>
+<div id="rules">
+<div id="tpl-col"><div class="sec-h">Block template for new pages<span class="n">core/post · 5 regions</span></div>
+<div class="tpl">
+<div class="rg"><div class="rg-h"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:lock" aria-hidden="true" class="lucide lucide-lock grip"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span class="nm">Story header</span><span class="bt">moox/post-header</span><span class="lock l-content"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:pencil" aria-hidden="true" class="lucide lucide-pencil"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Content only<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down cv"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div>
+<div class="rg-b"><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:heading-1" aria-hidden="true" class="lucide lucide-heading-1"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="m17 12 3-2v8"/></svg>Title</span><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:calendar" aria-hidden="true" class="lucide lucide-calendar"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>Date</span><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:user" aria-hidden="true" class="lucide lucide-user"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Author</span><span class="rg-note">Text can be edited; blocks can't be moved or removed</span></div></div>
+<div class="rg"><div class="rg-h"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:lock" aria-hidden="true" class="lucide lucide-lock grip"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span class="nm">Cover image</span><span class="bt">core/cover</span><span class="lock l-content"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:pencil" aria-hidden="true" class="lucide lucide-pencil"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Content only<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down cv"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div>
+<div class="rg-b"><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:image" aria-hidden="true" class="lucide lucide-image"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>Image, 3:2, required</span><span class="rg-note">Crop and alt text editable</span></div></div>
+<div class="rg open"><div class="rg-h"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:grip-vertical" aria-hidden="true" class="lucide lucide-grip-vertical grip"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg><span class="nm">Story body</span><span class="bt">core/post-content</span><span class="lock l-open"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:lock-open" aria-hidden="true" class="lucide lucide-lock-open"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>Open<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down cv"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div>
+<div class="rg-b"><span class="rg-note">Editors add, move and remove blocks freely, from the allowed blocks only · starts with Paragraph</span></div></div>
+<div class="rg"><div class="rg-h"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:lock" aria-hidden="true" class="lucide lucide-lock grip"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span class="nm">Author card</span><span class="bt">synced pattern</span><span class="lock l-all"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:lock" aria-hidden="true" class="lucide lucide-lock"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Locked<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down cv"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div>
+<div class="rg-b"><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:refresh-cw" aria-hidden="true" class="lucide lucide-refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>“Moox author bio”, filled from the page author</span></div></div>
+<div class="rg"><div class="rg-h"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:lock" aria-hidden="true" class="lucide lucide-lock grip"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span class="nm">Related stories</span><span class="bt">core/query</span><span class="lock l-all"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:lock" aria-hidden="true" class="lucide lucide-lock"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Locked<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down cv"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div>
+<div class="rg-b"><span class="chip"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:rows-3" aria-hidden="true" class="lucide lucide-rows-3"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>3 latest from this branch, same tag</span></div></div>
+</div></div>
+<div id="side-col">
+<div class="card" id="allowed-blocks"><div class="card-h"><h3>Allowed blocks</h3><span class="n">18 of 64</span></div>
+<div class="grp"><div class="grp-l"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:download" aria-hidden="true" class="lucide lucide-download"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Inherited from Moox website</div>
+<div class="tags"><span class="chip">Paragraph</span>
+<span class="chip">Heading</span>
+<span class="chip">List</span>
+<span class="chip">Image</span>
+<span class="chip">Gallery</span>
+<span class="chip">Quote</span>
+<span class="chip">Buttons</span>
+<span class="chip">Separator</span><span class="chip">+8</span></div></div>
+<div class="grp"><div class="grp-l"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:pencil" aria-hidden="true" class="lucide lucide-pencil"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Changed on Journal</div>
+<div class="tags"><span class="chip add-b">+ Pull quote</span><span class="chip add-b">+ Product mention</span><span class="chip rm-b">Columns</span><span class="chip rm-b">Custom HTML</span></div></div>
+</div>
+<div class="card" id="passed-down"><div class="card-h"><h3>Below Journal</h3><span class="n">11 pages</span></div>
+<div class="sub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file" aria-hidden="true" class="lucide lucide-file pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><div><div class="t">Recipes</div><div class="d">Own template “Recipe”, also allows Video</div></div><span class="ov">Override</span></div>
+<div class="sub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text pi"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><div><div class="t">10 other pages</div><div class="d">Inherit every rule as set here</div></div></div>
+<div class="switch">Subpages may override<span class="sw"></span></div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</div>
+</div>

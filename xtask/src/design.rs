@@ -10,6 +10,8 @@ use std::{
 };
 
 const API: &str = "http://127.0.0.1:35890";
+/// Boards without a style of their own follow Paraframe's stock guide, which is not ours to publish.
+const STOCK_STYLES: [&str; 2] = ["board", "none"];
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -22,7 +24,13 @@ struct Board {
     id: String,
     name: String,
     link: String,
+    style: Option<Style>,
     frames: Vec<Frame>,
+}
+
+#[derive(Deserialize)]
+struct Style {
+    id: String,
 }
 
 #[derive(Deserialize)]
@@ -58,7 +66,7 @@ struct Screen {
 /// Everything one board writes, fetched completely before any file changes.
 struct Snapshot {
     index: String,
-    guide: String,
+    guide: Option<String>,
     /// Screen ID to title, file name and HTML.
     screens: BTreeMap<String, (String, String, String)>,
 }
@@ -111,7 +119,13 @@ fn snapshot(board: &str, get: impl Fn(&str) -> Result<String>) -> Result<Snapsho
         board.name
     );
     board.frames.sort_by_key(|f| (f.y, f.x));
-    let guide = get(&format!("/boards/{}/design-guide", board.id))?;
+    let guide = match &board.style {
+        Some(style) if !STOCK_STYLES.contains(&style.id.as_str()) => {
+            let guide = get(&format!("/boards/{}/design-guide", board.id))?;
+            Some(guide.trim_end().to_owned() + "\n")
+        }
+        _ => None,
+    };
     let mut entries = Vec::new();
     let mut screens = BTreeMap::new();
     for frame in board.frames {
@@ -153,7 +167,7 @@ fn snapshot(board: &str, get: impl Fn(&str) -> Result<String>) -> Result<Snapsho
     };
     Ok(Snapshot {
         index: serde_json::to_string_pretty(&index)? + "\n",
-        guide: guide.trim_end().to_owned() + "\n",
+        guide,
         screens,
     })
 }
@@ -204,13 +218,17 @@ fn apply(dir: &Path, snapshot: &Snapshot) -> Result<Vec<String>> {
         fs::remove_file(frames.join(&stale))?;
         changes.push(format!("removed {stale}"));
     }
-    for (name, contents) in [
-        ("board.json", &snapshot.index),
-        ("design-guide.md", &snapshot.guide),
-    ] {
-        if write(&dir.join(name), contents)? {
-            changes.push(format!("changed {name}"));
+    if write(&dir.join("board.json"), &snapshot.index)? {
+        changes.push("changed board.json".into());
+    }
+    let guide = dir.join("design-guide.md");
+    if let Some(contents) = &snapshot.guide {
+        if write(&guide, contents)? {
+            changes.push("changed design-guide.md".into());
         }
+    } else if guide.exists() {
+        fs::remove_file(guide)?;
+        changes.push("removed design-guide.md".into());
     }
     Ok(changes)
 }
@@ -276,6 +294,10 @@ mod tests {
     use super::*;
 
     fn board(frames: &[(&str, &str, &str)]) -> Result<Snapshot> {
+        styled("s1", frames)
+    }
+
+    fn styled(style: &str, frames: &[(&str, &str, &str)]) -> Result<Snapshot> {
         let list = frames
             .iter()
             .enumerate()
@@ -288,7 +310,8 @@ mod tests {
             })
             .collect::<Vec<_>>();
         let json = serde_json::json!({
-            "id": "b1", "name": "Admin", "link": "https://example.test/b1", "frames": list,
+            "id": "b1", "name": "Admin", "link": "https://example.test/b1",
+            "style": {"id": style}, "frames": list,
         });
         snapshot("b1", |path| {
             Ok(match path {
@@ -337,6 +360,19 @@ mod tests {
         files.sort();
         assert_eq!(files, ["notes.txt", "three--c3.html", "uno--a1.html"]);
         assert_eq!(fs::read_to_string(dir.join("README.md"))?, "mine");
+        Ok(())
+    }
+
+    #[test]
+    fn leaves_out_the_stock_guide() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let frames = [("a1", "One", "ready")];
+        apply(tmp.path(), &board(&frames)?)?;
+        assert!(tmp.path().join("design-guide.md").exists());
+        assert_eq!(
+            apply(tmp.path(), &styled("board", &frames)?)?,
+            ["removed design-guide.md"]
+        );
         Ok(())
     }
 

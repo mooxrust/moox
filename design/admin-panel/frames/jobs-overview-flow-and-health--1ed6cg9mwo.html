@@ -1,0 +1,372 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+body{margin:0;font:14px/20px Inter,sans-serif;color:var(--text);background:var(--surface)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12.5px}
+.shell{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+#appbar{flex:none;border-bottom:1px solid var(--border);background:var(--surface)}
+.bar1{height:48px;display:flex;align-items:center;gap:12px;padding:0 20px 0 24px}
+.bar2{height:44px;display:flex;align-items:flex-end;gap:4px;padding:0 24px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-.01em;font-size:15px}
+.brand .os{font-size:11px;line-height:16px;font-weight:500;color:var(--text-muted);border:1px solid var(--border);border-radius:999px;padding:0 6px;letter-spacing:0}
+.slash{color:var(--border-lip);font-size:20px;font-weight:300}
+.env{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:var(--radius);font-weight:500}
+.env svg{width:14px;height:14px;color:var(--text-subtle)}
+.env .be{font-size:12px;line-height:16px;color:var(--text-muted);font-weight:400}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted);height:24px;padding:0 8px;border-radius:999px;background:var(--chrome);border:1px solid var(--border)}
+.live i{width:6px;height:6px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px #16a34a22}
+.sp{flex:1}
+.gsearch{width:260px;height:32px;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-subtle);background:var(--surface)}
+.gsearch svg{width:16px;height:16px}
+.kbd{margin-left:auto;font-size:11px;line-height:16px;padding:0 5px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted)}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);color:var(--text-muted)}
+.icon-btn svg{width:18px;height:18px}
+.av{width:28px;height:28px;border-radius:50%;margin-left:4px}
+.tab{display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;color:var(--text-muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab svg{width:16px;height:16px;color:var(--text-subtle)}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)}
+.tab.active svg{color:var(--text)}
+.tcount{font-size:11px;line-height:16px;padding:0 6px;border-radius:999px;background:#fef2f2;color:#b91c1c;font-weight:500;font-variant-numeric:tabular-nums}
+.content{flex:1;overflow:auto;padding:20px 32px 24px}
+.wrap{max-width:1216px;margin:0 auto}
+#page-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+h1{font-size:24px;line-height:32px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sub{color:var(--text-muted);margin-top:2px;display:flex;align-items:center;gap:8px}
+.sub .dot{width:3px;height:3px;border-radius:50%;background:var(--text-subtle)}
+.actions{display:flex;gap:8px}
+.seg{display:inline-flex;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs);overflow:hidden;height:32px}
+.seg a{display:inline-flex;align-items:center;padding:0 10px;font-weight:500;font-size:13px;color:var(--text-muted)}
+.seg a+a{border-left:1px solid var(--border)}
+.seg a.on{color:var(--text);background:var(--chrome)}
+.btn{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);background:var(--surface);box-shadow:var(--shadow-xs);font:500 13px/20px Inter,sans-serif;color:var(--text);white-space:nowrap}
+.btn svg{width:16px;height:16px;color:var(--text-muted)}
+#kpi-strip{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,.9fr);margin-bottom:16px}
+.kpi{padding:12px 16px;border-left:1px solid var(--border);min-width:0}
+.kpi:first-child{border-left:0}
+.kpi .k{font-size:12px;line-height:16px;color:var(--text-muted);font-weight:500;display:flex;align-items:center;gap:6px}
+.kpi .v{font-size:22px;line-height:30px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:-.01em;white-space:nowrap}
+.kpi .v small{font-size:13px;font-weight:500;color:var(--text-muted);margin-left:2px}
+.kpi .m{font-size:12px;line-height:16px;color:var(--text-subtle);margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+.split{display:flex;gap:2px;height:4px;border-radius:2px;overflow:hidden;margin-top:8px}
+.split i{display:block;height:100%}
+.legend{display:flex;gap:10px;font-size:12px;line-height:16px;color:var(--text-muted);margin-top:4px;white-space:nowrap}
+.legend b{font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
+.card{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
+.row2{display:grid;grid-template-columns:1fr 400px;gap:16px;margin-bottom:16px}
+.w-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.w-head h2{font-size:14px;line-height:20px;font-weight:600;margin:0}
+.w-head .legend{margin:0}
+.chart{position:relative;margin:4px 16px 0 52px}
+.chart svg{display:block;width:100%;overflow:visible}
+.yax{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.yax div{border-top:1px dashed var(--border);height:0;position:relative}
+.yax span{position:absolute;right:calc(100% + 8px);top:-8px;font-size:11px;line-height:16px;color:var(--text-subtle);font-variant-numeric:tabular-nums;white-space:nowrap}
+.xax{display:flex;justify-content:space-between;margin:6px 16px 0 52px;font-size:11px;line-height:16px;color:var(--text-subtle);font-variant-numeric:tabular-nums}
+.sub-lbl{font-size:11px;line-height:16px;color:var(--text-subtle);margin:10px 16px 4px 52px;display:flex;justify-content:space-between}
+.mark{position:absolute;top:-4px;bottom:0;border-left:1px dashed var(--text-subtle)}
+.mark span{position:absolute;left:6px;top:-2px;font-size:11px;line-height:16px;color:var(--text-muted);background:var(--surface);padding:0 4px;border:1px solid var(--border);border-radius:4px;white-space:nowrap}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;line-height:16px;font-weight:500;color:var(--text-muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);border-top:1px solid var(--border);white-space:nowrap;background:var(--chrome)}
+td{padding:0 12px;height:38px;border-bottom:1px solid var(--border);white-space:nowrap;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
+.num{text-align:right}
+.muted{color:var(--text-muted)}
+.qn{font-weight:500}
+.be-tag{font-size:11px;line-height:16px;color:var(--text-muted);border:1px solid var(--border);border-radius:4px;padding:0 5px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;padding:2px 8px;border-radius:999px}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ok{background:#f0fdf4;color:#15803d}.b-warn{background:#fffbeb;color:#b45309}.b-bad{background:#fef2f2;color:#b91c1c}.b-off{background:#f4f4f5;color:#71717b}
+.load{display:inline-block;width:56px;height:4px;border-radius:2px;background:#f4f4f5;vertical-align:middle;margin-left:8px;overflow:hidden}
+.load i{display:block;height:100%;background:var(--chart)}
+.trend svg{width:12px;height:12px;vertical-align:-1px}
+.link{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;color:var(--text-muted)}
+.link svg{width:14px;height:14px}
+.batch{padding:11px 16px;border-top:1px solid var(--border)}
+.batch .t{display:flex;justify-content:space-between;gap:12px;font-weight:500}
+.batch .t span:last-child{color:var(--text-muted);font-weight:400;font-variant-numeric:tabular-nums}
+.pbar{height:6px;border-radius:3px;background:#f4f4f5;margin:8px 0 6px;overflow:hidden;display:flex}
+.pbar i{display:block;height:100%;background:var(--chart)}
+.pbar i.f{background:var(--down)}
+.batch .m{display:flex;gap:12px;font-size:12px;line-height:16px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.batch .m .eta{margin-left:auto}
+.exc{display:flex;flex-direction:column;gap:2px;padding:8px 0;white-space:normal}
+.exc b{font-weight:500}
+.exc .msg{color:var(--text-muted);font-size:12px;line-height:16px;max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.occ{display:inline-flex;align-items:flex-end;gap:2px;height:20px;vertical-align:middle;margin-right:8px}
+.occ i{width:3px;background:var(--down);opacity:.7;border-radius:1px}
+.rbtn{height:28px;display:inline-flex;align-items:center;gap:4px;padding:0 8px;border-radius:var(--radius);border:1px solid var(--border);border-bottom-color:var(--border-lip);box-shadow:var(--shadow-xs);font-size:12px;font-weight:500}
+.rbtn svg{width:14px;height:14px;color:var(--text-muted)}
+.w-meta{color:var(--text-muted);font-size:12px;line-height:16px}
+</style>
+<style>
+.gsearch{width:380px}
+#kpi-strip{grid-template-columns:repeat(7,minmax(0,1fr))}
+.kpi .k .info{width:12px;height:12px;color:var(--text-subtle)}
+.kpi.warn{background:#fffbeb80}
+.kpi .v.amber{color:#b45309}
+.ratio{display:flex;height:4px;border-radius:2px;overflow:hidden;margin-top:8px;background:#f4f4f5}
+.ratio i{display:block;height:100%}
+.u-split{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;margin:4px 16px 8px}
+.u-split i{display:block;height:100%}
+.u-legend{display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 16px 12px;font-size:12px;line-height:16px;color:var(--text-muted)}
+.u-legend b{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+.sup{display:grid;grid-template-columns:1fr 92px 40px;align-items:center;gap:12px;padding:9px 16px;border-top:1px solid var(--border)}
+.sup .n{font-weight:500;line-height:18px}
+.sup .h{font-size:12px;line-height:16px;color:var(--text-muted)}
+.ubar{height:6px;border-radius:3px;background:#f4f4f5;overflow:hidden}
+.ubar i{display:block;height:100%;background:var(--chart)}
+.ubar i.hot{background:#f59e0b}
+.sup .p{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.net{font-weight:500}
+.net.neg{color:#b45309}.net.pos{color:var(--up)}
+.age.old{color:#b45309;font-weight:500}
+.age.stale{color:#b91c1c;font-weight:500}
+.mh{padding:12px 16px;border-top:1px solid var(--border)}
+.mh .t{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mh .t .l{font-size:12px;line-height:16px;color:var(--text-muted);font-weight:500}
+.mh .row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:4px}
+.mh .val{font-size:20px;line-height:28px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.mh .val small{font-size:13px;font-weight:500;color:var(--text-muted);margin-left:2px}
+.mh .d{font-size:12px;line-height:16px;color:var(--text-muted);margin-top:2px}
+.mh svg.spark{flex:none;width:80px;height:28px;display:block}
+.dotb{font-size:12px;line-height:16px;display:inline-flex;align-items:center;gap:6px;color:var(--text-muted)}
+.dotb::before{content:"";width:6px;height:6px;border-radius:50%;background:#16a34a}
+.dotb.w::before{background:#f59e0b}
+.tl{position:relative;margin:4px 16px 0;height:44px;border-radius:var(--radius);background:var(--chrome);border:1px solid var(--border)}
+.tl .day{position:absolute;top:0;bottom:0;border-left:1px solid var(--border)}
+.tl .ev{position:absolute;top:8px;bottom:8px;min-width:4px;border-radius:3px}
+.ev.f{background:var(--down)}.ev.p{background:#f59e0b}.ev.m{background:#a1a1aa}
+.tl-x{position:relative;height:16px;margin:6px 16px 12px;font-size:11px;line-height:16px;color:var(--text-subtle)}
+.tl-x span{position:absolute;transform:translateX(-50%)}
+.inc td{height:44px}
+.ik{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-muted)}
+.ik i{width:8px;height:8px;border-radius:2px}
+.user{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;border:0;background:none;margin-left:4px}
+.user img{width:32px;height:32px;border-radius:50%}
+.user>svg{width:16px;height:16px;color:var(--text-subtle)}
+.shell{flex-direction:row}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+#sidebar{width:240px;flex:none;background:var(--chrome);border-right:1px solid var(--border);display:flex;flex-direction:column}
+#sidebar .brand{height:56px;display:flex;align-items:center;justify-content:space-between;gap:0;padding:0 12px 0 20px;border-bottom:1px solid var(--border);flex:none}
+#sidebar .brand b{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius);color:var(--text-muted);background:none;border:0;position:relative}
+.icon-btn svg{width:20px;height:20px}
+.nav{flex:1;overflow:auto;padding:12px}
+.nav-group{margin-bottom:16px}
+.nav-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;font-weight:500;color:var(--text-subtle);padding:4px 8px 6px}
+.nav-label svg{width:12px;height:12px}
+.nav-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:var(--radius);color:var(--text-muted);font-weight:500}
+.nav-item svg{width:20px;height:20px;color:var(--text-subtle)}
+.nav-item.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-xs);outline:1px solid var(--border)}
+.nav-item.active svg{color:var(--text)}
+.nav-badge{margin-left:auto;font-size:12px;line-height:16px;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:500}
+#topbar{height:56px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 24px 0 16px}
+#topbar .gsearch{width:380px;height:36px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-subtle);background:var(--surface)}
+#topbar .gsearch svg{width:16px;height:16px}
+#topbar .kbd{margin-left:auto;font-size:12px;line-height:16px;padding:1px 6px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted)}
+#topbar .dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
+#topbar .user{margin-left:0}
+.content{padding:16px 32px 24px}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:6px}
+.crumbs svg{width:12px;height:12px;color:var(--text-subtle)}
+#jobs-tabs{display:flex;gap:24px;border-bottom:1px solid var(--border);margin-bottom:16px}
+#jobs-tabs .tab{height:auto;padding:10px 0;gap:6px}
+#jobs-tabs .tab svg{width:16px;height:16px}
+.sub .env{height:24px;padding:0;gap:6px;font-weight:500;color:var(--text)}
+.sub .env svg{width:14px;height:14px;color:var(--text-subtle)}
+.kpi{padding:12px 14px}
+.kpi .m{white-space:normal}
+#flow-card .w-head h2{white-space:nowrap}
+#queues-card th,#queues-card td{padding-left:8px;padding-right:8px}
+#queues-card th:first-child,#queues-card td:first-child{padding-left:16px}
+#queues-card th:last-child,#queues-card td:last-child{padding-right:16px}
+#queues-card td .ubar{width:40px!important}
+.grid-b{grid-template-columns:1fr!important}
+#monitor-card{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+#monitor-card>.w-head,#monitor-card>.mh:last-child{grid-column:1/-1}
+#monitor-card>.mh:nth-child(3),#monitor-card>.mh:nth-child(4){border-left:1px solid var(--border)}
+#monitor-card{display:flex;flex-direction:column}
+#monitor-card>.mh:last-child{margin-top:auto;gap:12px!important;white-space:nowrap}
+.grid-b{display:grid;grid-template-columns:400px 1fr;gap:16px;margin-bottom:16px}
+</style>
+<style id="dark-theme">
+:root{color-scheme:dark;--surface:#18181b;--chrome:#131316;--text:#fafafa;--text-muted:#a1a1aa;--text-subtle:#71717b;--border:#2a2a2f;--border-lip:#3f3f46;--rule:rgba(255,255,255,.1);--accent:#fafafa;--danger:#f87171;--shadow-xs:0 1px 2px rgba(0,0,0,.4)}
+body{background:var(--surface)}
+.btn.primary{color:#18181b}
+.btn .count,.tab.active .count{color:#18181b}
+.cb svg{color:#18181b}.cb.mixed::after{background:#18181b}
+.count{background:#27272a}
+.bulk,.seg a.on{background:#202024}
+tr.sel td{background:#1d1d21}
+tr.g td{background:#141417}tr.g.l1 td{background:#161619}
+.nav-badge{background:rgba(251,191,36,.15);color:#fcd34d}
+.b-new{background:rgba(59,130,246,.15);color:#93c5fd}.b-processing{background:rgba(245,158,11,.15);color:#fcd34d}.b-shipped{background:rgba(139,92,246,.18);color:#c4b5fd}.b-delivered{background:rgba(34,197,94,.15);color:#86efac}.b-cancelled{background:#27272a;color:#a1a1aa}
+.dot{border-color:var(--surface)}
+</style>
+<style id="dark-fixes">
+.tcount,#sidebar .nav-badge[style]{background:rgba(239,68,68,.15)!important;color:#fca5a5!important}
+.b-ok{background:rgba(34,197,94,.15);color:#86efac}
+.b-warn{background:rgba(245,158,11,.15);color:#fcd34d}
+.b-bad{background:rgba(239,68,68,.15);color:#fca5a5}
+.b-off{background:#27272a;color:#a1a1aa}
+.load,.pbar,.ubar,.ratio{background:#27272a}
+.kpi.warn{background:rgba(245,158,11,.06)}
+.kpi .v.amber,.net.neg,.age.old{color:#fbbf24}
+.age.stale{color:#f87171}
+.net.pos,.up{color:#4ade80}
+.down{color:#f87171}
+.live i{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2)}
+.u-split i[style*="#e4e4e7"],.u-legend .sw[style*="#e4e4e7"]{background:#3f3f46!important}
+.u-split i[style*="#93c5fd"],.u-legend .sw[style*="#93c5fd"]{background:#1e40af!important}
+.mark span{background:var(--surface)}
+.ubar i.hot{background:#f59e0b}
+#flow-card polygon[fill="#f59e0b"]{fill-opacity:.18}
+.legend .sw[style*="#f59e0b55"]{background:rgba(245,158,11,.4)!important}
+.user img{box-shadow:0 0 0 1px var(--border)}
+</style>
+<div class="shell">
+<aside id="sidebar"><div class="brand"><b>Moox</b><button class="icon-btn" title="Collapse sidebar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:panel-left-close" aria-hidden="true" class="lucide lucide-panel-left-close"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button></div>
+<nav class="nav">
+<a class="nav-item" style="margin-bottom:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:house" aria-hidden="true" class="lucide lucide-house"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dashboard</a>
+<div class="nav-group"><div class="nav-label">Shop<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shopping-bag" aria-hidden="true" class="lucide lucide-shopping-bag"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>Orders<span class="nav-badge">12</span></a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:package" aria-hidden="true" class="lucide lucide-package"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>Products</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:users" aria-hidden="true" class="lucide lucide-users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Customers</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:tag" aria-hidden="true" class="lucide lucide-tag"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>Categories</a>
+</div>
+<div class="nav-group"><div class="nav-label">Blog<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:file-text" aria-hidden="true" class="lucide lucide-file-text"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Posts</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:user-pen" aria-hidden="true" class="lucide lucide-user-pen"><path d="M11.5 15H7a4 4 0 0 0-4 4v2"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="7" r="4"/></svg>Authors</a>
+</div>
+<div class="nav-group"><div class="nav-label">System<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:layers" aria-hidden="true" class="lucide lucide-layers"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Jobs<span class="nav-badge" style="background:#fef2f2;color:#b91c1c">1,284</span></a>
+</div>
+<div class="nav-group"><div class="nav-label">Settings<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-up" aria-hidden="true" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg></div>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:circle-user" aria-hidden="true" class="lucide lucide-circle-user"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>Users</a>
+<a class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:shield-check" aria-hidden="true" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Roles</a>
+</div>
+</nav>
+</aside>
+<div class="main"><header id="topbar"><div class="gsearch"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:search" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Search or run a command using /<span class="kbd">⌘K</span></div>
+<div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+<button class="icon-btn" id="theme-toggle" title="Switch to light mode" aria-label="Switch to light mode"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:sun" aria-hidden="true" class="lucide lucide-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+
+<button class="icon-btn" title="Notifications"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:bell" aria-hidden="true" class="lucide lucide-bell"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="dot"></span></button>
+<button class="user" title="Dana Okafor · Admin" aria-label="Account menu"><img src="avatar:woman/dana-okafor" alt="Dana Okafor"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg></button>
+</div></header><main class="content"><div class="wrap">
+  <div id="page-header" style="margin-bottom:12px">
+    <div><div class="crumbs"><span>System</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>Jobs</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg><span>Overview</span></div><h1>Jobs</h1>
+      <div class="sub"><span class="env">Datio <span class="be">production · Valkey 8.1</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:chevrons-up-down" aria-hidden="true" class="lucide lucide-chevrons-up-down"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><span class="live"><i></i>Live · SSE</span><span class="dot"></span>4 supervisors on 6 hosts<span class="dot"></span>18 queues</div></div>
+    <div class="actions">
+      <span class="seg"><a>15m</a><a class="on">1h</a><a>6h</a><a>24h</a><a>7d</a></span>
+      <span class="btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:pause" aria-hidden="true" class="lucide lucide-pause"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>Pause all</span>
+    </div>
+  </div>
+  <nav id="jobs-tabs"><a class="tab active">Overview</a><a class="tab">Queues</a><a class="tab">Jobs</a><a class="tab">Failures<span class="tcount">1,284</span></a><a class="tab">Workers</a><a class="tab">Batches</a><a class="tab">Metrics</a><a class="tab">Settings</a></nav>
+  <section id="kpi-strip" class="card">
+    <div class="kpi"><div class="k">Incoming</div><div class="v">6,480<small>/min</small></div><div class="m"><span class="down">+11.2%</span> vs last hour</div></div>
+    <div class="kpi"><div class="k">Processed</div><div class="v">6,142<small>/min</small></div><div class="m">ratio <b style="color:var(--text);font-weight:500">0.95</b> out per in</div></div>
+    <div class="kpi"><div class="k">Drain rate</div><div class="v amber">−338<small>/min</small></div><div class="m">backlog growing, 15 min</div></div>
+    <div class="kpi"><div class="k">In the queue</div><div class="v">58,596</div><div class="m">no drain at current rate</div></div>
+    <div class="kpi warn"><div class="k">Oldest pending</div><div class="v amber">14<small>m 32s</small></div><div class="m mono" style="font-size:11px">archives:extract</div></div>
+    <div class="kpi"><div class="k">Worker utilization</div><div class="v">87<small>%</small></div><div class="ratio"><i style="width:87%;background:var(--chart)"></i></div><div class="m" style="margin-top:6px">111 busy of 128</div></div>
+    <div class="kpi"><div class="k">Failed</div><div class="v">23<small>/min</small></div><div class="m">1,384 in the last hour</div></div>
+  </section>
+  <div class="row2">
+    <section id="flow-card" class="card">
+      <div class="w-head"><div style="display:flex;align-items:baseline;gap:8px"><h2>Incoming vs processed</h2><span class="w-meta">jobs/min</span></div>
+        <div class="legend" style="margin:0"><span><span class="sw" style="background:var(--text)"></span>Incoming</span><span><span class="sw" style="background:var(--chart)"></span>Processed</span><span><span class="sw" style="background:#f59e0b55"></span>Shortfall</span></div></div>
+      <div class="chart" style="height:150px;margin-top:8px">
+        <div class="yax"><div><span>8k</span></div><div><span>7k</span></div><div><span>6k</span></div><div><span>5k</span></div><div><span>4k</span></div></div>
+        <svg viewBox="0 0 720 150" preserveAspectRatio="none" style="height:150px">
+          <polygon fill="#f59e0b" fill-opacity=".22" points="300,71.3 360,63.8 420,56.3 480,52.5 540,56.3 600,48.8 660,52.5 720,57 720,69.7 660,71.3 600,69.4 540,71.3 480,82.5 420,105 360,78.8 300,71.3"/>
+          <polyline fill="none" stroke="var(--chart)" stroke-width="1.75" vector-effect="non-scaling-stroke" points="0,75 60,71.3 120,73.1 180,69.4 240,71.3 300,67.5 360,78.8 420,105 480,82.5 540,71.3 600,69.4 660,71.3 720,69.7"/>
+          <polyline fill="none" stroke="var(--text)" stroke-width="1.5" vector-effect="non-scaling-stroke" points="0,78.8 60,75 120,71.3 180,75 240,67.5 300,71.3 360,63.8 420,56.3 480,52.5 540,56.3 600,48.8 660,52.5 720,57"/>
+        </svg>
+        <div class="mark" style="left:50%"><span>Deploy indexer 2026.12.17-3</span></div>
+      </div>
+      <div class="sub-lbl"><span>Backlog</span><span><b style="color:var(--text);font-weight:500">58,596</b> pending · +17.6k in 30 min</span></div>
+      <div class="chart" style="height:56px;margin-top:0">
+        <svg viewBox="0 0 720 56" preserveAspectRatio="none" style="height:56px">
+          <polygon fill="var(--chart)" fill-opacity=".08" points="0,17.7 60,17.3 120,16.8 180,17.7 240,16.8 300,17.3 360,15.9 420,12.1 480,9.3 540,7.9 600,5.6 660,3.7 720,1.3 720,56 0,56"/>
+          <polyline fill="none" stroke="var(--chart)" stroke-width="1.5" vector-effect="non-scaling-stroke" points="0,17.7 60,17.3 120,16.8 180,17.7 240,16.8 300,17.3 360,15.9 420,12.1 480,9.3 540,7.9 600,5.6 660,3.7 720,1.3"/>
+          <line x1="0" x2="720" y1="55.5" y2="55.5" stroke="var(--border)" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
+      <div class="xax" style="padding-bottom:14px"><span>13:30</span><span>13:40</span><span>13:50</span><span>14:00</span><span>14:10</span><span>14:20</span><span>14:30</span></div>
+    </section>
+    <section id="util-card" class="card">
+      <div class="w-head"><div style="display:flex;align-items:baseline;gap:8px"><h2>Worker utilization</h2><span class="w-meta">time busy, last 15 min</span></div><a class="link">Workers<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+      <div style="display:flex;align-items:baseline;gap:8px;padding:0 16px 4px"><span style="font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.01em">87%</span><span class="w-meta">111 of 128 workers busy · 8 idle · 9 waiting on I/O</span></div>
+      <div class="u-split"><i style="width:80%;background:var(--chart)"></i><i style="width:7%;background:#93c5fd"></i><i style="width:13%;background:#e4e4e7"></i></div>
+      <div class="u-legend"><span><span class="sw" style="background:var(--chart)"></span>Executing <b>80%</b></span><span><span class="sw" style="background:#93c5fd"></span>Waiting on I/O <b>7%</b></span><span><span class="sw" style="background:#e4e4e7"></span>Idle <b>13%</b></span></div>
+      <div class="sup"><div><div class="n mono">supervisor-index</div><div class="h">worker-01, worker-02 · 48 workers</div></div><div class="ubar"><i class="hot" style="width:98%"></i></div><div class="p">98%</div></div>
+      <div class="sup"><div><div class="n mono">supervisor-default</div><div class="h">worker-03 · 40 workers</div></div><div class="ubar"><i class="" style="width:84%"></i></div><div class="p">84%</div></div>
+      <div class="sup"><div><div class="n mono">supervisor-io</div><div class="h">worker-04, worker-05 · 28 workers</div></div><div class="ubar"><i class="" style="width:79%"></i></div><div class="p">79%</div></div>
+      <div class="sup"><div><div class="n mono">supervisor-low</div><div class="h">worker-06 · 12 workers</div></div><div class="ubar"><i class="" style="width:41%"></i></div><div class="p">41%</div></div>
+    </section>
+  </div>
+  <section id="queues-card" class="card" style="margin-bottom:16px">
+    <div class="w-head"><div style="display:flex;align-items:baseline;gap:8px"><h2>Queue drain</h2><span class="w-meta">sorted by oldest pending job</span></div><a class="link">All 18 queues<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" data-icon="lucide:arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+    <table>
+      <thead><tr><th>Queue</th><th>Backend</th><th class="num">Pending</th><th class="num">In /min</th><th class="num">Out /min</th><th class="num">Drain /min</th><th class="num">Time to drain</th><th class="num">Oldest pending</th><th>Utilization</th><th>Health</th></tr></thead>
+      <tbody>
+        <tr><td class="mono qn">archives:extract</td><td><span class="be-tag">Valkey</span></td><td class="num">74</td><td class="num">82</td><td class="num">70</td><td class="num"><span class="net neg">−12</span></td><td class="num muted">never</td><td class="num"><span class="age stale">14m 32s</span></td><td><span class="ubar" style="display:inline-block;width:56px;vertical-align:middle"><i class="hot" style="width:100%"></i></span> <span class="muted" style="margin-left:6px">100%</span></td><td><span class="badge b-bad">Starving</span></td></tr>
+        <tr><td class="mono qn">packages:index</td><td><span class="be-tag">Valkey</span></td><td class="num">21,480</td><td class="num">2,980</td><td class="num">2,410</td><td class="num"><span class="net neg">−570</span></td><td class="num muted">never</td><td class="num"><span class="age old">6m 08s</span></td><td><span class="ubar" style="display:inline-block;width:56px;vertical-align:middle"><i class="hot" style="width:98%"></i></span> <span class="muted" style="margin-left:6px">98%</span></td><td><span class="badge b-warn">Backlog growing</span></td></tr>
+        <tr><td class="mono qn">downloads:aggregate</td><td><span class="be-tag">Postgres</span></td><td class="num">12,604</td><td class="num">610</td><td class="num">860</td><td class="num"><span class="net pos">+250</span></td><td class="num muted">50 min</td><td class="num"><span class="age old">4m 51s</span></td><td><span class="ubar" style="display:inline-block;width:56px;vertical-align:middle"><i class="" style="width:92%"></i></span> <span class="muted" style="margin-left:6px">92%</span></td><td><span class="badge b-ok">Draining</span></td></tr>
+        <tr><td class="mono qn">packages:metadata</td><td><span class="be-tag">Valkey</span></td><td class="num">8,912</td><td class="num">1,020</td><td class="num">1,180</td><td class="num"><span class="net pos">+160</span></td><td class="num muted">56 min</td><td class="num"><span class="age ">1m 12s</span></td><td><span class="ubar" style="display:inline-block;width:56px;vertical-align:middle"><i class="" style="width:86%"></i></span> <span class="muted" style="margin-left:6px">86%</span></td><td><span class="badge b-ok">Draining</span></td></tr>
+        <tr><td class="mono qn">vulnerabilities:scan</td><td><span class="be-tag">Valkey</span></td><td class="num">3,210</td><td class="num">505</td><td class="num">512</td><td class="num"><span class="net pos">+7</span></td><td class="num muted">—</td><td class="num"><span class="age ">48 s</span></td><td><span class="ubar" style="display:inline-block;width:56px;vertical-align:middle"><i class="" style="width:81%"></i></span> <span class="muted" style="margin-left:6px">81%</span></td><td><span class="badge b-ok">Steady</span></td></tr>
+        <tr><td class="mono qn">webhooks:dispatch</td><td><span class="be-tag">Valkey</span></td><td class="num">1,402</td><td class="num">655</td><td class="num">640</td><td class="num"><span class="net neg">−15</span></td><td class="num muted">never</td><td class="num"><span class="age ">22 s</span></td><td><span class="ubar" style="display:inline-block;width:56px;vertical-align:middle"><i class="" style="width:74%"></i></span> <span class="muted" style="margin-left:6px">74%</span></td><td><span class="badge b-ok">Steady</span></td></tr>
+        <tr><td class="mono qn">search:reindex</td><td><span class="be-tag">Postgres</span></td><td class="num">812</td><td class="num">240</td><td class="num">290</td><td class="num"><span class="net pos">+50</span></td><td class="num muted">16 min</td><td class="num"><span class="age ">14 s</span></td><td><span class="ubar" style="display:inline-block;width:56px;vertical-align:middle"><i class="" style="width:63%"></i></span> <span class="muted" style="margin-left:6px">63%</span></td><td><span class="badge b-ok">Draining</span></td></tr>
+        <tr><td class="mono qn">notifications:mail</td><td><span class="be-tag">Postgres</span></td><td class="num">318</td><td class="num">184</td><td class="num">184</td><td class="num"><span class="net ">0</span></td><td class="num muted">—</td><td class="num"><span class="age ">6 s</span></td><td><span class="ubar" style="display:inline-block;width:56px;vertical-align:middle"><i class="" style="width:38%"></i></span> <span class="muted" style="margin-left:6px">38%</span></td><td><span class="badge b-ok">Steady</span></td></tr>
+        <tr><td class="mono qn">sitemaps:generate</td><td><span class="be-tag">Valkey</span></td><td class="num">96</td><td class="num">10</td><td class="num">12</td><td class="num"><span class="net pos">+2</span></td><td class="num muted">48 min</td><td class="num"><span class="age ">3 s</span></td><td><span class="ubar" style="display:inline-block;width:56px;vertical-align:middle"><i class="" style="width:22%"></i></span> <span class="muted" style="margin-left:6px">22%</span></td><td><span class="badge b-ok">Steady</span></td></tr>
+        <tr><td class="mono qn muted">mirrors:sync</td><td><span class="be-tag">Postgres</span></td><td class="num muted">4,018</td><td class="num muted">34</td><td class="num muted">0</td><td class="num muted">—</td><td class="num muted">paused</td><td class="num muted">2h 10m</td><td><span class="ubar" style="display:inline-block;width:56px;vertical-align:middle"></span> <span class="muted" style="margin-left:6px">0%</span></td><td><span class="badge b-off">Paused</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+  <div class="grid-b">
+    <section id="monitor-card" class="card">
+      <div class="w-head"><div style="display:flex;align-items:baseline;gap:8px"><h2>Monitoring health</h2><span class="w-meta">3 collectors</span></div><span class="badge b-warn">Degraded</span></div>
+      <div class="mh">
+        <div class="t"><span class="l">Lost events</span><span class="dotb w">above 0.01%</span></div>
+        <div class="row"><div><div class="val">0.04<small>%</small></div><div class="d">312 of 784k dropped, last hour</div></div>
+          <svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none"><polyline fill="none" stroke="#f59e0b" stroke-width="1.5" points="0,26 10,26 20,25 30,26 40,26 50,24 60,25 70,18 80,10 90,6 100,12 110,16 120,14"/></svg></div>
+      </div>
+      <div class="mh">
+        <div class="t"><span class="l">Buffer utilization</span><span class="dotb">below 80%</span></div>
+        <div class="row" style="align-items:center"><div><div class="val">62<small>%</small></div><div class="d">31.2k of 50k slots · peak 74% at 14:08</div></div></div>
+        <div class="ubar" style="margin-top:8px;position:relative;overflow:visible"><i style="width:62%;border-radius:3px"></i><span style="position:absolute;left:80%;top:-3px;height:12px;border-left:1px dashed var(--text-subtle)"></span></div>
+      </div>
+      <div class="mh">
+        <div class="t"><span class="l">Collector latency p95</span><span class="dotb">below 500 ms</span></div>
+        <div class="row"><div><div class="val">180<small>ms</small></div><div class="d">slowest: collector-2, 240 ms</div></div>
+          <svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none"><polyline fill="none" stroke="var(--chart)" stroke-width="1.5" points="0,18 10,17 20,19 30,16 40,18 50,15 60,12 70,10 80,14 90,16 100,15 110,17 120,16"/></svg></div>
+      </div>
+      <div class="mh" style="display:flex;gap:16px;background:var(--chrome);border-radius:0 0 var(--radius-lg) var(--radius-lg)">
+        <span class="dotb">collector-1</span><span class="dotb w">collector-2</span><span class="dotb">collector-3</span><span class="w-meta" style="margin-left:auto">last event 0.4 s</span>
+      </div>
+    </section>
+    <section id="incidents-card" class="card">
+      <div class="w-head"><div style="display:flex;align-items:baseline;gap:8px"><h2>Incident history</h2><span class="w-meta">last 7 days · 6 incidents</span></div>
+        <div class="legend" style="margin:0"><span class="ik"><i style="background:var(--down)"></i>Failure spike</span><span class="ik"><i style="background:#f59e0b"></i>Performance drop</span><span class="ik"><i style="background:#a1a1aa"></i>Monitoring gap</span></div></div>
+      <div class="tl">
+        <span class="day" style="left:14.28%"></span><span class="day" style="left:28.57%"></span><span class="day" style="left:42.85%"></span><span class="day" style="left:57.14%"></span><span class="day" style="left:71.42%"></span><span class="day" style="left:85.71%"></span>
+        <span class="ev p" style="left:8%;width:1.2%"></span><span class="ev f" style="left:33.5%;width:0.6%"></span><span class="ev m" style="left:47%;width:2%"></span><span class="ev f" style="left:64.2%;width:1.6%"></span><span class="ev p" style="left:96.2%;width:1.4%"></span><span class="ev f" style="left:97.8%;width:0.6%"></span>
+      </div>
+      <div class="tl-x"><span style="left:7.1%">Fri 11</span><span style="left:21.4%">Sat 12</span><span style="left:35.7%">Sun 13</span><span style="left:50%">Mon 14</span><span style="left:64.3%">Tue 15</span><span style="left:78.6%">Wed 16</span><span style="left:92.9%">Today</span></div>
+      <table class="inc">
+        <thead><tr><th>Incident</th><th>Started</th><th class="num">Duration</th><th>Scope</th><th class="num">Peak</th></tr></thead>
+        <tbody>
+          <tr><td><span style="display:inline-flex;align-items:center;gap:8px"><i style="width:8px;height:8px;border-radius:2px;background:#f59e0b"></i><span style="font-weight:500">Backlog growing faster than drain</span></span></td><td class="muted">Today, 14:04</td><td class="num muted">ongoing</td><td class="mono muted">packages:index</td><td class="num">−570/min</td></tr>
+          <tr><td><span style="display:inline-flex;align-items:center;gap:8px"><i style="width:8px;height:8px;border-radius:2px;background:var(--down)"></i><span style="font-weight:500">RegistryTimeoutException spike</span></span></td><td class="muted">Today, 14:07</td><td class="num muted">6 min</td><td class="mono muted">packages:index</td><td class="num">212 failed/min</td></tr>
+          <tr><td><span style="display:inline-flex;align-items:center;gap:8px"><i style="width:8px;height:8px;border-radius:2px;background:var(--down)"></i><span style="font-weight:500">DeadlockDetected on upsert</span></span></td><td class="muted">Tue 15, 09:12</td><td class="num muted">27 min</td><td class="mono muted">downloads:aggregate</td><td class="num">88 failed/min</td></tr>
+          <tr><td><span style="display:inline-flex;align-items:center;gap:8px"><i style="width:8px;height:8px;border-radius:2px;background:#a1a1aa"></i><span style="font-weight:500">Collector buffer overflow</span></span></td><td class="muted">Mon 14, 02:40</td><td class="num muted">48 min</td><td class="mono muted">collector-2</td><td class="num">4.1k events lost</td></tr>
+          <tr><td><span style="display:inline-flex;align-items:center;gap:8px"><i style="width:8px;height:8px;border-radius:2px;background:var(--down)"></i><span style="font-weight:500">TarballChecksumMismatch spike</span></span></td><td class="muted">Sun 13, 13:55</td><td class="num muted">9 min</td><td class="mono muted">archives:extract</td><td class="num">41 failed/min</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div></main></div>
+</div>

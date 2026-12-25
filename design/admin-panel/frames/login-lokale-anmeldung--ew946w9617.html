@@ -1,0 +1,21 @@
+<style>
+body{background:var(--chrome);color:var(--text);font:14px/20px Inter}
+main{height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px}
+#brand{font:600 18px/24px Inter}
+#login{width:432px;padding:32px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
+h1{font:600 24px/32px Inter;letter-spacing:-.6px}
+p{margin-top:8px;color:var(--text-muted)}
+form{margin-top:24px;display:grid;gap:20px}
+label,button{font-weight:500}
+.field,button{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--border);border-bottom-color:var(--border-lip);border-radius:var(--radius);box-shadow:var(--shadow-xs)}
+.field{margin-top:8px;font-weight:400}
+input{flex:1;min-width:0}
+svg{width:18px;height:18px;color:var(--text-muted)}
+button{justify-content:center;width:100%}
+.primary{margin-top:4px;background:var(--accent);color:var(--surface);border-color:var(--accent)}
+#sso{margin-top:24px;padding-top:24px;border-top:1px solid var(--border)}
+#sso svg{color:inherit;width:16px}
+</style>
+<main><div id="brand">Moox</div><section id="login"><h1>Lokal anmelden</h1><p>Nutze die Zugangsdaten deines lokalen Kontos.</p><form id="credentials"><label>E-Mail-Adresse<span class="field"><input value="maren.holt@example.com"></span></label>
+<label>Passwort<span class="field"><input type="password" value="demopassword"><icon name="eye"></icon></span></label>
+<button class="primary">Anmelden</button></form><div id="sso"><button><icon name="arrow-left" variant="micro"></icon>Zurück zum Single Sign-on</button></div></section></main>
