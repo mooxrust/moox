@@ -1,8 +1,8 @@
 # Work
 
-Milestones, plans and issues live here as files. They are readable offline and versioned with the code. The binding rules for everyone are the [working agreements](../README.md#working-agreements). This file is the contract for the format.
+Issues live here as files. They are readable offline and versioned with the code. The binding rules for everyone are the [working agreements](../README.md#working-agreements). This file is the contract for the format.
 
-[`STATUS.md`](../STATUS.md) is the index of open issues, plans and milestones. It is generated and has no content of its own.
+[`STATUS.md`](../STATUS.md) is the index of open issues. It is generated and has no content of its own.
 
 ```sh
 just status      # write STATUS.md
@@ -17,9 +17,7 @@ Run both after every change in `work/` and commit the index with it. When a merg
 work/
 ├── README.md
 ├── scopes.md                                  # fixed list of scopes
-├── templates/                                 # copy these
-├── milestones/<product>_<topic>.md
-├── plans/<product>/<component>_<topic>.md
+├── templates/issue.md                         # issue template
 └── issues/
     ├── inbox/<topic>_<id>.md                  # scope not known yet
     └── <product>/<component>_<topic>_<id>.md
@@ -29,89 +27,58 @@ Products are `moox`, `datio`, `laraverse` and `alf`. `repo` holds work on the mo
 
 `<component>` drops the product prefix, so files sort by component: `moox-jobs` becomes `jobs_…`, `datio-worker` becomes `worker_…`. Use `app_…` when the component has the same name as its product, `all_…` for a whole product and `source_…` for `datio/datio-source-*`.
 
-| Object | Question | Size |
-| --- | --- | --- |
-| Milestone | Which result, by when? | May span several plans and products |
-| Plan | What do we build, and why this way? | One topic with a fixed scope |
-| Issue | What is to be done? | One branch, one merge |
-| Sub-issue | Part of an issue | Only when an issue is too large |
-
-A plan is our epic. There is no separate epic object.
-
-Small, clear tasks need no plan. Write one for work that touches several components, changes a contract or is hard to undo.
-
 ## Scope
 
-A scope is `<product>/<component>`. The valid names are fixed in [`scopes.md`](scopes.md), including planned components. Do not invent scopes in a plan or issue.
+A scope is `<product>/<component>`. The valid names are fixed in [`scopes.md`](scopes.md), including planned components. Do not invent scopes in an issue.
 
 Crate, package and blueprint of the same name are one component. `moox/moox-jobs` covers `crates/moox-jobs` and `packages/moox-jobs`, `datio/*` covers every Datio component.
 
-Plans and issues declare two lists:
+Issues declare two lists:
 
 - `scope` is the area the work belongs to.
 - `affects` lists further areas the work may change.
 
 Reading is allowed everywhere. Changes outside both lists follow the [scope rule](../README.md#scope). `work/`, `STATUS.md` and `pnpm-lock.yaml` are shared and always allowed.
 
-A plan is stored under the product of its first scope. Other products go into `affects`, never into a second copy.
+Store each issue under the product of its first scope. List additional affected components in `affects`.
+
+### Checking changed paths
+
+Run `just scope` after fetching. It compares the working tree with the merge base of HEAD and `origin/main`, including staged changes, unstaged changes and non-ignored untracked files. Moves check both paths. Set `MOOX_SCOPE_BASE` for another base revision. Pull request CI supplies the base SHA and uses `MOOX_SCOPE_BRANCH` for the source branch on a detached checkout.
+
+The check combines `scope` and `affects` from changed issue files assigned to that branch with status `active` or `done`. Issues already marked `done` at the merge base grant no scope, even if moved or edited. Keep new claims through review. Without a matching claim only shared paths pass. A parent issue grants no extra scope.
+
+The component directory under `crates/`, `packages/` or `blueprints/` identifies its [registered scope](scopes.md). The same registry lists repository paths and allowed wildcards. Unknown and ambiguous paths fail. A passing result describes path coverage across the branch. It cannot verify approval, attribute individual lines to issues or detect changes to an interface used by untouched consumers.
 
 ## What to read
 
-Do not read every plan. For a given scope:
+Start with [the index](../STATUS.md). Read the issue you are working on, its parent and relevant blockers. Check other issues whose `scope` or `affects` includes your component or a matching wildcard. Read their details when the work overlaps. Consult the component READMEs for current behavior.
 
-| Plans | Read |
-| --- | --- |
-| The plan you work on and those in its `depends_on` | Full text |
-| Other plans whose `scope` or `affects` contains your scope or its product wildcard | Front matter with `summary` |
-| Plans of components your code depends on | `summary` |
-| Everything else, and plans that are `implemented`, `rejected` or `superseded` | Nothing |
-
-Open a full plan only when its summary is relevant to the task. To list every summary:
+### Branch overview
 
 ```sh
-grep -rE '^(status|scope|affects|summary):' work/plans
+just issues
+just issues 'datio/datio-source-*'
+just context moox/moox-jobs
 ```
+
+Both commands are read-only and use local Git data. Run `git fetch --all` separately to refresh remote-tracking refs. Only this worktree includes uncommitted edits. Other branches contribute their committed issue versions. Branch ages refer to tip commits. Identical tips share one source label.
+
+The overview starts with this checkout and compares local and remote branches with `origin/main` (fallback: `main`, then HEAD). Base-only issues remain visible until merged. Older priority labels appear as `legacy:`. Branches contribute changes since their common ancestor. Exact issue blobs already in the base history are suppressed on other branches, including identical squash results. This comparison cannot prove that a branch was merged when the issue text changed.
+
+Filters match `scope` and `affects`, including registered wildcards. Distinct active assignees for one ID produce a `CONFLICT` warning even when only one claim matches the filter. Follow the [claim protocol](#claim-an-issue) before taking work. `just context` also follows parents and blockers across scopes, including completed prerequisites. Use the source and issue path to inspect another version with `git show <ref>:<path>`.
 
 ## References
 
-A reference is stored once, on the dependent side. The reverse direction is searched, not written down.
+Use issue IDs in front matter. Store each relationship on the dependent issue.
 
-| Field | In | Points to | Example |
-| --- | --- | --- | --- |
-| `milestone` | Plan, issue | One milestone | `moox_admin` |
-| `plan` | Issue | One plan | `moox/admin_themes` |
-| `parent` | Sub-issue | One issue | `k7f3q` |
-| `blocked_by` | Issue | Issues | `[m2x8d]` |
-| `depends_on` | Plan | Plans | `[moox/admin_themes]` |
-
-- Milestones and plans are referenced by path without `.md`, issues by `id` only.
-- Without its own value, an issue inherits `milestone` and `plan` from its parent, then `milestone` from its plan.
-- An issue starts when everything in `blocked_by` is `done`. A plan becomes `accepted` when everything in `depends_on` is `accepted` or `implemented`.
-- Dangling references and cycles are errors. When renaming a plan or milestone, update its references in the same change.
-
-## Milestones
-
-Template: [`templates/milestone.md`](templates/milestone.md). Status is `open` or `closed`, `due` is optional. The body states the goal and when it is reached. Do not list plans or issues in it.
-
-## Plans
-
-Template: [`templates/plan.md`](templates/plan.md). `summary` is one sentence that lets a reader decide whether the plan matters to them.
-
-| Status | Meaning | Code allowed |
-| --- | --- | --- |
-| `draft` | In progress, may be on `main` | No, only experiments outside `main` |
-| `accepted` | Approved by a maintainer | Yes |
-| `implemented` | Done, the READMEs are the contract now | Only through new issues |
-| `rejected` | Dropped, with the reason | No |
-| `superseded` | Replaced, with a link to the successor | No |
-
-A plan separates what is decided, proposed and open, and what is verified, tested or assumed. Implementation steps are issues that reference the plan.
-
-When a plan is implemented, its lasting part moves into the README of the component. The plan stays as the reasoning behind it. A plan is never the operating contract.
+- `parent` groups related work under one issue. It does not confer approval or impose an execution order.
+- `blocked_by` lists prerequisites. Start work only when all listed issues are `done`.
+- Missing IDs and cycles in either relationship are errors.
 
 ## Issues
 
-Template: [`templates/issue.md`](templates/issue.md).
+Use the [issue template](templates/issue.md) for tasks and architecture decisions. For cross-component work, contract changes or decisions that are hard to reverse, record the alternatives, trade-offs, evidence and open questions in the issue. Distinguish proposals from approved decisions. Track separate implementation steps as child issues. Document shipped behavior in the component README.
 
 | Status | Meaning | Set by |
 | --- | --- | --- |
@@ -122,9 +89,9 @@ Template: [`templates/issue.md`](templates/issue.md).
 | `dropped` | Not planned, with the reason | A human |
 
 - `type` is `bug`, `feature`, `task` or `docs`.
-- `priority` follows the [priorities and temporary storage compatibility rules](#priorities).
+- `priority` follows the [priority definitions](#priorities).
 - Issues without a scope go to `issues/inbox/`. They move to their product when they become `ready`.
-- Finished issues stay in place, so references keep working.
+- You may delete an issue recorded as `done` in Git history after checking all references and correcting any that would break or become misleading. Search the repository for the issue ID and filename, including links and `parent` and `blocked_by` fields. Update or remove obsolete references before deleting the file. If a link needs to preserve historical context, point it to the file at a specific commit. Keep the issue if any reference remains unresolved.
 - `github` stays empty. It is reserved for a later sync with GitHub.
 
 The `id` has five random characters and starts with a letter. It never changes, even when the file is renamed. Create one with:
@@ -132,6 +99,23 @@ The `id` has five random characters and starts with a letter. It never changes, 
 ```sh
 LC_ALL=C tr -dc 'a-z' </dev/urandom | head -c 1; LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 4; echo
 ```
+
+### Writing issues
+
+Use the [assigned worktree](#local-agent-worktrees) on a published [working branch](#branch-names) whose tip matches `origin`. Confirm the [worker identity](#identity-registry) first. Pass the actual `user_worker` prefix explicitly. Keep `work/` and `STATUS.md` clean. Configure [signing](../README.md#commit-signing) and authenticate the GitHub CLI before publication.
+
+These examples **commit and push immediately**. Substitute the assigned identity and actual issue details.
+
+```sh
+just issue-create alf_codex "Document queue retries" --type docs --priority 4 --scope moox/moox-jobs --description "Explain the retry policy." --done "The Jobs README includes a retry example."
+just issue-claim a1234 alf_codex
+```
+
+Creation generates a five-character ID and starts at `open`. The defaults are `task`, P7 and the inbox. Repeat `--scope`, `--affects`, `--blocked-by` and `--done` as needed. Use `--parent <id>` for grouping. See `just issue-create --help` and `just issue-claim --help`.
+
+Claiming requires a scoped, unassigned `ready` issue with completed blockers. Only use `--direct-request` for an explicit maintainer instruction to implement an `open` issue. It does not set `ready`. Neither command creates a branch or grants human approval.
+
+Both commands refresh refs, check other worktrees and branches, validate the index and sign a commit limited to the issue and index. After pushing, they recheck claims and request signature verification through `gh` for standard GitHub HTTPS and SSH remotes. A conflict requires a maintainer decision even if the push succeeded. Never begin implementation after a failed check. Inspect `git status` and the published tip before retrying. A signing failure can leave staged files, a rejected push leaves a local commit, and a post-publication failure leaves the remote commit in place.
 
 ### Priorities
 
@@ -147,7 +131,7 @@ LC_ALL=C tr -dc 'a-z' </dev/urandom | head -c 1; LC_ALL=C tr -dc 'a-z0-9' </dev/
 
 Start at P1, subject to readiness, dependencies, scope and existing claims. P7 is for triage, not a normal implementation priority.
 
-**Storage transition:** These are the agreed priority definitions. The current issue front matter, template and `just status` / `just work-check` tooling still accept the legacy values `1` to `4` and `backlog`. The current generated index therefore has legacy priority labels, not verified P1–P7 classifications. Do not treat existing values as automatically reclassified, insert unsupported values or edit `STATUS.md` by hand. The next tooling change must migrate the validator, generator and template to numeric `1` through `7`, reassess the open issues (not mechanically renumber them), and regenerate and validate the index. Until then, keep compatible front matter and explicitly state the new classification for newly assessed work in its description. A local worker must validate the migration with `just status` and `just work-check`.
+**Priority storage:** Use an integer from `1` through `7` in issue front matter. The status index shows the corresponding P1–P7 labels. Issues closed before migration retain their historical numeric values.
 
 ### Identity registry
 
@@ -210,6 +194,22 @@ git log --all --not origin/main --source --name-status --format='%h %S %an, %ar:
 ```
 
 Fetching updates remote-tracking references; it does not integrate work into the current branch. Inspect other relevant branch heads, work items, commits and diffs before changing the same scope. Do not automatically pull, merge, rebase, reset or stash to make states look identical. In a GitHub-only environment, inspect the available remote branches, commits and work files instead and state that local-only work and uncommitted files are invisible. Commit new issues and claims immediately and publish them as soon as possible. `STATUS.md` is an index of the checked-out state, not the live state of every worker.
+
+### Local agent worktrees
+
+Follow the [parallel work agreement](../README.md#parallel-work). After discovery, use `git worktree list` and `git branch -vv` to check the path and branch. Resume only a worktree assigned to your session. If the branch is already checked out elsewhere, resolve ownership before continuing. Never force a second checkout.
+
+For a new branch, set `branch` to the [worker branch name](#branch-names) and `base` to the verified base commit. From the repository root, create a sibling worktree as part of the [claim procedure](#claim-an-issue).
+
+```sh
+git worktree add -b "$branch" "../$branch" "$base"
+cd "../$branch"
+git push -u origin "$branch"
+```
+
+Publish the claim and check for competing claims before implementation. Run edits and checks from the assigned worktree. Keep generated apps, local environment files and dependencies there. For a fresh development environment, use `just setup` only after checking the [app settings](../blueprints/README.md). Worktrees share host services. Reserve distinct ports, domains and databases or use an isolated runtime before generating apps, migrating or running checks that use those resources. Check command defaults for shared database targets.
+
+After merge, stop your processes and inspect `git status --short --branch` and any ignored local data worth keeping. Preserve unpublished commits, changes and local data. From outside the clean worktree, run `git worktree remove "<path>"` for your own finished worktree before deleting its branch. If removal fails, investigate without forcing it. Leave other sessions and their claims intact.
 
 ### Worker coordination
 

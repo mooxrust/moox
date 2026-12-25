@@ -3,11 +3,9 @@ id: nvp9s
 title: Protect apps and APIs before any public exposure
 type: feature
 status: open
-priority: 4
+priority: 2
 scope: [moox/moox-user]
 affects: [moox/moox-permission, moox/moox-admin, moox/moox-jobs, datio/datio-core]
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:
@@ -20,7 +18,7 @@ github:
 
 The APIs are open. Authentication, session hardening and CSRF protection are not in place. Until then, apps must not be reachable from outside.
 
-This work crosses several components. It probably needs a plan first.
+This work crosses several components. Record the authentication and session design here before implementation.
 
 ## Done when
 

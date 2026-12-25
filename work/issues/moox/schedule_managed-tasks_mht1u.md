@@ -3,11 +3,9 @@ id: mht1u
 title: Manage scheduled tasks from the UI and the database
 type: feature
 status: open
-priority: 3
+priority: 2
 scope: [moox/moox-schedule]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

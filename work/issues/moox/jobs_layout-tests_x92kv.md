@@ -3,11 +3,9 @@ id: x92kv
 title: Test the Jobs UI with extreme layouts
 type: task
 status: open
-priority: 3
+priority: 5
 scope: [moox/moox-jobs]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

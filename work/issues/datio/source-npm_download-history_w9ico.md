@@ -3,11 +3,9 @@ id: w9ico
 title: Store the npm download history back to 2015
 type: feature
 status: open
-priority: 3
+priority: 5
 scope: [datio/datio-source-npm]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

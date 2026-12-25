@@ -1,26 +1,40 @@
 ---
-title: Admin themes
-summary: Admin themes per tenant on top of a platform theme, stored in the database and active without a new build.
-status: draft
+id: ftxjg
+title: Support platform and tenant admin themes
+type: feature
+status: open
+priority: 4
 scope: [moox/moox-admin]
 affects: [moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-core, datio/datio-worker, datio/datio-webshell]
-milestone:
-depends_on: []
-owner: adrolli
+parent: karc4
+blocked_by: []
+assignee:
 github:
 ---
 
-# Admin themes
+# Support platform and tenant admin themes
 
-## Summary
+## Description
+
+Store platform defaults and tenant overrides in the database. Resolve the open questions below before implementation.
+
+## Done when
+
+- Admin packages share the platform theme when tenancy is disabled.
+- A tenant inherits platform defaults and can override or reset individual settings without affecting other tenants.
+- Verify changes without rebuilding assets and test tenant isolation, cache invalidation and fallback behavior.
+
+## Design proposal
+
+Original proposal owner: `adrolli`.
 
 Every tenant can have its own admin theme. It holds only the differences from the platform theme. As long as there is no tenancy, the platform theme applies everywhere.
 
 The later transition needs no rebuild if three things are fixed from the start: every stored theme carries a scope of validity, exactly one place determines the current tenant, and packages know nothing about tenants.
 
-The theme lives in `moox-admin`, together with the admin shell, components and page templates. How these stay uniform across all packages is described in [Consistent admin UI](admin_consistency.md).
+The theme lives in `moox-admin`, together with the admin shell, components and page templates. How these stay uniform across all packages is described in [Consistent admin UI](admin_shared-ui_karc4.md).
 
-This plan is a draft. Implementation is not approved. What is decided and what is only proposed is listed under [Decisions](#decisions).
+This design is a draft. Implementation is not approved. What is decided and what is only proposed is listed under [Decisions](#decisions).
 
 ## Which theme applies
 
@@ -117,7 +131,7 @@ The tests ran in small experiments outside the repository, not in a Laravel Rust
 | A crate can bring `moox-admin`, duplicate entries are merged | Verified in source | laravel-rust 0.5.0 |
 | A query can name its database connection explicitly | Verified in source | laravel-rust 0.5.0 |
 | Laravel Rust passes values such as the tenant on to jobs | Verified in source | laravel-rust 0.5.0 |
-| Moox plans tenant separation through permissions and row-level security | Only indicated | README, neither in `STATUS.md` nor in code |
+| Moox considers tenant separation through permissions and row-level security | Only indicated | See the [tenancy issue](all_tenancy_hg426.md) for the current scope |
 | Tenants are customers or organizations within a platform | Assumed | To be decided |
 | Separate databases per tenant work with this design | Assumed | Derived from source, not tested |
 
@@ -152,7 +166,7 @@ The technical design in this document, including the use of tweakcn.
 1. **What is a tenant?** Proposal: a customer or organization within a platform, with any number of domains. The key depends on this.
 2. **What may a tenant change?** Proposal: colors, font, radii and logo. Layout and status colors stay with the platform.
 3. **Does Jobs belong to the platform or the tenant?** Jobs manages all queues of the platform today. Proposal: it always shows the platform theme.
-4. **How are tenants separated?** One shared database or one per tenant. This plan supports both. The decision belongs in a separate tenancy plan.
+4. **How are tenants separated?** One shared database or one per tenant. This proposal supports both. The decision belongs in the [tenancy issue](all_tenancy_hg426.md).
 5. **Does tenancy come before themes?** Proposal: no. The definition of a tenant is enough at first, the implementation can follow later.
 6. **Which finished themes do we ship?** All 42 from tweakcn or a small selection.
 

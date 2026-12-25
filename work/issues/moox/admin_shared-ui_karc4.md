@@ -1,24 +1,37 @@
 ---
-title: Consistent admin UI
-summary: One crate, moox-admin, supplies shell, components and fixed page templates to every package, loaded at runtime.
-status: draft
+id: karc4
+title: Deliver the shared admin UI
+type: feature
+status: open
+priority: 2
 scope: [moox/moox-admin]
 affects: [moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-core, datio/datio-worker, datio/datio-webshell, repo/npm, repo/docs]
-milestone:
-depends_on: []
-owner: adrolli
+parent:
+blocked_by: []
+assignee:
 github:
 ---
 
-# Consistent admin UI
+# Deliver the shared admin UI
 
-## Summary
+## Description
+
+Jobs and Datio need a common shell and page layout. Resolve the open design decisions below before implementation.
+
+## Done when
+
+- Render a representative Jobs page and a Datio page using the same navigation, shared controls and page templates.
+- Verify direct navigation, keyboard access, narrow layouts and loading, empty and error states in both integrations.
+
+## Design proposal
+
+Original proposal owner: `adrolli`.
 
 Consistency comes from packages not being able to define placement themselves. A package only describes what a page contains. The shared UI decides where title, actions, filters and pagination go.
 
 Everything shared lives in one package, `moox-admin`: admin shell, components, page templates and theme. Every package with an admin UI brings it as a dependency and therefore also runs alone.
 
-Four rules carry the plan:
+Four rules carry the proposal:
 
 1. **One source.** All components come from `moox-admin`. No package has its own buttons, tables or dialogs.
 2. **Fixed page templates.** Every page uses one of five templates. They have named slots and no option for a different arrangement.
@@ -27,7 +40,7 @@ Four rules carry the plan:
 
 Shared components alone are not enough. When they are built into every package, packages drift apart again with every update.
 
-This plan is a draft. Implementation is not approved. What is decided and what is only proposed is listed under [Decisions](#decisions).
+This design is a draft. Implementation is not approved. What is decided and what is only proposed is listed under [Decisions](#decisions).
 
 ## Where it diverges today
 
@@ -47,7 +60,7 @@ The cause is structural. `moox-test` and `datio-worker` cannot import Button and
 
 ## Same components
 
-`moox-admin` is the crate from the [theme plan](admin_themes.md), plus a frontend package of the same name. Together they supply the theme and these layers:
+`moox-admin` is the crate from the [theme proposal](admin_themes_ftxjg.md), plus a frontend package of the same name. Together they supply the theme and these layers:
 
 | Layer | Content | For packages |
 | --- | --- | --- |
@@ -152,7 +165,7 @@ The templates were written as TypeScript types, and every page was rebuilt with 
 | Classes | List | Nothing essential |
 | Health | Overview | Readings become metrics |
 
-### What Jobs changed in the plan
+### What Jobs changed in the proposal
 
 - **Views** are a separate slot of the list. Without them, Jobs and Failures would each need two tables on one page.
 - **Area status in the frame.** "Live", "Polling" and "Stale" apply to the whole package. The frame gets exactly one slot for it.
@@ -247,7 +260,7 @@ The admin shell is part of `moox-admin` and not a separate application. Every pa
 
 Whether a login is required depends neither on the shell nor on visible navigation.
 
-- **The server protects.** It checks every page and every API request. A hidden menu protects nothing. This protection is still missing: the APIs are [open](../../issues/moox/user_api-protection_nvp9s.md).
+- **The server protects.** It checks every page and every API request. A hidden menu protects nothing. This protection is still missing: the APIs are [open](user_api-protection_nvp9s.md).
 - **The shell only displays.** If the app has a login, the shell supplies the login form and user menu in the shared look.
 
 ### What does not belong in the package
@@ -281,7 +294,7 @@ The experiments ran outside the repository with two simplified packages, Vite 8,
 | Crates can serve files and bring dependencies | Verified | Documentation of laravel-rust 0.5.0 |
 | Import maps work in current browsers | Verified | [From Chrome 89, Firefox 108, Safari 16.4](https://web.dev/blog/import-maps-in-all-modern-browsers) |
 | Five templates are enough for the current pages | Assumed | Jobs checked with types, the others on paper |
-| The templates also fit the planned packages | Assumed | Can only be checked with the first resources |
+| The templates also fit the proposalned packages | Assumed | Can only be checked with the first resources |
 | Registering areas in the shared menu | Assumed | Not built yet |
 | Base UI and TanStack can be shared the same way | Assumed | Only React in the experiment |
 | Shell, login integration, templates and theme fit into one package | Assumed | Only frame and list template in the experiment |
@@ -327,7 +340,7 @@ The experiments ran outside the repository with two simplified packages, Vite 8,
 
 - Are the changes to Jobs acceptable? They are listed under [What Jobs would have to give up](#what-jobs-would-have-to-give-up).
 
-### Discussed only, not part of this plan
+### Discussed only, not part of this proposal
 
 `moox-admin` covers the admin only. The structure of the website is not final. Shared components for website and block editor, and editing directly in the website, are not decided either.
 

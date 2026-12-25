@@ -3,11 +3,9 @@ id: c60ww
 title: Notify operators about failures and stale workers
 type: feature
 status: open
-priority: 3
+priority: 4
 scope: [moox/moox-jobs]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

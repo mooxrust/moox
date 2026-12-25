@@ -1,6 +1,6 @@
 # Scopes
 
-This is the fixed list of scopes. Plans and issues use only names from this list, plus the wildcards below. A missing scope is added here first, in a change that a human approves. How scopes are used is defined in [`README.md`](README.md#scope).
+This is the fixed list of scopes. Issues use only names from this list, plus the wildcards below. A missing scope is added here first, in a change that a human approves. How scopes are used is defined in [`README.md`](README.md#scope).
 
 The second part of a scope is the directory name of the crate, package or blueprint. Groups only order this list. They are not part of the name, because a component such as Moox Jobs is used by many apps.
 
@@ -17,9 +17,9 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | Scope | Covers | State |
 | --- | --- | --- |
 | `repo/rust` | Rust workspace: `Cargo.toml`, `rust-toolchain.toml` | exists |
-| `repo/npm` | npm workspace: `package.json`, `pnpm-workspace.yaml` | exists |
-| `repo/xtask` | `xtask/`, `justfile`, `.gitignore` | exists |
-| `repo/docs` | `README.md`, `AGENTS.md`, `CLAUDE.md`, `.github/pull_request_template.md` and the index READMEs in `apps/`, `blueprints/`, `crates/` and `packages/` | exists |
+| `repo/npm` | npm workspace: `package.json`, `pnpm-workspace.yaml`, `vite.config.ts` | exists |
+| `repo/xtask` | `xtask/`, `justfile`, `.gitignore`, `.agents/setup`, `.agents/resume`, `.github/workflows/` | exists |
+| `repo/docs` | `LICENSE`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `.github/pull_request_template.md` and the index READMEs in `apps/`, `blueprints/`, `crates/` and `packages/` | exists |
 
 ## Moox
 
@@ -32,6 +32,9 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-jobs` | Moox Jobs | Queues, workers, jobs, status and control | exists |
 | `moox/moox-schedule` | Moox Schedule | Scheduled tasks | exists |
 | `moox/moox-admin` | Moox Admin | Admin shell, components (shadcn/ui), layouts, admin themes | planned |
+| `moox/moox-ai` | Moox AI | Shared AI features and integrations for Moox applications | planned |
+| `moox/moox-connect` | Moox Connect | Fetch data from external APIs | planned |
+| `moox/moox-transform` | Moox Transform | Map source records to target schemas | planned |
 | `moox/moox-user` | Moox User | Users | planned |
 | `moox/moox-permission` | Moox Permission | Permissions, based on Spatie Permission | planned |
 | `moox/moox-taxonomies` | Moox Taxonomies | Taxonomies | planned |
@@ -68,7 +71,7 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | Scope | Name | Purpose | State |
 | --- | --- | --- | --- |
 | `moox/moox-test` | Moox Test | Fullstack reference | exists |
-| `moox/moox-webshell` | Moox Webshell | Current admin host, to be replaced by Moox Admin according to a [draft plan](plans/moox/admin_consistency.md) | exists |
+| `moox/moox-webshell` | Moox Webshell | Current admin host, to be replaced by Moox Admin according to a [shared admin UI proposal](issues/moox/admin_shared-ui_karc4.md) | exists |
 
 ## Datio
 
@@ -80,7 +83,7 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `datio/datio-source-npm` | Source npm | Schema and jobs, part of Datio Worker | exists |
 | `datio/datio-source-packagist` | Source Packagist | Schema and jobs, part of Datio Worker | exists |
 | `datio/datio-sync` | Datio Sync | Derives source modes from data | exists |
-| `datio/datio-webshell` | Datio Webshell | Current worker host, to be replaced by Moox Admin according to a [draft plan](plans/moox/admin_consistency.md) | exists |
+| `datio/datio-webshell` | Datio Webshell | Current worker host, to be replaced by Moox Admin according to a [shared admin UI proposal](issues/moox/admin_shared-ui_karc4.md) | exists |
 | `datio/datio-central` | Datio Central | Central platform | exists |
 | `datio/datio-core` | Datio Core | Identity, source catalog and status, used by every Datio app | exists |
 | `datio/datio-api` | Datio Rest | REST API | exists |

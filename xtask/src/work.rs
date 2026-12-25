@@ -11,10 +11,29 @@ use std::{
 
 use crate::targets;
 
+pub mod overview;
+pub mod scope;
+pub mod write;
+
+fn git(root: &Path, args: &[&str]) -> Result<String> {
+    let output = std::process::Command::new("git")
+        .current_dir(root)
+        .args(args)
+        .output()?;
+    ensure!(
+        output.status.success(),
+        "git {} failed: {}",
+        args.join(" "),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).context("Git returned a non-UTF-8 path or revision")
+}
+
 const INDEX: &str = "STATUS.md";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
+#[derive(clap::ValueEnum)]
 enum IssueType {
     Bug,
     Feature,
@@ -33,7 +52,7 @@ impl fmt::Display for IssueType {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 enum IssueStatus {
     Open,
@@ -43,59 +62,26 @@ enum IssueStatus {
     Dropped,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum PlanStatus {
-    Draft,
-    Accepted,
-    Implemented,
-    Rejected,
-    Superseded,
-}
+const PRIORITIES: [(u8, &str); 7] = [
+    (1, "P1 — Critical"),
+    (2, "P2 — Blocker"),
+    (3, "P3 — Major bug"),
+    (4, "P4 — Important"),
+    (5, "P5 — Enhancement"),
+    (6, "P6 — Backlog / waiting"),
+    (7, "P7 — Unknown (triage)"),
+];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum MilestoneStatus {
-    Open,
-    Closed,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(untagged)]
-enum Priority {
-    Level(u8),
-    Name(String),
-}
-
-impl Priority {
-    const ALL: [(&'static str, &'static str); 5] = [
-        ("1", "Priority 1"),
-        ("2", "Priority 2"),
-        ("3", "Priority 3"),
-        ("4", "Priority 4"),
-        ("backlog", "Backlog"),
-    ];
-
-    fn key(&self) -> String {
-        match self {
-            Self::Level(level) => level.to_string(),
-            Self::Name(name) => name.clone(),
-        }
-    }
-}
-
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 struct Issue {
     id: String,
     title: String,
     r#type: IssueType,
     status: IssueStatus,
-    priority: Priority,
+    priority: u8,
     scope: Option<Vec<String>>,
     affects: Option<Vec<String>>,
-    milestone: Option<String>,
-    plan: Option<String>,
     parent: Option<String>,
     blocked_by: Option<Vec<String>>,
     assignee: Option<String>,
@@ -103,39 +89,11 @@ struct Issue {
     _github: Option<u64>,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Plan {
-    title: String,
-    summary: String,
-    status: PlanStatus,
-    scope: Vec<String>,
-    affects: Option<Vec<String>>,
-    milestone: Option<String>,
-    depends_on: Option<Vec<String>>,
-    #[serde(rename = "owner")]
-    _owner: Option<String>,
-    #[serde(rename = "github")]
-    _github: Option<u64>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Milestone {
-    title: String,
-    status: MilestoneStatus,
-    due: Option<String>,
-    #[serde(rename = "github")]
-    _github: Option<u64>,
-}
-
-/// Everything under `work/`, keyed by the path relative to its directory without `.md`.
+/// Issues under `work/issues/`, keyed by the path relative to its directory without `.md`.
 #[derive(Debug)]
 struct Work {
     scopes: BTreeSet<String>,
     issues: BTreeMap<String, Issue>,
-    plans: BTreeMap<String, Plan>,
-    milestones: BTreeMap<String, Milestone>,
 }
 
 /// Writes the index to `STATUS.md`.
@@ -158,12 +116,7 @@ pub fn check() -> Result<()> {
         current.replace("\r\n", "\n") == work.index(),
         "{INDEX} is out of date. Run `just status`."
     );
-    println!(
-        "work/ is valid: {} issues, {} plans, {} milestones",
-        work.issues.len(),
-        work.plans.len(),
-        work.milestones.len()
-    );
+    println!("work/ is valid: {} issues", work.issues.len());
     Ok(())
 }
 
@@ -174,8 +127,6 @@ impl Work {
         Ok(Self {
             scopes: parse_scopes(&scopes),
             issues: load_dir(&work.join("issues"))?,
-            plans: load_dir(&work.join("plans"))?,
-            milestones: load_dir(&work.join("milestones"))?,
         })
     }
 
@@ -192,8 +143,8 @@ impl Work {
             if !valid_id(&issue.id) {
                 error(format!("invalid id `{}`", issue.id));
             }
-            let priority = issue.priority.key();
-            if !Priority::ALL.iter().any(|(key, _)| *key == priority) {
+            let priority = issue.priority;
+            if !PRIORITIES.iter().any(|(key, _)| *key == priority) {
                 error(format!("invalid priority `{priority}`"));
             }
             let scope = issue.scope.as_deref().unwrap_or_default();
@@ -229,32 +180,6 @@ impl Work {
                     error(format!("unknown issue `{id}`"));
                 }
             }
-            if let Some(plan) = issue
-                .plan
-                .as_ref()
-                .filter(|plan| !self.plans.contains_key(*plan))
-            {
-                error(format!("unknown plan `{plan}`"));
-            }
-            self.check_milestone(issue.milestone.as_deref(), &mut error);
-        }
-        for (path, plan) in &self.plans {
-            let mut error = |message: String| errors.push(format!("plans/{path}: {message}"));
-            self.check_scopes(&plan.scope, &mut error);
-            self.check_scopes(plan.affects.as_deref().unwrap_or_default(), &mut error);
-            match plan.scope.first().map(|first| location(first)) {
-                None => error("needs a scope".into()),
-                Some((dir, prefix)) if !path.starts_with(&format!("{dir}/{prefix}")) => {
-                    error(format!("expected {dir}/{prefix}<topic>.md"));
-                }
-                Some(_) => {}
-            }
-            for other in plan.depends_on.iter().flatten() {
-                if !self.plans.contains_key(other) {
-                    error(format!("unknown plan `{other}`"));
-                }
-            }
-            self.check_milestone(plan.milestone.as_deref(), &mut error);
         }
         let issues = self.issues.values();
         let graphs = [
@@ -276,13 +201,6 @@ impl Work {
                     })
                     .collect(),
             ),
-            (
-                "depends_on",
-                self.plans
-                    .iter()
-                    .map(|(path, plan)| (path.as_str(), plan.depends_on.iter().flatten().collect()))
-                    .collect(),
-            ),
         ];
         for (field, graph) in graphs {
             if let Some(node) = find_cycle(&graph) {
@@ -301,21 +219,15 @@ impl Work {
         }
     }
 
-    fn check_milestone(&self, milestone: Option<&str>, error: &mut impl FnMut(String)) {
-        if let Some(name) = milestone.filter(|name| !self.milestones.contains_key(*name)) {
-            error(format!("unknown milestone `{name}`"));
-        }
-    }
-
     fn index(&self) -> String {
         let mut out = String::from(
-            "<!-- Generated by `just status` from work/. Do not edit. -->\n\n# Status\n\nIndex of the open [issues](work/README.md#issues), [plans](work/README.md#plans) and [milestones](work/README.md#milestones).\n",
+            "<!-- Generated by `just status` from work/. Do not edit. -->\n\n# Status\n\nIndex of the open [issues](work/README.md#issues).\n",
         );
         out.push_str("\n## Issues\n");
-        for (key, heading) in Priority::ALL {
+        for (key, heading) in PRIORITIES {
             let mut rows = String::new();
             for (path, issue) in &self.issues {
-                if issue.priority.key() != key
+                if issue.priority != key
                     || matches!(issue.status, IssueStatus::Done | IssueStatus::Dropped)
                 {
                     continue;
@@ -341,41 +253,6 @@ impl Work {
             );
         }
 
-        let mut rows = String::new();
-        for (path, plan) in &self.plans {
-            let status = match plan.status {
-                PlanStatus::Draft => "draft",
-                PlanStatus::Accepted => "accepted",
-                PlanStatus::Implemented | PlanStatus::Rejected | PlanStatus::Superseded => continue,
-            };
-            let _ = writeln!(
-                rows,
-                "| [{}](work/plans/{path}.md) | {status} | {} | {} |",
-                escape(&plan.title),
-                scope_list(&plan.scope),
-                escape(&plan.summary),
-            );
-        }
-        out.push_str("\n## Plans\n\n");
-        table(
-            &mut out,
-            "| Plan | Status | Scope | Summary |\n| --- | --- | --- | --- |\n",
-            &rows,
-        );
-
-        let mut rows = String::new();
-        for (path, milestone) in &self.milestones {
-            if milestone.status == MilestoneStatus::Open {
-                let _ = writeln!(
-                    rows,
-                    "| [{}](work/milestones/{path}.md) | {} |",
-                    escape(&milestone.title),
-                    milestone.due.as_deref().unwrap_or_default(),
-                );
-            }
-        }
-        out.push_str("\n## Milestones\n\n");
-        table(&mut out, "| Milestone | Due |\n| --- | --- |\n", &rows);
         out
     }
 }
@@ -536,8 +413,6 @@ mod tests {
                 .into_iter()
                 .map(|(path, issue)| (path.to_owned(), issue))
                 .collect(),
-            plans: BTreeMap::new(),
-            milestones: BTreeMap::new(),
         }
     }
 
@@ -561,11 +436,51 @@ mod tests {
 
     #[test]
     fn front_matter_rejects_unknown_fields_and_values() {
-        let parse = |yaml: &str| parse_front_matter::<Milestone>(yaml);
-        assert!(parse("---\ntitle: A\nstatus: open\ndue: 2027-01-31\ngithub:\n---\n").is_ok());
-        assert!(parse("---\ntitle: A\nstatus: maybe\n---\n").is_err());
-        assert!(parse("---\ntitle: A\nstatus: open\nowner: x\n---\n").is_err());
+        let parse = |yaml: &str| parse_front_matter::<Issue>(yaml);
+        let valid = "---\nid: k7f3q\ntitle: A\ntype: task\nstatus: open\npriority: 2\n---\n";
+        assert!(parse(valid).is_ok());
+        assert!(parse(&valid.replace("open", "maybe")).is_err());
+        assert!(parse(&valid.replace("priority:", "owner: x\npriority:")).is_err());
         assert!(parse("# No front matter\n").is_err());
+    }
+
+    #[test]
+    fn priorities_group_issues_in_order() {
+        let mut data = work(vec![]);
+        for level in 1..=7 {
+            let id = format!("k7f3{level}");
+            let mut item = issue(&id, "open", "");
+            item.priority = level;
+            item.title = format!("Item {level}");
+            data.issues.insert(format!("moox/jobs_a_{id}"), item);
+        }
+        data.validate().unwrap();
+        let index = data.index();
+        let mut rest = index.as_str();
+        for level in 1..=7 {
+            rest = rest.split_once(&format!("### P{level} —")).unwrap().1;
+            assert!(
+                rest.split("### ")
+                    .next()
+                    .unwrap()
+                    .contains(&format!("[Item {level}]"))
+            );
+        }
+        assert!(rest.contains("Unknown (triage)"));
+    }
+
+    #[test]
+    fn invalid_priorities_are_rejected() {
+        for field in ["", "priority: backlog", "priority: -1", "priority: '2'"] {
+            let yaml =
+                format!("---\nid: k7f3q\ntitle: Test\ntype: task\nstatus: open\n{field}\n---\n");
+            assert!(parse_front_matter::<Issue>(&yaml).is_err(), "{field}");
+        }
+        for level in [0, 8] {
+            let mut item = issue("k7f3q", "open", "");
+            item.priority = level;
+            assert!(work(vec![("moox/jobs_a_k7f3q", item)]).validate().is_err());
+        }
     }
 
     #[test]
@@ -573,6 +488,26 @@ mod tests {
         work(vec![("moox/jobs_a_k7f3q", issue("k7f3q", "open", ""))])
             .validate()
             .unwrap();
+    }
+
+    #[test]
+    fn parent_links_group_issues_without_creating_blockers() {
+        let mut data = work(vec![
+            ("moox/jobs_a_k7f3q", issue("k7f3q", "open", "")),
+            ("moox/jobs_b_m2x8d", issue("m2x8d", "open", "parent: k7f3q")),
+        ]);
+        data.validate().unwrap();
+        assert!(data.issues["moox/jobs_b_m2x8d"].blocked_by.is_none());
+        data.issues.insert(
+            "moox/jobs_a_k7f3q".into(),
+            issue("k7f3q", "open", "parent: m2x8d"),
+        );
+        assert!(
+            data.validate()
+                .unwrap_err()
+                .to_string()
+                .contains("parent: cycle")
+        );
     }
 
     #[test]
@@ -586,10 +521,7 @@ mod tests {
                 "moox/jobs_b_m2x8d",
                 issue("m2x8d", "open", "blocked_by: [k7f3q]"),
             ),
-            (
-                "moox/web_c_p4r5s",
-                issue("p4r5s", "open", "plan: moox/none"),
-            ),
+            ("moox/web_c_p4r5s", issue("p4r5s", "open", "parent: z9999")),
             (
                 "moox/jobs_d_p4r5s",
                 issue("p4r5s", "open", "affects: [moox/none]"),
@@ -602,7 +534,7 @@ mod tests {
             "active without an assignee",
             "blocked_by: cycle",
             "expected moox/jobs_<topic>_p4r5s.md",
-            "unknown plan `moox/none`",
+            "unknown issue `z9999`",
             "unknown scope `moox/none`",
             "id is already used",
         ] {

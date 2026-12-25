@@ -59,6 +59,16 @@ enum Command {
     Status,
     /// Validate work/ and check that STATUS.md is up to date.
     WorkCheck,
+    /// Check changed paths against the working branch declarations.
+    Scope,
+    /// Create an open issue, sign the commit and publish it on the current branch.
+    IssueCreate(work::write::Create),
+    /// Claim a ready issue, publish the signed commit and recheck other branches.
+    IssueClaim(work::write::Claim),
+    /// List open issues and changes on locally available branches.
+    Issues { scope: Option<String> },
+    /// List relevant issues with their parents and blockers.
+    Context { scope: String },
 }
 
 fn lock_workspace(root: &Path) -> Result<File> {
@@ -100,7 +110,14 @@ fn main() -> Result<()> {
             let _lock = lock_workspace(&targets::root()?)?;
             clean::all()
         }
+        Command::IssueCreate(args) => work::write::run(work::write::Action::Create(args)),
+        Command::IssueClaim(args) => work::write::run(work::write::Action::Claim(args)),
         Command::Status => work::write_index(),
         Command::WorkCheck => work::check(),
+        Command::Scope => work::scope::check(),
+        Command::Issues { scope } => {
+            work::overview::show(scope.as_deref().filter(|s| !s.is_empty()), false)
+        }
+        Command::Context { scope } => work::overview::show(Some(&scope), true),
     }
 }

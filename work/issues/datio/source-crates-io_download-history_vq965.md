@@ -3,11 +3,9 @@ id: vq965
 title: Complete the crates.io download history back to 2014
 type: task
 status: open
-priority: 3
+priority: 5
 scope: [datio/datio-source-crates-io]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

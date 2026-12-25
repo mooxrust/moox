@@ -3,11 +3,9 @@ id: goio0
 title: Compose features per app
 type: feature
 status: open
-priority: 3
+priority: 4
 scope: [repo/xtask]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:

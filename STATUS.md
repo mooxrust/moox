@@ -2,77 +2,73 @@
 
 # Status
 
-Index of the open [issues](work/README.md#issues), [plans](work/README.md#plans) and [milestones](work/README.md#milestones).
+Index of the open [issues](work/README.md#issues).
 
 ## Issues
 
-### Priority 1
+### P1 — Critical
 
 None.
 
-### Priority 2
+### P2 — Blocker
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Generate OpenAPI and typed clients from the REST code](work/issues/inbox/openapi_ucdz9.md) | feature |  | no |
-| [Add continuous integration](work/issues/repo/all_ci_y2q33.md) | task | `repo/*` | no |
-| [Detect changes outside the declared scope](work/issues/repo/xtask_scope-check_f7flg.md) | feature | `repo/xtask` | no |
-| [Show issues and plans across branches](work/issues/repo/xtask_work-overview_b3byi.md) | feature | `repo/xtask` | no |
+| [Register the REST routes of crates automatically](work/issues/inbox/rest-registration_qil60.md) | feature |  | no |
+| [Provide an admin panel with login and logout](work/issues/moox/admin_login_hrug9.md) | feature | `moox/moox-admin` | no |
+| [Deliver the shared admin UI](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
+| [Define and implement the multi-tenancy architecture](work/issues/moox/all_tenancy_hg426.md) | feature | `moox/*` | no |
+| [Enforce roles and permissions across admin and REST](work/issues/moox/permission_access-control_ycloa.md) | feature | `moox/moox-permission` | no |
+| [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
+| [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
+| [Manage users in the admin panel](work/issues/moox/user_management_x0jb5.md) | feature | `moox/moox-user` | no |
 
-### Priority 3
+### P3 — Major bug
+
+None.
+
+### P4 — Important
+
+| Issue | Type | Scope | Ready |
+| --- | --- | --- | --- |
+| [Verify the crates.io recovery after an index squash in live operation](work/issues/datio/source-crates-io_squash-recovery_tuay3.md) | task | `datio/datio-source-crates-io` | no |
+| [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |
+| [Provide a shared SSE layer for admin packages](work/issues/moox/admin_shared-sse_vjjq1.md) | feature | `moox/moox-admin` | no |
+| [Support platform and tenant admin themes](work/issues/moox/admin_themes_ftxjg.md) | feature | `moox/moox-admin` | no |
+| [Register Moox Jobs as an area of the shared admin](work/issues/moox/jobs_admin-area_brac1.md) | feature | `moox/moox-jobs` | no |
+| [Complete dialogs, messages and toasts in the Jobs UI](work/issues/moox/jobs_dialogs_dwxf1.md) | feature | `moox/moox-jobs` | no |
+| [Notify operators about failures and stale workers](work/issues/moox/jobs_notifications_c60ww.md) | feature | `moox/moox-jobs` | no |
+| [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
+| [Define test coverage targets and quality gates](work/issues/repo/all_quality-gates_d3d4f.md) | task | `repo/*` | no |
+| [Ensure reproducible builds and pin dependency versions](work/issues/repo/all_reproducible-builds_xxs7l.md) | task | `repo/*` | no |
+| [Introduce supply chain security, dependency auditing and license checks](work/issues/repo/all_supply-chain_ta1lg.md) | task | `repo/*` | no |
+| [Reduce AI agent token consumption and operating costs](work/issues/repo/docs_agent-token-cost_n2048.md) | task | `repo/docs` | no |
+| [Compose features per app](work/issues/repo/xtask_app-composition_goio0.md) | feature | `repo/xtask` | no |
+| [Package and install apps outside the monorepo](work/issues/repo/xtask_packaging_hhj9g.md) | feature | `repo/xtask` | no |
+| [Automate component releases and changelogs](work/issues/repo/xtask_release_zfnzz.md) | feature | `repo/xtask` | no |
+| [Replace the skeleton frontends of the generated apps](work/issues/repo/xtask_skeleton-frontends_oa7w9.md) | feature | `repo/xtask` | no |
+
+### P5 — Enhancement
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Complete the crates.io download history back to 2014](work/issues/datio/source-crates-io_download-history_vq965.md) | task | `datio/datio-source-crates-io` | no |
-| [Verify the crates.io recovery after an index squash in live operation](work/issues/datio/source-crates-io_squash-recovery_tuay3.md) | task | `datio/datio-source-crates-io` | no |
-| [Decide how much of the Go manifest history Datio keeps](work/issues/datio/source-go_manifest-history-scope_nbz3a.md) | task | `datio/datio-source-go` | no |
 | [Store the npm download history back to 2015](work/issues/datio/source-npm_download-history_w9ico.md) | feature | `datio/datio-source-npm` | no |
-| [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |
-| [Port Moox Connect and Transform to Rust](work/issues/inbox/connect-transform_l6ddy.md) | feature |  | no |
-| [Decide whether Moox AI becomes a component](work/issues/inbox/moox-ai_m6y7g.md) | task |  | no |
-| [Register the REST routes of crates automatically](work/issues/inbox/rest-registration_qil60.md) | feature |  | no |
-| [Provide a shared SSE layer for admin packages](work/issues/moox/admin_shared-sse_vjjq1.md) | feature | `moox/moox-admin` | no |
-| [Register Moox Jobs as an area of the shared admin](work/issues/moox/jobs_admin-area_brac1.md) | feature | `moox/moox-jobs` | no |
-| [Complete dialogs, messages and toasts in the Jobs UI](work/issues/moox/jobs_dialogs_dwxf1.md) | feature | `moox/moox-jobs` | no |
 | [Test the Jobs UI with extreme layouts](work/issues/moox/jobs_layout-tests_x92kv.md) | task | `moox/moox-jobs` | no |
-| [Notify operators about failures and stale workers](work/issues/moox/jobs_notifications_c60ww.md) | feature | `moox/moox-jobs` | no |
 | [Translate the Jobs UI](work/issues/moox/jobs_translations_bw8tv.md) | feature | `moox/moox-jobs` | no |
-| [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
-| [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
+| [Trigger the scheduler through a URL on shared hosting](work/issues/moox/schedule_shared-hosting_es465.md) | feature | `moox/moox-schedule` | no |
 | [Wire Unpoly, Motion and React islands into the website](work/issues/moox/theme_interactive-pages_k4k1j.md) | feature | `moox/moox-theme` | no |
 | [Cache and prewarm website pages](work/issues/moox/web_page-cache_ywcs1.md) | feature | `moox/moox-web` | no |
-| [Add lint, test and format scripts to all packages](work/issues/repo/npm_quality-scripts_toh0g.md) | task | `repo/npm` | no |
-| [Switch the packages from Vite to Vite+](work/issues/repo/npm_vite-plus_a1y7q.md) | task | `repo/npm` | no |
-| [Compose features per app](work/issues/repo/xtask_app-composition_goio0.md) | feature | `repo/xtask` | no |
-| [Replace the skeleton frontends of the generated apps](work/issues/repo/xtask_skeleton-frontends_oa7w9.md) | feature | `repo/xtask` | no |
 
-### Priority 4
-
-| Issue | Type | Scope | Ready |
-| --- | --- | --- | --- |
-| [Trigger the scheduler through a URL on shared hosting](work/issues/moox/schedule_shared-hosting_es465.md) | feature | `moox/moox-schedule` | no |
-| [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
-| [Enable verified commits for ChatGPT workers](work/issues/repo/docs_verified-worker-commits_qewnp.md) | task | `repo/docs` | no |
-| [Package and install apps outside the monorepo](work/issues/repo/xtask_packaging_hhj9g.md) | feature | `repo/xtask` | no |
-| [Automate component releases and changelogs](work/issues/repo/xtask_release_zfnzz.md) | feature | `repo/xtask` | no |
-
-### Backlog
+### P6 — Backlog / waiting
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Reduce the cost of the status collectors](work/issues/datio/source_collector-cost_p65c7.md) | task | `datio/datio-source-*` | no |
 | [Support Laravel Cloud managed queues as a queue mode](work/issues/moox/jobs_cloud_cga12.md) | feature | `moox/moox-jobs` | no |
 | [Support Amazon SQS as a queue mode](work/issues/moox/jobs_sqs_j6kbi.md) | feature | `moox/moox-jobs` | no |
-| [Plan the sync of issues with GitHub](work/issues/repo/docs_github-sync_zss1b.md) | task | `repo/docs` | no |
 
-## Plans
-
-| Plan | Status | Scope | Summary |
-| --- | --- | --- | --- |
-| [Consistent admin UI](work/plans/moox/admin_consistency.md) | draft | `moox/moox-admin` | One crate, moox-admin, supplies shell, components and fixed page templates to every package, loaded at runtime. |
-| [Admin themes](work/plans/moox/admin_themes.md) | draft | `moox/moox-admin` | Admin themes per tenant on top of a platform theme, stored in the database and active without a new build. |
-| [Work structure in the monorepo](work/plans/repo/docs_work-structure.md) | accepted | `repo/docs`, `repo/xtask` | Milestones, plans and issues as files under work/, with tooling, the split of STATUS.md and a later GitHub sync. |
-
-## Milestones
+### P7 — Unknown (triage)
 
 None.

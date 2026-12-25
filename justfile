@@ -98,13 +98,35 @@ scheduler app="datio-worker":
     echo "Starting $app scheduler against $url"
     (cd "apps/$app" && APP_ENV=production cargo run --release -- schedule:work)
 
-# Write STATUS.md, the index of issues, plans and milestones in work/.
+# Write STATUS.md, the index of issues in work/.
 status:
     cargo run --quiet -p xtask -- status
 
 # Validate work/ and check that STATUS.md is up to date.
 work-check:
     cargo run --quiet -p xtask -- work-check
+
+# Create and publish an open issue. See just issue-create --help.
+[positional-arguments]
+issue-create +args:
+    cargo run --quiet -p xtask -- issue-create "$@"
+
+# Claim and publish an approved issue. See just issue-claim --help.
+[positional-arguments]
+issue-claim +args:
+    cargo run --quiet -p xtask -- issue-claim "$@"
+
+# List issues in this worktree and on local and cached remote branches.
+issues scope="":
+    cargo run --quiet -p xtask -- issues {{quote(scope)}}
+
+# Show the reading list for a scope, including parents and blockers.
+context scope:
+    cargo run --quiet -p xtask -- context {{quote(scope)}}
+
+# Validate branch changes against declared issue scopes.
+scope:
+    cargo run --quiet -p xtask -- scope
 
 # Update workspace dependencies.
 update:

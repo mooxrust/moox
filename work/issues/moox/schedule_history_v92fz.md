@@ -3,11 +3,9 @@ id: v92fz
 title: Record the run history of scheduled tasks
 type: feature
 status: open
-priority: 3
+priority: 4
 scope: [moox/moox-schedule]
 affects: []
-milestone:
-plan:
 parent:
 blocked_by: []
 assignee:
