@@ -1,0 +1,206 @@
+use laravel::auth::Auth;
+use laravel::http::{Query, Redirect, Request};
+use laravel::session::Session;
+
+use crate::audit;
+use crate::config::settings;
+use crate::context::{self, State};
+use crate::database;
+use crate::store;
+use crate::users::{self, User};
+
+const FLAG: &str = "moox.impersonating";
+const ACTOR: &str = "moox.impersonator";
+const EXPIRES: &str = "moox.impersonation_expires";
+
+#[laravel::input]
+struct StartInput {
+    tenant: String,
+    user: i64,
+}
+
+#[laravel::query]
+pub struct ConsumeQuery {
+    token: String,
+}
+
+pub fn active(session: &Session) -> bool {
+    session.get::<bool>(FLAG).unwrap_or(false)
+}
+
+pub fn banner(session: &Session) -> Option<String> {
+    active(session).then(|| "Impersonation active".to_owned())
+}
+
+pub async fn start(auth: Auth<User>, request: Request) -> laravel::Result<Redirect> {
+    if context::state() != State::Central {
+        return Err(laravel::abort(404));
+    }
+    let actor = auth
+        .user()
+        .await?
+        .ok_or_else(|| laravel::Error::msg("login required"))?;
+    if !actor.super_admin {
+        return Err(laravel::abort(403));
+    }
+    let input: StartInput = request.parse()?;
+    let tenant = store::find_active(&crate::id::TenantId::parse(&input.tenant)?).await?;
+    let host = store::host_for(&tenant.id).await?;
+    context::enter(tenant.id.clone()).await?;
+    let target = users::find_tenant_user(input.user)
+        .await?
+        .ok_or_else(|| laravel::Error::msg("tenant user does not exist"))?;
+    audit::record_central(
+        "impersonation.start",
+        actor.id,
+        Some(tenant.id.as_str()),
+        &target.email,
+    )
+    .await?;
+    audit::record_activity(
+        tenant.id.as_str(),
+        "impersonation.start",
+        actor.id,
+        &target.email,
+    )
+    .await?;
+    if audit::central_count("impersonation.start").await? == 0
+        || audit::activity_count("impersonation.start").await? == 0
+    {
+        context::leave().await?;
+        return Err(laravel::abort(500));
+    }
+    let token = laravel::str::random(40);
+    let expires =
+        laravel::now().timestamp().as_second() + i64::from(settings().impersonation_minutes) * 60;
+    let tenant_id = tenant.id.as_str().to_owned();
+    let user_id = target.id;
+    let actor_id = actor.id;
+    database::on_central(async {
+        laravel::db::table("moox_tenancy_impersonation_tokens")
+            .insert(
+                laravel::db::Values::new()
+                    .set("token", token.as_str())
+                    .set("tenant_id", tenant_id.as_str())
+                    .set("user_id", user_id)
+                    .set("actor_id", actor_id)
+                    .set("expires_at", expires)
+                    .set("consumed", false),
+            )
+            .await?;
+        Ok(())
+    })
+    .await?;
+    context::leave().await?;
+    let scheme = if request.is_secure() { "https" } else { "http" };
+    Ok(Redirect::to(format!(
+        "{scheme}://{host}/tenancy/impersonate/consume?token={token}"
+    )))
+}
+
+pub async fn consume(
+    auth: Auth<User>,
+    session: Session,
+    Query(query): Query<ConsumeQuery>,
+) -> laravel::Result<Redirect> {
+    if context::state() != State::Tenant {
+        return Err(laravel::abort(404));
+    }
+    let tenant = context::require()?;
+    let token = query.token;
+    let tenant_id = tenant.as_str().to_owned();
+    let row = database::on_central(async {
+        laravel::db::query!(
+            "SELECT tenant_id, user_id, actor_id, expires_at, consumed FROM moox_tenancy_impersonation_tokens WHERE token = {token}"
+        )
+        .select_one()
+        .await
+    })
+    .await?
+    .ok_or_else(|| laravel::Error::msg("impersonation token is invalid"))?;
+    let token_tenant: String = row.try_get("tenant_id")?;
+    let user_id: i64 = row.try_get("user_id")?;
+    let actor_id: i64 = row.try_get("actor_id")?;
+    let expires_at: i64 = row.try_get("expires_at")?;
+    let consumed: bool = row.try_get("consumed")?;
+    if consumed || token_tenant != tenant_id || laravel::now().timestamp().as_second() > expires_at
+    {
+        return Err(laravel::abort(403));
+    }
+    let target = users::find_tenant_user(user_id)
+        .await?
+        .ok_or_else(|| laravel::Error::msg("tenant user does not exist"))?;
+    database::on_central(async {
+        laravel::db::table("moox_tenancy_impersonation_tokens")
+            .filter(laravel::db::col("token").eq(token.as_str()))
+            .update(laravel::db::Values::new().set("consumed", true))
+            .await?;
+        Ok(())
+    })
+    .await?;
+    audit::record_central(
+        "impersonation.consume",
+        actor_id,
+        Some(tenant.as_str()),
+        &target.email,
+    )
+    .await?;
+    audit::record_activity(
+        tenant.as_str(),
+        "impersonation.consume",
+        actor_id,
+        &target.email,
+    )
+    .await?;
+    auth.login(&target).await?;
+    session.put(ACTOR, actor_id);
+    session.put(FLAG, true);
+    session.put(EXPIRES, expires_at);
+    Ok(Redirect::to("/tenancy/me"))
+}
+
+pub async fn stop(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
+    if active(&session) {
+        let actor = actor_id(&session).unwrap_or(0);
+        let tenant = context::current();
+        let detail = auth
+            .user()
+            .await?
+            .map(|user| user.email)
+            .unwrap_or_else(|| "impersonation.stop".to_owned());
+        audit::record_central(
+            "impersonation.stop",
+            actor,
+            tenant.as_ref().map(crate::id::TenantId::as_str),
+            &detail,
+        )
+        .await?;
+        if let Some(tenant) = tenant {
+            audit::record_activity(tenant.as_str(), "impersonation.stop", actor, &detail).await?;
+        }
+    }
+    session.forget(FLAG);
+    session.forget(ACTOR);
+    session.forget(EXPIRES);
+    auth.logout().await?;
+    let host = settings().central_host;
+    Ok(Redirect::to(format!("https://{host}/tenancy/me")))
+}
+
+pub async fn enforce(session: &Session, auth: &Auth<User>) -> laravel::Result<()> {
+    if !active(session) {
+        return Ok(());
+    }
+    let expires = session.get::<i64>(EXPIRES).unwrap_or(0);
+    if laravel::now().timestamp().as_second() > expires {
+        auth.logout().await?;
+        session.forget(FLAG);
+        session.forget(ACTOR);
+        session.forget(EXPIRES);
+    }
+    Ok(())
+}
+
+pub fn actor_id(session: &Session) -> Option<i64> {
+    session.get::<i64>(ACTOR)
+}

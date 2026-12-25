@@ -12,7 +12,12 @@ pub fn configure() -> ApplicationBuilder {
                 providers.add(moox_jobs::JobsProvider);
             }
             providers.add(moox_schedule::ScheduleProvider);
+            providers.add(moox_core::CoreProvider);
+            providers.add(moox_tenancy::TenancyProvider);
             providers.add(moox_test_crate::MooxTestServiceProvider);
+        })
+        .with_auth(|auth, _| {
+            auth.session::<moox_tenancy::Users>();
         })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))

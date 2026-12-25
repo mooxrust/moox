@@ -92,6 +92,8 @@ The first Super-Admin is created by the tenancy installation step, not by a seed
 
 One worker and one scheduler per platform remain the default, not a hard rule. On a tenancy installation, queues, jobs, scheduled tasks and caches are tenant-bound. A worker starts outside a tenant and enters the tenant of the job. Reused workers must not keep the previous tenant.
 
+Laravel Rust 0.5 has no hook around every job. A tenant job therefore carries its tenant id in the payload and attaches `bind_tenant` middleware. Laravel context is copied into the job for logs. The payload id is the source of truth. A tenant job without a tenant id fails. Jobs carry model ids and load the model in `handle`, because the worker restores models before middleware. `failed` runs without middleware and enters the payload tenant itself.
+
 A central jobs overview may exist. Executing tenant work happens in that tenant.
 
 ### Super-Admin and login
@@ -150,11 +152,55 @@ Candidate test suites were not executed locally. The comparison uses crates.io, 
 | Generated apps register one `User` session guard | Verified | blueprint `app.rs` |
 | Jobs and Schedule run one worker or scheduler per platform by default | Verified | crate READMEs |
 | Moox PHP installs packages through `moox:install` in `moox/core` | Verified | local Moox PHP `packages/core` |
-| Moox Rust has no installer and no `moox-core` crate | Verified | repository at `8a52d45` |
+| Moox Rust has no installer and no `moox-core` crate | Superseded | `moox-core` and `moox-tenancy` now exist on this branch |
 | Candidate isolation claims | Reviewed, not executed | candidate source and docs |
-| Shared-database RLS and database-per-tenant both work in Moox | Assumed | not built |
+| Shared-database RLS and database-per-tenant both work in Moox | Verified in crate tests | `cargo test -p moox-tenancy` on this branch |
+| Database-per-tenant needs a separate remote test instance | False | Local tests create and drop `moox_tenant_*` databases with the `CREATEDB` role |
 
-Repository state used for this draft: `main` `8a52d45`.
+Repository state used for this draft: `main` `8a52d45`. Implementation is on `alf_grok_moox_tenancy-plan` from claim `71f2656`.
+
+## Implementation
+
+Shipped on this branch:
+
+- `moox-core` installer with `moox:install --only/--skip`
+- `moox-tenancy` host resolution, shared RLS, database-per-tenant, Super-Admin install, impersonation consume/banner/return, payload-bound job middleware, `for_each_tenant`, `cache_key` and tenant delete cleanup of queue payloads
+- `moox-test` posts and tags keep a slug unique per tenant
+- `moox-test` blueprint loads Core and Tenancy and connects as `moox_tenancy`
+
+Still open against done-when, tracked in [jn8nj](tenancy_follow-up_jn8nj.md):
+
+- Admin pages, REST protection, roles and permissions wait on those crates
+- Permission, Media and Activitylog wrappers wait on those crates
+- Other crates' jobs must carry `tenant_id` and attach `bind_tenant`; Laravel 0.5 has no global job middleware
+- A later Moox audit crate does not exist yet; impersonation currently writes `moox_tenancy_audit` and the tenant Activity-Log
+- Remember-me, default impersonation duration and later `moox-devops` loading stay open
+
+## Measuring stick
+
+The two rejected candidates remain the measuring stick. Candidate suites were not executed locally. This comparison uses the [tenancy-laravel-rust feature table](https://crates.io/crates/tenancy-laravel-rust), Tenantry docs, and the Moox crate tests on this branch.
+
+| Feature | Moox `moox-tenancy` | tenancy-laravel-rust 0.24.0 | Tenantry 0.15.0 |
+| --- | --- | --- | --- |
+| Laravel Rust 0.5 | yes | yes | yes |
+| Domain or subdomain | yes | yes | yes |
+| Unknown host fails closed | yes, 404 | yes | unknown host can run centrally without `require_tenant` |
+| Shared database | PostgreSQL RLS with `FORCE` | PostgreSQL RLS | SQL guard with documented holes |
+| Database per tenant | yes, fixed mode | yes, default; mixed schema/database allowed | yes |
+| Runtime mode switch | no | isolation setting | both modes can coexist |
+| Startup refuse RLS bypass role | yes | yes | no |
+| Tenant-bound jobs | payload `tenant_id` + `bind_tenant` | opt-in `TenantAware` | opt-in `in_tenant` |
+| Tenant-bound cache keys | `cache_key` | tenant cache stores | `key()` helper |
+| Schedule per tenant | `for_each_tenant` | tenant commands | migrate/seed each tenant |
+| Super-Admin central host | yes | central routes | central application |
+| Impersonation | token, session actor, banner, return, audit before login | yes | yes |
+| Same email in two tenants | yes | depends on user model | depends on user model |
+| Tenant delete removes queued database jobs | yes | teardown helpers | tenant delete |
+| PostgreSQL schema per tenant | no, not in the Moox gates | yes | no |
+| Path, header, cookie identification | no, host only | yes | yes |
+| Own Moox API, no foreign tenancy crate | yes | no | no |
+
+Moox meets its own gates. It does not copy every candidate feature. Schema-per-tenant, mixed isolation and extra identification methods stay out because the accepted design is a fixed shared or database mode and host identification.
 
 ## Risks
 
@@ -180,6 +226,7 @@ Repository state used for this draft: `main` `8a52d45`.
 - The current tenant is resolved from domain or subdomain.
 - Users belong to a tenant. The same email may exist in two tenants.
 - Jobs and Schedule are tenant-bound on a tenancy installation. One worker or scheduler per platform is the default, not a hard rule.
+- Laravel 0.5 has no global job middleware. A tenant job carries its tenant id in the payload and attaches `bind_tenant`. Context is for logs. The payload id is the source of truth.
 - Database per tenant is preferred if RLS becomes too expensive.
 - Nothing on a tenancy installation runs without a tenant, except explicit central work. Datio workers never need tenancy.
 - Super-Admin creates, manages, takes down and deletes tenants, and maintains platform settings.
@@ -207,6 +254,8 @@ Repository state used for this draft: `main` `8a52d45`.
 - Env names: `MOOX_TENANCY_MODE`, `MOOX_TENANCY_CENTRAL_HOST`.
 
 ### Open
+
+Moved to [jn8nj](tenancy_follow-up_jn8nj.md):
 
 1. Remember-me for Super-Admin and tenant users.
 2. Default impersonation session duration.

@@ -23,4 +23,4 @@ Source crates depend on Core and register their own metadata and collectors, nev
 the reverse. Core's HTTP API reads only persisted observations; source schemas are
 queried by source-owned background collectors.
 
-[`moox-jobs`](moox-jobs/README.md) is the core queue crate. It uses `admin = "moox-jobs"` and serves the standalone UI at `/jobs`. [`moox-schedule`](moox-schedule/README.md) writes the OS-native scheduler units. Their contracts live in those READMEs.
+[`moox-core`](moox-core/README.md) owns the installer. [`moox-tenancy`](moox-tenancy/README.md) owns tenant identity and isolation. [`moox-jobs`](moox-jobs/README.md) is the core queue crate. It uses `admin = "moox-jobs"` and serves the standalone UI at `/jobs`. [`moox-schedule`](moox-schedule/README.md) writes the OS-native scheduler units. Their contracts live in those READMEs.

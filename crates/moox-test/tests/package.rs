@@ -106,3 +106,50 @@ async fn the_tags_api_lists_and_shows_tags(app: Application) -> laravel::Result<
 async fn a_missing_tag_returns_not_found(app: Application) {
     app.get("/api/tags/999999").await.assert_not_found();
 }
+
+#[laravel::test(app = create)]
+async fn slugs_stay_unique_without_a_tenant_and_repeat_across_tenants(
+    app: Application,
+) -> laravel::Result<()> {
+    let _ = app;
+    insert_post("hello", None).await?;
+    assert!(insert_post("hello", None).await.is_err());
+    insert_post("shared", Some("acme")).await?;
+    insert_post("shared", Some("globex")).await?;
+    assert!(insert_post("shared", Some("acme")).await.is_err());
+    insert_tag("hello", None).await?;
+    assert!(insert_tag("hello", None).await.is_err());
+    insert_tag("shared", Some("acme")).await?;
+    insert_tag("shared", Some("globex")).await?;
+    assert!(insert_tag("shared", Some("acme")).await.is_err());
+    Ok(())
+}
+
+async fn insert_post(slug: &str, tenant_id: Option<&str>) -> laravel::Result<()> {
+    laravel::db::table("posts")
+        .insert(
+            laravel::db::Values::new()
+                .set("title", slug)
+                .set("slug", slug)
+                .set("tenant_id", tenant_id)
+                .set("body", slug)
+                .set("created_at", laravel::now())
+                .set("updated_at", laravel::now()),
+        )
+        .await?;
+    Ok(())
+}
+
+async fn insert_tag(slug: &str, tenant_id: Option<&str>) -> laravel::Result<()> {
+    laravel::db::table("tags")
+        .insert(
+            laravel::db::Values::new()
+                .set("name", slug)
+                .set("slug", slug)
+                .set("tenant_id", tenant_id)
+                .set("created_at", laravel::now())
+                .set("updated_at", laravel::now()),
+        )
+        .await?;
+    Ok(())
+}

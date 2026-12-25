@@ -1,0 +1,38 @@
+# Moox Tenancy
+
+Complete Moox tenancy crate. Register `moox_core::CoreProvider` and `moox_tenancy::TenancyProvider` in the application `app.rs`. Register the session guard with `moox_tenancy::Users`.
+
+Datio platforms do not load this crate.
+
+## Identification
+
+The server resolves the tenant from the request host. A domain or subdomain maps to an immutable tenant id of 1–63 characters. Unknown hosts fail closed. `/up` stays reachable.
+
+The Super-Admin host comes from `MOOX_TENANCY_CENTRAL_HOST`. A Super-Admin session is valid only on that host. Cookies stay host-only while `SESSION_DOMAIN` is unset.
+
+## Isolation
+
+`MOOX_TENANCY_MODE` is `shared` or `database`. An installation keeps the mode it starts with.
+
+| Mode | Behaviour |
+| --- | --- |
+| `shared` | One database, `tenant_id`, PostgreSQL RLS with `FORCE`. The app role must not be a superuser and must not have `BYPASSRLS`. |
+| `database` | Central database plus one database per tenant. Tenant work uses the tenant connection. Super-Admin lookup uses the central store. |
+
+Moox crates declare tenant tables with `register_table`. Deleting a tenant removes its rows and queued `jobs` / `failed_jobs` payloads before the id can be reused. Database-per-tenant mode keeps the queue on the central connection: set `DB_QUEUE_CONNECTION` and `DB_QUEUE_FAILED_CONNECTION` to `moox_tenancy_central`.
+
+## Super-Admin and impersonation
+
+Until Laravel Rust can run a second session guard, Super-Admin is the same `User` type, stored centrally, with no tenant.
+
+The first Super-Admin is created by `moox:install` from `MOOX_TENANCY_SUPER_ADMIN_EMAIL` and `MOOX_TENANCY_SUPER_ADMIN_PASSWORD`.
+
+Every Super-Admin may impersonate every tenant user, including disabled users. Normal login rejects a disabled user. Start writes the central audit and the tenant Activity-Log first, then issues a one-time token for the tenant host. Consume and stop write the same two logs. The session duration is `MOOX_TENANCY_IMPERSONATION_MINUTES`. The tenant session carries the Super-Admin id and shows a banner. Logout or `/tenancy/impersonate/stop` ends the tenant session. The central session stays on the central host. The current central and activity tables live in `moox-tenancy` until a Moox audit crate exists.
+
+## Jobs, schedule, cache
+
+A tenant job carries its `tenant_id` in the payload and attaches `bind_tenant`. Laravel context is copied into the job for logs. The worker starts outside a tenant and enters the payload tenant before `handle`. A tenant job without a tenant id fails. Jobs carry model ids, then load the model in `handle`. `failed` runs without middleware, so it calls `enter_failed` and `leave_failed`. `for_each_tenant` runs scheduled work once per tenant. `cache_key` prefixes cache keys with the current tenant.
+
+## Local database role
+
+Shared mode refuses to start as `postgres`. Create a non-superuser role without `BYPASSRLS` and point `DATABASE_URL` at it. Database-per-tenant tests create and drop `moox_tenant_*` databases on the local PostgreSQL instance. That role needs `CREATEDB`.
