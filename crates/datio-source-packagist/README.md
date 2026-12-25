@@ -89,6 +89,9 @@ living package has details, and how old the change cursor is. There is no
   `package_maintainer` → `maintainers`; `download_statistics`, `dependents`,
   `security_advisories`, `statistics`, `sync_state`.
 - Upstream values are upserted by identity; flexible metadata is kept in JSONB.
+- `versions.data` retains suggestion lists (including free text) and custom
+  license objects verbatim. Ordinary suggestion maps and license labels use
+  the relational tables. A change of format replaces the previous representation.
 - Deletions from the change feed set `deleted_at` on packages and versions. A 404 on the details JSON does the same.
 - Dependents are derived from `dependencies`.
 - The source does not provide REST routes.

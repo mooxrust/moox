@@ -22,7 +22,15 @@ async fn save(table: &str, identity: &str, fields: &str, row: Value) -> Result<i
     for key in fields.split_whitespace() {
         if row.get(key).is_some() {
             columns.push(key);
-            if key == "data" && table != "download_statistics" {
+            if key == "data" && table == "versions" {
+                let mut existing = "versions.data".to_owned();
+                for field in ["suggest", "license"] {
+                    if row.get(field).is_some() {
+                        existing.push_str(&format!(" - '{field}'"));
+                    }
+                }
+                changes.push(format!("data=({existing}) || excluded.data"));
+            } else if key == "data" && table != "download_statistics" {
                 changes.push(format!("data={table}.data || excluded.data"));
             } else {
                 changes.push(format!("{key}=excluded.{key}"));
@@ -224,7 +232,16 @@ pub async fn version(package_id: i64, raw: &Value, dev: bool) -> Result<i64> {
         "suggest",
         "conflict",
     ];
+    // Free-form suggestions and named license URLs have no lossless relational mapping.
+    let suggestion_list = raw["suggest"].is_array();
+    let license_map = raw["license"].is_object();
     for k in kinds.into_iter().chain(["authors", "keywords", "license"]) {
+        if matches!(k, "suggest" | "license") && raw.get(k).is_some() {
+            row[k] = Value::Bool(true);
+        }
+        if (k == "suggest" && suggestion_list) || (k == "license" && license_map) {
+            continue;
+        }
         row["data"].as_object_mut().unwrap().remove(k);
     }
     let id = save(
@@ -240,7 +257,7 @@ pub async fn version(package_id: i64, raw: &Value, dev: bool) -> Result<i64> {
     .await?;
     for kind in kinds {
         let Some(deps) = raw.get(kind) else { continue };
-        let deps = if deps == &json!([]) {
+        let deps = if deps == &json!([]) || (kind == "suggest" && suggestion_list) {
             json!({})
         } else {
             deps.clone()
@@ -295,7 +312,9 @@ pub async fn version(package_id: i64, raw: &Value, dev: bool) -> Result<i64> {
     }
     for key in ["license", "keywords"] {
         let Some(values) = raw.get(key) else { continue };
-        let labels = if values.is_string() {
+        let labels = if key == "license" && license_map {
+            Vec::new()
+        } else if values.is_string() {
             vec![values.clone()]
         } else {
             array(values)?.clone()
