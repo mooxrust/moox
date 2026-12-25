@@ -2,7 +2,7 @@
 id: l0hgk
 title: Optimize pull request checks by changed paths
 type: task
-status: active
+status: done
 priority: 4
 scope:
 - repo/*
