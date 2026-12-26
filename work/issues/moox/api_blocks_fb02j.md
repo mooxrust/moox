@@ -31,6 +31,7 @@ Iteration 4 after the [external clients](api_clients_f2v0i.md). Crates get a thi
 
 ## Open
 
+- The block API uses `/api/blocks`. Whether its paths and formats follow the WordPress API that Gutenberg expects, or whether the editor is connected to our own format, is not decided. The version depends on this.
 - The Gutenberg packages are licensed under GPL-2.0-or-later. Have the licence of a distribution that contains them reviewed before the first release.
 
 ## Done when

@@ -27,6 +27,7 @@ Today crates register their REST routes by hand, the `rest` key in `[package.met
 - The UI specification fits the slots of the page templates proposed in the [shared admin UI](admin_shared-ui_karc4.md).
 - Every resource, action and other endpoint names its area and the permission it needs. A definition without them does not compile.
 - Lists, single records, pagination, filters and errors have one documented format for all crates.
+- `moox-api` builds the paths from area, version and crate, following the [binding routes](api_v1_ucdz9.md#routes). A crate names only its own part.
 - Endpoints that are not resources, such as streams, remain possible under the same rules.
 
 ### Stability
@@ -46,11 +47,10 @@ Today crates register their REST routes by hand, the `rest` key in `[package.met
 ## Open
 
 - How an administrator is recognised in apps without `moox-tenancy`. The only login today is in that crate, and [admin login](admin_login_hrug9.md) covers the sign-in page.
-- The paths and the version prefix of the areas.
 
 ## Done when
 
-- `moox-test` serves posts and tags through its definition, without hand-written routes.
+- `moox-test` serves posts and tags below `/api/admin/v1/` through its definition, without hand-written routes. Two crates that claim the same path stop the start with a clear message.
 - An enabled crate exposes its resources without code in the blueprint beyond its provider.
 - The OpenAPI specification and the UI specification are generated from the same definition. Scalar shows the API to administrators only.
 - At least one package uses a generated typed client.

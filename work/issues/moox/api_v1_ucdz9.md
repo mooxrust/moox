@@ -38,6 +38,18 @@ This issue replaces the earlier issues on OpenAPI generation and on REST route r
 - Everything is closed until it is opened. Checks per record, tenant isolation, field allowlists and limits belong in V1.
 - An action never lives in its route, so another protocol can use it later.
 
+### Routes
+
+`/admin` and `/api` are binding namespaces. No website page or crate may claim them for anything else.
+
+| Route | Purpose | Example | State |
+| --- | --- | --- | --- |
+| `/admin/<area>` | Admin UI | `/admin/jobs`, `/admin/users` | Decided |
+| `/api/admin/v1/<area>` | Admin API | `/api/admin/v1/jobs` | Decided |
+| `/api/web/v1/<area>` | Website API | `/api/web/v1/commerce` | Decided |
+| `/api/blocks` | Block API | | Structure and version open, see the [block definition](api_blocks_fb02j.md) |
+| `/api/custom` | Custom APIs created in the configurator | | Structure and version open, see the [external clients](api_clients_f2v0i.md) |
+
 ## Later iterations
 
 | Iteration | Issue |

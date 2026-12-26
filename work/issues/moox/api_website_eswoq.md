@@ -20,6 +20,8 @@ Iteration 2 after [Moox API V1](api_v1_ucdz9.md). Crates get a second definition
 
 It uses the same technical foundation as the admin definition and stays strictly separate from it. It has its own resources and rules, because it serves guests, respects the publication state and offers actions such as adding to a cart.
 
+The website API uses `/api/web/v1/<area>`, as fixed in the [routes](api_v1_ucdz9.md#routes).
+
 ### Visibility of fields
 
 - The definition offers, for each field, whether it is public, visible after login or off. Example: one shop shows prices to everyone, one never, and one only after login. All three use the same crate.

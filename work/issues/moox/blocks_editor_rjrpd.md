@@ -24,10 +24,10 @@ The editor needs both sides of the [shared UI foundation](components_ui-foundati
 - The editor shows content with the styles of the website, isolated from the styles of the admin.
 - The available blocks come from the [block definition](api_blocks_fb02j.md).
 - Content is a JSON tree, not WordPress HTML. The editor loads and saves it through the admin API of the crate that owns it, such as Moox Pages.
-- Use the plain block editor without the parts of Gutenberg that expect the WordPress API.
 
 ## Open
 
+- Some parts of Gutenberg expect the WordPress API. Either the editor does without them, or the [block API](api_blocks_fb02j.md) follows WordPress where needed.
 - Which blocks belong to the first set.
 - The Gutenberg packages are licensed under GPL-2.0-or-later. The licence review from the [block definition](api_blocks_fb02j.md) must be finished before the first release.
 

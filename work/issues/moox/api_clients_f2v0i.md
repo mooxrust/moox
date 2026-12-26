@@ -32,7 +32,7 @@ It needs [users](user_management_x0jb5.md), [permissions](permission_access-cont
 
 ### Clients
 
-- Each client can have its own route and its own OpenAPI specification. The route is a view on the same API and never grants access by itself.
+- Each client can have its own route below `/api/custom` and its own OpenAPI specification. The route is a view on the same API and never grants access by itself.
 - Server clients use tokens: stored as a hash, shown once, with expiry, rotation and immediate revocation.
 - Browser and app clients cannot keep a secret. They are a separate type with few rights.
 - Webhooks inform external systems. They are signed and cannot reach internal addresses.
@@ -43,6 +43,10 @@ It needs [users](user_management_x0jb5.md), [permissions](permission_access-cont
 - Two-factor authentication for everyone who can create clients.
 - An audit log of client, time and action, without tokens or personal data.
 - A switch that closes all external access at once.
+
+## Open
+
+- Structure below `/api/custom`: how a custom API is named, whether it carries a version, and what happens to its clients when it changes.
 
 ## Done when
 
