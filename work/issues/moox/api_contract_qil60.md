@@ -59,6 +59,13 @@ The maintainer decided the two roles, which are described in [access control](pe
 
 V1 can therefore be built and tested in `moox-test` without waiting for the issues on login, users and permissions.
 
+## Open
+
+Review findings, recorded so they are not only in chat:
+
+- `spatie-laravel-query-builder` 0.1.3 depends on `laravel-rust >=0.3.0, <1.0`. Support for Laravel Rust 0.5 was inferred from that range and not tried. The fallback in the contract stays.
+- The waiting list of the route test names Jobs, Datio and `/api/tenancy`. It does not yet name `/api/status` or `/api/version`. After `moox-test` moves in this step, `/api/status` needs a new path or a list entry.
+
 ## Done when
 
 - `moox-test` serves posts and tags below `/api/admin/v1/test/` through its definition, without hand-written routes. Two crates that claim the same path stop the start with a clear message.

@@ -20,6 +20,12 @@ Jobs uses SSE at `/api/jobs/stream` with its own connection, watchdog and pollin
 
 The layer covers server and browser. Streams run through [Moox API](api_v1_ucdz9.md) with the same session, permission and tenant checks as other requests.
 
+## Open
+
+Review finding, recorded so it is not only in chat:
+
+- The scope of this issue is `moox/moox-admin`. The streams themselves run through Moox API.
+
 ## Done when
 
 - Packages receive live updates through one shared layer, including the polling fallback.

@@ -64,6 +64,13 @@ This issue replaces the earlier issues on OpenAPI generation and on REST route r
 
 The root README takes over these rules in step 1, together with the first routes. Until then this section is authoritative for `/api`, and the [README](../../../README.md#conventions) for `/admin`.
 
+## Open
+
+Review findings, recorded so they are not only in chat:
+
+- The route table marks `/api/admin/v1/<area>/…` and `/api/web/v1/<area>/…` as decided. The path form below it is still described as derived from the maintainer's examples. Confirm that form, including the area name `test` for `moox-test`.
+- The transition examples name `/api/jobs`, `/api/sources` and `/api/tenancy`. Current apps also serve `/api/status` in `moox-test` and Datio Core, and `/api/version` in the Laravel skeleton.
+
 ## Later iterations
 
 | Iteration | Issue |

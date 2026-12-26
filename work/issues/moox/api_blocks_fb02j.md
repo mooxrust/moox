@@ -33,6 +33,8 @@ Iteration 4 after the [external clients](api_clients_f2v0i.md). Crates get a thi
 
 - The block API uses `/api/blocks`. Whether its paths and formats follow the WordPress API that Gutenberg expects, or whether the editor is connected to our own format, is not decided. The version depends on this.
 - The Gutenberg packages are licensed under GPL-2.0-or-later. Have the licence of a distribution that contains them reviewed before the first release.
+- Review finding: [the website definition](api_website_eswoq.md) describes the headless switch per API. This issue still describes it as a switch of the block area.
+- Review finding: content is saved through the admin API of the owning crate, such as Moox Pages. `moox-pages` is a planned scope and has no issue yet.
 
 ## Done when
 

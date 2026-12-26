@@ -30,6 +30,7 @@ The editor needs both sides of the [shared UI foundation](components_ui-foundati
 - Some parts of Gutenberg expect the WordPress API. Either the editor does without them, or the [block API](api_blocks_fb02j.md) follows WordPress where needed.
 - Which blocks belong to the first set.
 - The Gutenberg packages are licensed under GPL-2.0-or-later. The licence review from the [block definition](api_blocks_fb02j.md) must be finished before the first release.
+- Review finding: the editor saves through the admin API of the owning crate, such as Moox Pages. `moox-pages` is a planned scope and has no issue yet.
 
 ## Done when
 
