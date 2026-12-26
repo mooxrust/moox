@@ -1,12 +1,7 @@
 use serde_json::{Value, json};
 
 use crate::definition::{Definition, FieldKind};
-use crate::registry;
 use crate::resource_path;
-
-pub fn document() -> Value {
-    document_from(&registry::registered())
-}
 
 pub fn document_from(definitions: &[Definition]) -> Value {
     let mut paths = serde_json::Map::new();
@@ -307,41 +302,124 @@ pub fn breaking_changes(previous: &Value, current: &Value) -> Vec<String> {
 }
 
 fn compare_fields(path: &str, previous: &Value, current: &Value, changes: &mut Vec<String>) {
-    let previous_props = record_properties(previous);
-    let current_props = record_properties(current);
+    let (Some(previous_schema), Some(current_schema)) = (
+        response_record_schema(previous),
+        response_record_schema(current),
+    ) else {
+        return;
+    };
+    compare_object_fields(path, "", previous_schema, current_schema, changes);
+}
+
+fn compare_object_fields(
+    path: &str,
+    prefix: &str,
+    previous: &Value,
+    current: &Value,
+    changes: &mut Vec<String>,
+) {
+    let previous_props = previous
+        .get("properties")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let current_props = current
+        .get("properties")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let previous_required = required_names(previous);
+    let current_required = required_names(current);
     for (name, previous_schema) in previous_props {
+        let field = field_name(prefix, &name);
         let Some(current_schema) = current_props.get(&name) else {
-            changes.push(format!("removed field {name} from {path}"));
+            changes.push(format!("removed field {field} from {path}"));
             continue;
         };
         if field_type(&previous_schema) != field_type(current_schema) {
-            changes.push(format!("changed type of field {name} on {path}"));
+            changes.push(format!("changed type of field {field} on {path}"));
+        }
+        if previous_required.iter().any(|item| item == &name)
+            && !current_required.iter().any(|item| item == &name)
+        {
+            changes.push(format!("field {field} on {path} is no longer required"));
+        }
+        if let (Some(previous_nested), Some(current_nested)) = (
+            nested_object(&previous_schema),
+            nested_object(current_schema),
+        ) {
+            compare_object_fields(path, &field, previous_nested, current_nested, changes);
         }
     }
 }
 
 fn compare_parameters(path: &str, previous: &Value, current: &Value, changes: &mut Vec<String>) {
-    let previous_params = parameter_names(previous);
-    let current_params = parameter_names(current);
-    for name in previous_params {
-        if !current_params.iter().any(|item| item == &name) {
+    let previous_params = parameters(previous);
+    let current_params = parameters(current);
+    for previous_param in &previous_params {
+        let Some(name) = previous_param.get("name").and_then(Value::as_str) else {
+            continue;
+        };
+        if !current_params
+            .iter()
+            .any(|parameter| parameter.get("name").and_then(Value::as_str) == Some(name))
+        {
             changes.push(format!("removed parameter {name} from {path}"));
+        }
+    }
+    for current_param in &current_params {
+        if current_param.get("required").and_then(Value::as_bool) != Some(true) {
+            continue;
+        }
+        let Some(name) = current_param.get("name").and_then(Value::as_str) else {
+            continue;
+        };
+        let previously_required = previous_params.iter().any(|parameter| {
+            parameter.get("name").and_then(Value::as_str) == Some(name)
+                && parameter.get("required").and_then(Value::as_bool) == Some(true)
+        });
+        if !previously_required {
+            changes.push(format!("added required parameter {name} to {path}"));
         }
     }
 }
 
-fn record_properties(item: &Value) -> serde_json::Map<String, Value> {
-    item.pointer(
-        "/get/responses/200/content/application~1json/schema/properties/data/items/properties",
-    )
-    .or_else(|| {
-        item.pointer(
-            "/get/responses/200/content/application~1json/schema/properties/data/properties",
-        )
-    })
-    .and_then(Value::as_object)
-    .cloned()
-    .unwrap_or_default()
+fn response_record_schema(item: &Value) -> Option<&Value> {
+    item.pointer("/get/responses/200/content/application~1json/schema/properties/data/items")
+        .or_else(|| {
+            item.pointer("/get/responses/200/content/application~1json/schema/properties/data")
+        })
+}
+
+fn nested_object(schema: &Value) -> Option<&Value> {
+    if schema.get("properties").is_some() {
+        return Some(schema);
+    }
+    schema
+        .get("items")
+        .filter(|items| items.get("properties").is_some())
+}
+
+fn required_names(schema: &Value) -> Vec<String> {
+    schema
+        .get("required")
+        .and_then(Value::as_array)
+        .map(|names| {
+            names
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn field_name(prefix: &str, name: &str) -> String {
+    if prefix.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{prefix}.{name}")
+    }
 }
 
 fn field_type(schema: &Value) -> String {
@@ -351,15 +429,9 @@ fn field_type(schema: &Value) -> String {
         .unwrap_or_else(|| schema.to_string())
 }
 
-fn parameter_names(item: &Value) -> Vec<String> {
+fn parameters(item: &Value) -> Vec<Value> {
     item.pointer("/get/parameters")
         .and_then(Value::as_array)
-        .map(|parameters| {
-            parameters
-                .iter()
-                .filter_map(|parameter| parameter.get("name").and_then(Value::as_str))
-                .map(str::to_owned)
-                .collect()
-        })
+        .cloned()
         .unwrap_or_default()
 }

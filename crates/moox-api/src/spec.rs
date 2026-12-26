@@ -1,14 +1,9 @@
 use serde_json::{Value, json};
 
 use crate::definition::{ApiKind, Definition};
-use crate::registry;
 
 pub fn ui_schema() -> Value {
     serde_json::from_str(include_str!("../schema/admin-ui-v1.json")).expect("admin UI schema")
-}
-
-pub fn ui_document() -> Value {
-    ui_document_from(&registry::registered())
 }
 
 pub fn ui_document_from(definitions: &[Definition]) -> Value {

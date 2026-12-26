@@ -1,6 +1,4 @@
-use moox_api::{
-    ApiKind, Definition, Field, FieldKind, Permission, Resource, claimed_paths, register, reset,
-};
+use moox_api::{ApiKind, Definition, Field, FieldKind, Permission, Registry, Resource};
 
 fn resource(name: &'static str) -> Resource {
     Resource::new(name, ApiKind::Admin, Permission::new("admin"))
@@ -64,9 +62,9 @@ fn a_definition_rejects_hidden_columns_and_unknown_includes() {
 
 #[test]
 fn two_definitions_cannot_claim_the_same_path() {
-    reset();
-    register(Definition::new("alpha").resource(resource("posts")));
-    register(Definition::new("beta").endpoint(moox_api::Endpoint {
+    let registry = Registry::default();
+    registry.add(Definition::new("alpha").resource(resource("posts")));
+    registry.add(Definition::new("beta").endpoint(moox_api::Endpoint {
         name: "posts",
         path: "/api/admin/v1/alpha/posts",
         api: ApiKind::Admin,
@@ -74,7 +72,7 @@ fn two_definitions_cannot_claim_the_same_path() {
         preview: false,
         handler: std::sync::Arc::new(|_| Box::pin(async { Err(laravel::abort(404)) })),
     }));
-    let error = claimed_paths().expect_err("duplicate path");
+    let error = registry.claimed_paths().expect_err("duplicate path");
     assert!(
         error
             .to_string()
@@ -84,10 +82,10 @@ fn two_definitions_cannot_claim_the_same_path() {
 
 #[test]
 fn two_definitions_cannot_claim_the_same_area() {
-    reset();
-    register(Definition::new("users").resource(resource("accounts")));
-    register(Definition::new("users").resource(resource("profiles")));
-    let error = claimed_paths().expect_err("duplicate area");
+    let registry = Registry::default();
+    registry.add(Definition::new("users").resource(resource("accounts")));
+    registry.add(Definition::new("users").resource(resource("profiles")));
+    let error = registry.claimed_paths().expect_err("duplicate area");
     assert!(
         error
             .to_string()

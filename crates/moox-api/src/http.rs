@@ -5,19 +5,24 @@ use utoipa_scalar::Scalar;
 use crate::access::Access;
 use crate::project::{project_list, project_show};
 use crate::query::{parse_list, parse_show};
-use crate::registry;
+use crate::registry::Registry;
 use crate::resource_path;
 
-pub async fn dispatch(access: Inject<dyn Access>, request: Request) -> laravel::Result<Response> {
+pub async fn dispatch(
+    access: Inject<dyn Access>,
+    registry: Inject<Registry>,
+    request: Request,
+) -> laravel::Result<Response> {
     let admission = access.admit(&request).await?;
     let path = request.path();
+    let definitions = registry.definitions();
     if path == "/api/admin/v1/openapi.json" {
         require_get(&request)?;
-        return Ok(Json(crate::openapi::document()).into_response());
+        return Ok(Json(crate::openapi::document_from(&definitions)).into_response());
     }
     if path == "/api/admin/v1/ui" {
         require_get(&request)?;
-        let document = crate::ui_document();
+        let document = crate::ui_document(&definitions);
         crate::spec::validate_ui(&document)?;
         return Ok(Json(document).into_response());
     }
@@ -27,10 +32,9 @@ pub async fn dispatch(access: Inject<dyn Access>, request: Request) -> laravel::
     }
     if path == "/api/admin/v1/docs" {
         require_get(&request)?;
-        let html = Scalar::new(crate::openapi::document()).to_html();
+        let html = Scalar::new(crate::openapi::document_from(&definitions)).to_html();
         return Ok(laravel::view::Html::raw(html).into_response());
     }
-    let definitions = registry::registered();
     for definition in &definitions {
         for endpoint in &definition.endpoints {
             if endpoint.path == path {

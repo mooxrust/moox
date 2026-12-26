@@ -74,7 +74,6 @@ fn configure() -> ApplicationBuilder {
 
 fn create() -> Application {
     let guard = app_lock();
-    moox_api::reset();
     let app = configure().create();
     HELD.with(|held| *held.borrow_mut() = Some(guard));
     app
@@ -437,15 +436,14 @@ fn admin_get_paths() -> Vec<String> {
         "/api/admin/v1/ui-schema".into(),
         "/api/admin/v1/docs".into(),
     ];
-    for definition in moox_api::registered() {
-        for resource in &definition.resources {
-            let path = moox_api::resource_path(resource.api, definition.area, resource.name);
-            paths.push(path.clone());
-            paths.push(format!("{path}/1"));
-        }
-        for endpoint in &definition.endpoints {
-            paths.push(endpoint.path.to_owned());
-        }
+    let definition = moox_test_crate::definition();
+    for resource in &definition.resources {
+        let path = moox_api::resource_path(resource.api, definition.area, resource.name);
+        paths.push(path.clone());
+        paths.push(format!("{path}/1"));
+    }
+    for endpoint in &definition.endpoints {
+        paths.push(endpoint.path.to_owned());
     }
     paths
 }
@@ -671,7 +669,8 @@ fn a_breaking_openapi_change_is_reported() {
             "/api/admin/v1/test/posts": {
                 "get": {
                     "parameters": [
-                        { "name": "filter[title]", "in": "query", "schema": { "type": "string" } }
+                        { "name": "filter[title]", "in": "query", "schema": { "type": "string" } },
+                        { "name": "include", "in": "query", "schema": { "type": "string" } }
                     ],
                     "responses": {
                         "200": {
@@ -681,9 +680,20 @@ fn a_breaking_openapi_change_is_reported() {
                                         "properties": {
                                             "data": {
                                                 "items": {
+                                                    "required": ["id", "title"],
                                                     "properties": {
                                                         "id": { "type": "integer" },
-                                                        "title": { "type": "string" }
+                                                        "title": { "type": "string" },
+                                                        "tags": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "required": ["name"],
+                                                                "properties": {
+                                                                    "name": { "type": "string" }
+                                                                }
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -701,7 +711,9 @@ fn a_breaking_openapi_change_is_reported() {
         "paths": {
             "/api/admin/v1/test/posts": {
                 "get": {
-                    "parameters": [],
+                    "parameters": [
+                        { "name": "include", "in": "query", "required": true, "schema": { "type": "string" } }
+                    ],
                     "responses": {
                         "200": {
                             "content": {
@@ -710,8 +722,19 @@ fn a_breaking_openapi_change_is_reported() {
                                         "properties": {
                                             "data": {
                                                 "items": {
+                                                    "required": ["id"],
                                                     "properties": {
-                                                        "id": { "type": "string" }
+                                                        "id": { "type": "string" },
+                                                        "title": { "type": "string" },
+                                                        "tags": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "slug": { "type": "string" }
+                                                                }
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -726,7 +749,6 @@ fn a_breaking_openapi_change_is_reported() {
         }
     });
     let changes = moox_api::breaking_changes(&previous, &current);
-    assert!(changes.iter().any(|change| change.contains("title")));
     assert!(
         changes
             .iter()
@@ -737,14 +759,26 @@ fn a_breaking_openapi_change_is_reported() {
             .iter()
             .any(|change| change.contains("removed parameter filter[title]"))
     );
+    assert!(
+        changes
+            .iter()
+            .any(|change| change.contains("removed field tags.name"))
+    );
+    assert!(
+        changes
+            .iter()
+            .any(|change| change.contains("added required parameter include"))
+    );
+    assert!(
+        changes
+            .iter()
+            .any(|change| change.contains("field title") && change.contains("no longer required"))
+    );
 }
 
 #[test]
 fn the_ui_specification_matches_its_schema() {
-    let _guard = app_lock();
-    moox_api::reset();
-    moox_api::register(moox_test_crate::definition());
-    let document = moox_api::ui_document();
+    let document = moox_api::ui_document(&[moox_test_crate::definition()]);
     let schema = moox_api::ui_schema();
     let compiled = jsonschema::validator_for(&schema).expect("schema");
     assert!(compiled.is_valid(&document));

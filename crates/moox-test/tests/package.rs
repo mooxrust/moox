@@ -60,7 +60,6 @@ fn create() -> Application {
 
 fn boot_app(build: impl FnOnce() -> Application) -> Application {
     let guard = app_lock();
-    moox_api::reset();
     let app = build();
     HELD.with(|held| *held.borrow_mut() = Some(guard));
     app
@@ -124,6 +123,18 @@ fn configure_tenancy() -> ApplicationBuilder {
 
 fn create_tenancy() -> Application {
     boot_app(|| configure_tenancy().create())
+}
+
+#[test]
+fn an_app_can_boot_twice_in_one_process() {
+    let _guard = app_lock();
+    laravel::testing::__run(async {
+        let first = configure().create();
+        first.get("/api/status").await.assert_ok();
+        drop(first);
+        let second = configure().create();
+        second.get("/api/status").await.assert_ok();
+    });
 }
 
 #[laravel::test(app = create)]

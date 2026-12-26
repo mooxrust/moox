@@ -109,6 +109,9 @@ fn query_value<'a>(request: &'a Request, key: &str) -> Option<&'a str> {
         })
 }
 
-fn query_error(_error: spatie_query_builder::Error) -> laravel::Error {
-    laravel::abort(422)
+fn query_error(error: spatie_query_builder::Error) -> laravel::Error {
+    match error {
+        spatie_query_builder::Error::Framework(error) => error,
+        _ => laravel::abort(422),
+    }
 }

@@ -184,15 +184,10 @@ async fn show_tag(request: Request, id: u64) -> laravel::Result<Value> {
 }
 
 fn registered_resource(name: &str) -> laravel::Result<Resource> {
-    moox_api::registered()
+    definition()
+        .resources
         .into_iter()
-        .find(|definition| definition.area == "test")
-        .and_then(|definition| {
-            definition
-                .resources
-                .into_iter()
-                .find(|resource| resource.name == name)
-        })
+        .find(|resource| resource.name == name)
         .ok_or_else(|| laravel::abort(404))
 }
 
@@ -358,6 +353,9 @@ fn value_string(value: &spatie_query_builder::Value) -> String {
     }
 }
 
-fn query_error(_error: spatie_query_builder::Error) -> laravel::Error {
-    laravel::abort(422)
+fn query_error(error: spatie_query_builder::Error) -> laravel::Error {
+    match error {
+        spatie_query_builder::Error::Framework(error) => error,
+        _ => laravel::abort(422),
+    }
 }

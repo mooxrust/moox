@@ -6,13 +6,13 @@ use laravel::http::middleware::Throttle;
 
 use crate::access::{Access, ClosedAccess};
 use crate::http;
-use crate::registry;
 
 pub struct ApiProvider;
 
 impl ServiceProvider for ApiProvider {
     fn register(&self, app: &mut Registrar) {
         app.discover(env!("CARGO_CRATE_NAME"));
+        app.builder::<crate::Registry>();
         app.singleton_as(async |_| Ok(Arc::new(ClosedAccess) as Arc<dyn Access>));
         app.routing().web(|route| {
             route
@@ -25,9 +25,9 @@ impl ServiceProvider for ApiProvider {
     }
 
     async fn boot(&self, app: &Container) -> laravel::Result<()> {
-        let _ = app;
-        registry::claimed_paths()?;
-        crate::spec::validate_ui(&crate::ui_document())?;
+        let registry = app.resolve::<crate::Registry>().await?;
+        registry.claimed_paths()?;
+        crate::spec::validate_ui(&crate::ui_document(&registry.definitions()))?;
         Ok(())
     }
 }

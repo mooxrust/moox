@@ -3,9 +3,7 @@ use std::path::PathBuf;
 
 #[test]
 fn the_committed_openapi_specification_is_current() {
-    moox_api::reset();
-    moox_api::register(moox_test_crate::definition());
-    let current = moox_api::openapi_document();
+    let current = moox_api::openapi_document(&[moox_test_crate::definition()]);
     let encoded = serde_json::to_string_pretty(&current).expect("encode");
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("openapi.json");
     if std::env::var("MOOX_WRITE_OPENAPI").as_deref() == Ok("1") {

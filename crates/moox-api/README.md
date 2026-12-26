@@ -2,7 +2,7 @@
 
 `moox-api` is the contract between crates and the central API. A crate registers an admin definition. This crate owns the admin route group, authentication, OpenAPI and the UI specification.
 
-Register `moox_api::ApiProvider` in the application `app.rs`. Crates call `moox_api::register` from their provider and do not register admin routes themselves.
+Register `moox_api::ApiProvider` in the application `app.rs`. Crates call `moox_api::register` with the application registrar from their provider and do not register admin routes themselves. Each application keeps its own registry.
 
 ## Routes
 
@@ -56,8 +56,8 @@ Who may enter sits behind `moox_api::Access`. Without an implementation, every a
 
 Requests are rate limited through the Laravel cache store. Production must use the database or Redis store.
 
-Two crates that claim the same area or the same path stop application start with a clear message. Tests reset the process registry before they register a definition again.
+Two crates that claim the same area or the same path stop application start with a clear message. A second boot of the same application in one process keeps its own registry.
 
 ## Specifications
 
-OpenAPI and the UI specification are generated from the same definition. The UI specification schema lives in `schema/admin-ui-v1.json`. Each crate commits `openapi.json` next to its definition. Tests fail when that file is stale. `just openapi-check` compares the committed file with `origin/main` and reports removed paths, removed fields, changed field types and removed parameters. `just client-check` regenerates the admin client and fails when the committed files are stale.
+OpenAPI and the UI specification are generated from the same definition. The UI specification schema lives in `schema/admin-ui-v1.json`. Each crate commits `openapi.json` next to its definition. Tests fail when that file is stale. `just openapi-check` compares the committed file with `origin/main` and reports removed paths, removed fields, changed field types, fields that are no longer required, removed parameters and new required parameters. Nested include fields are compared as well. `just client-check` regenerates the admin client and fails when the committed files are stale.

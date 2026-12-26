@@ -22,7 +22,7 @@ impl ServiceProvider for MooxTestServiceProvider {
             route.get("/", status::show);
             route.fallback(status::show);
         });
-        moox_api::register(crate::definition());
+        moox_api::register(app, crate::definition());
         app.routing().api(|route| {
             route.get("/status", status::status);
         });
