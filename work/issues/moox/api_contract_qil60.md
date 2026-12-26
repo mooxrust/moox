@@ -25,7 +25,15 @@ Today crates register their REST routes by hand, the `rest` key in `[package.met
 - A crate registers its admin definition with `moox-api`. The definition carries a format version.
 - A resource names its fields, table columns, sorting, filters, search, pagination, default order and empty state. It marks fields that are permanently locked.
 - The UI specification fits the slots of the page templates proposed in the [shared admin UI](admin_shared-ui_karc4.md).
-- Endpoints that are not resources, such as streams, remain possible.
+- Every resource, action and other endpoint names its area and the permission it needs. A definition without them does not compile.
+- Lists, single records, pagination, filters and errors have one documented format for all crates.
+- Endpoints that are not resources, such as streams, remain possible under the same rules.
+
+### Stability
+
+- Within a version, additions are allowed. Renaming and removing need a new version.
+- New endpoints can be marked as preview until they are promised as stable.
+- CI compares the OpenAPI specification with the previous state and reports breaking changes.
 
 ## Protection
 
@@ -33,6 +41,7 @@ Today crates register their REST routes by hand, the `rest` key in `[package.met
 - V1 admits administrators only. The decision sits behind an interface that [permissions](permission_access-control_ycloa.md) can take over later.
 - The server checks every request, every record and the tenant. Only fields named in the definition leave the server.
 - Page size, sorting and filters are limited to what the definition allows. Requests are rate limited.
+- A field that is locked or hidden for a request is also excluded from filters, sorting and search. Otherwise its value can be inferred from the results.
 
 ## Open
 
@@ -45,4 +54,6 @@ Today crates register their REST routes by hand, the `rest` key in `[package.met
 - An enabled crate exposes its resources without code in the blueprint beyond its provider.
 - The OpenAPI specification and the UI specification are generated from the same definition. Scalar shows the API to administrators only.
 - At least one package uses a generated typed client.
+- One test walks all API routes of an app. It fails when a route answers without a login and is not explicitly marked as open. The existing routes of Jobs and Datio are listed as temporary exceptions until [API protection](user_api-protection_nvp9s.md) is done.
+- Tests prove that a hidden field cannot be filtered, sorted or searched, and that a breaking change of the specification is reported.
 - Tests reject guests, signed-in users who are not administrators, requests without CSRF protection, records of another tenant, and fields, filters or page sizes that are not allowed.

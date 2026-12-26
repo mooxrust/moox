@@ -25,6 +25,9 @@ It needs [users](user_management_x0jb5.md), [permissions](permission_access-cont
 - The configurator is generated from the definitions and both specifications. Its settings are stored in the database.
 - It is the third layer after crate and TOML and offers only what both allow.
 - Settings belong to a client and cover fields, records, filters and actions. Reading and writing are separate.
+- It warns when a client may write a resource but lacks a required field.
+- Values fixed by the TOML are shown as locked, with the reason.
+- Crates can ship profiles for typical clients, such as an ERP system, that are selected and then adjusted.
 - The Moox admin can be restricted in the same way. The server enforces it, and nobody can lock out the last administrator.
 
 ### Clients
@@ -44,6 +47,7 @@ It needs [users](user_management_x0jb5.md), [permissions](permission_access-cont
 ## Done when
 
 - Two clients with different fields and records use the same resource through their own routes, and neither reaches the data of the other.
+- The configurator shows locked values and missing required fields, and one profile from `moox-test` can be applied and adjusted.
 - Tests cover expired, revoked and rotated tokens, addresses outside the allowlist, forged proxy headers and the switch that closes external access.
 - Access is written to the audit log before the first external client is admitted.
 - An external party has tested the API. Until its findings are resolved, neither external clients nor headless mode are approved for production.
