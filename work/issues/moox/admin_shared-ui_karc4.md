@@ -41,7 +41,7 @@ This issue replaces the earlier proposal for one package with components, shell 
 
 | Layout | Structure from top to bottom |
 | --- | --- |
-| List | Title and actions, search, filters, views, table, pagination |
+| List | Title, description and actions, search, filters, views, table with columns and row actions, pagination |
 | Detail | Back, title and actions, properties, sections |
 | Form | Back, title, field groups, save and cancel |
 | Overview | Title and period, metrics, sections |

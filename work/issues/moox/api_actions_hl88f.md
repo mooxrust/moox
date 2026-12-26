@@ -40,7 +40,7 @@ Step 4 of [Moox API V1](api_v1_ucdz9.md). Complete the admin definition.
 
 ## Open
 
-- Location of the file, and whether a change needs a restart.
+- Location of the file, and whether a change needs a restart. Proposal: one `moox.toml` for the installation next to the `.env`, read at the start, so a change needs a restart. Settings per tenant follow with the [configurator](api_clients_f2v0i.md).
 
 ## Done when
 
