@@ -48,12 +48,12 @@ Today crates register their REST routes by hand, the `rest` key in `[package.met
 
 ### Who may enter
 
-The maintainer decided the two roles, which are described in [access control](permission_access-control_ycloa.md#roles). The rules for tenants and for apps without a login are derived from the existing tenancy and from the principle that everything is closed until it is opened.
+The maintainer decided the two roles, which are described in [access control](permission_access-control_ycloa.md#roles), and that no app runs without a login. The rules for tenants and for the time until then are derived from the existing tenancy and from the principle that everything is closed until it is opened.
 
 - V1 admits the roles Super-Admin and Admin and rejects every other signed-in user.
 - Today the users of `moox-tenancy` carry only a `super_admin` flag. This step adds the mark for Admin.
 - With tenancy, an Admin belongs to one tenant and never reaches another. The Super-Admin keeps entering a tenant through the existing impersonation and has full admin rights there.
-- An app without an identity source, such as Datio today, rejects every request to the admin API. It opens once [admin login](admin_login_hrug9.md) and [users](user_management_x0jb5.md) provide one.
+- Every app gets a login, including Datio. Until [admin login](admin_login_hrug9.md) provides it there, such an app rejects every request to the admin API.
 
 V1 can therefore be built and tested in `moox-test` without waiting for the issues on login, users and permissions.
 

@@ -20,6 +20,8 @@ The APIs are open. Authentication, session hardening and CSRF protection are not
 
 This work crosses several components. Record the authentication and session design here before implementation.
 
+No app runs without a login, including Datio. [Admin login](admin_login_hrug9.md) provides it. Public websites and explicitly opened endpoints are the only exceptions.
+
 ## Done when
 
 - The server checks every page and every API request.
