@@ -5,9 +5,9 @@ type: feature
 status: open
 priority: 4
 scope: [moox/moox-jobs]
-affects: []
-parent: karc4
-blocked_by: []
+affects: [moox/moox-components]
+parent:
+blocked_by: [y9huf]
 assignee:
 github:
 ---
@@ -18,7 +18,7 @@ github:
 
 Confirm dialogs and action toasts exist as a first slice. The remaining topics are modals, messages and toasts for all operator actions.
 
-[The shared UI proposal](admin_shared-ui_karc4.md) includes shared confirmations and toasts. Decide on it first, so Jobs does not build its own set.
+The [shared UI foundation](components_ui-foundation_y9huf.md) provides dialogs and toasts. Jobs uses them instead of building its own set.
 
 ## Done when
 

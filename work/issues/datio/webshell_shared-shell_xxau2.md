@@ -7,7 +7,7 @@ priority: 4
 scope: [datio/datio-webshell]
 affects: [moox/moox-admin, datio/datio-core, datio/datio-worker]
 parent: karc4
-blocked_by: []
+blocked_by: [karc4]
 assignee:
 github:
 ---
@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-The dashboard is an island: `datio-webshell` is a second shell beside `moox-webshell`. That was acceptable for the first slice. Resolve the [shared UI design](../moox/admin_shared-ui_karc4.md) for replacing both shells before implementation.
+The dashboard is an island: `datio-webshell` is a second shell beside `moox-webshell`. That was acceptable for the first slice. The [admin shell and layouts](../moox/admin_shared-ui_karc4.md) replace both shells and must be done first.
 
 ## Done when
 

@@ -5,9 +5,9 @@ type: feature
 status: open
 priority: 4
 scope: [moox/moox-admin]
-affects: [moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-core, datio/datio-worker, datio/datio-webshell]
+affects: [moox/moox-components, moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-core, datio/datio-worker, datio/datio-webshell]
 parent: karc4
-blocked_by: []
+blocked_by: [y9huf, karc4]
 assignee:
 github:
 ---
@@ -32,7 +32,7 @@ Every tenant can have its own admin theme. It holds only the differences from th
 
 The later transition needs no rebuild if three things are fixed from the start: every stored theme carries a scope of validity, exactly one place determines the current tenant, and packages know nothing about tenants.
 
-The theme lives in `moox-admin`, together with the admin shell, components and page templates. How these stay uniform across all packages is described in [Consistent admin UI](admin_shared-ui_karc4.md).
+Storage, inheritance and delivery of themes live in `moox-admin`, together with the [admin shell and layouts](admin_shared-ui_karc4.md). The variables and the components that use them belong to the [shared UI foundation](components_ui-foundation_y9huf.md). Where this proposal says that components come from `moox-admin`, that decision takes precedence.
 
 This design is a draft. Implementation is not approved. What is decided and what is only proposed is listed under [Decisions](#decisions).
 
@@ -169,6 +169,7 @@ The technical design in this document, including the use of tweakcn.
 4. **How are tenants separated?** One shared database or one per tenant. This proposal supports both. The decision belongs in the [tenancy issue](tenancy_architecture_hg426.md).
 5. **Does tenancy come before themes?** Proposal: no. The definition of a tenant is enough at first, the implementation can follow later.
 6. **Which finished themes do we ship?** All 42 from tweakcn or a small selection.
+7. **Does a theme also apply to the website?** The shared variables allow it.
 
 ## Sources
 

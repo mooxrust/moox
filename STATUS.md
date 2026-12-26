@@ -15,12 +15,12 @@ None.
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Provide an admin panel with login and logout](work/issues/moox/admin_login_hrug9.md) | feature | `moox/moox-admin` | no |
-| [Deliver the shared admin UI](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
 | [Add actions, reactive components and TOML overrides](work/issues/moox/api_actions_hl88f.md) | feature | `moox/moox-api` | no |
 | [Define the API contract with data tables, authentication and OpenAPI](work/issues/moox/api_contract_qil60.md) | feature | `moox/moox-api` | no |
 | [Describe forms, validation and writing in the admin definition](work/issues/moox/api_forms_iyosq.md) | feature | `moox/moox-api` | no |
 | [Support relations and relation managers in the admin definition](work/issues/moox/api_relations_g8bmf.md) | feature | `moox/moox-api` | no |
 | [Deliver Moox API V1 with the admin definition](work/issues/moox/api_v1_ucdz9.md) | feature | `moox/moox-api` | no |
+| [Build the shared UI foundation for admin and web](work/issues/moox/components_ui-foundation_y9huf.md) | feature | `moox/moox-components` | no |
 | [Enforce roles and permissions across admin and REST](work/issues/moox/permission_access-control_ycloa.md) | feature | `moox/moox-permission` | no |
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
 | [Define and implement the multi-tenancy architecture](work/issues/moox/tenancy_architecture_hg426.md) | feature | `moox/moox-tenancy` | yes |
@@ -30,7 +30,9 @@ None.
 
 ### P3 — Major bug
 
-None.
+| Issue | Type | Scope | Ready |
+| --- | --- | --- | --- |
+| [Build the admin shell and layouts](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
 
 ### P4 — Important
 
@@ -46,6 +48,7 @@ None.
 | [Notify operators about failures and stale workers](work/issues/moox/jobs_notifications_c60ww.md) | feature | `moox/moox-jobs` | no |
 | [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
 | [Finish tenancy work that waits on later crates and open decisions](work/issues/moox/tenancy_follow-up_jn8nj.md) | feature | `moox/moox-tenancy` | no |
+| [Build website templates and content pages](work/issues/moox/theme_website-pages_k4k1j.md) | feature | `moox/moox-theme` | no |
 | [Define test coverage targets and quality gates](work/issues/repo/all_quality-gates_d3d4f.md) | task | `repo/*` | no |
 | [Ensure reproducible builds and pin dependency versions](work/issues/repo/all_reproducible-builds_xxs7l.md) | task | `repo/*` | no |
 | [Introduce supply chain security, dependency auditing and license checks](work/issues/repo/all_supply-chain_ta1lg.md) | task | `repo/*` | no |
@@ -63,10 +66,10 @@ None.
 | [Store the npm download history back to 2015](work/issues/datio/source-npm_download-history_w9ico.md) | feature | `datio/datio-source-npm` | no |
 | [Add the block definition and continue API hardening](work/issues/moox/api_blocks_fb02j.md) | feature | `moox/moox-api` | no |
 | [Provide the API configurator and access for external clients](work/issues/moox/api_clients_f2v0i.md) | feature | `moox/moox-api` | no |
+| [Build the block editor with Gutenberg](work/issues/moox/blocks_editor_rjrpd.md) | feature | `moox/moox-blocks` | no |
 | [Test the Jobs UI with extreme layouts](work/issues/moox/jobs_layout-tests_x92kv.md) | task | `moox/moox-jobs` | no |
 | [Translate the Jobs UI](work/issues/moox/jobs_translations_bw8tv.md) | feature | `moox/moox-jobs` | no |
 | [Trigger the scheduler through a URL on shared hosting](work/issues/moox/schedule_shared-hosting_es465.md) | feature | `moox/moox-schedule` | no |
-| [Wire Unpoly, Motion and React islands into the website](work/issues/moox/theme_interactive-pages_k4k1j.md) | feature | `moox/moox-theme` | no |
 | [Cache and prewarm website pages](work/issues/moox/web_page-cache_ywcs1.md) | feature | `moox/moox-web` | no |
 
 ### P6 — Backlog / waiting
