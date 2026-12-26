@@ -47,6 +47,13 @@ Improve protection step by step along the [OWASP API Security Top 10](https://ow
 
 Carts and orders bring their definitions with their own crates, once those exist.
 
+## Open
+
+Review findings, recorded so they are not only in chat:
+
+- Real customer accounts need a crate of their own, which is neither named nor planned yet.
+- [The block definition](api_blocks_fb02j.md) still describes the headless switch as belonging to the block area, while this issue describes it per API.
+
 ## Done when
 
 - `moox-test` publishes posts through a website definition. Drafts and admin fields never appear in it.
