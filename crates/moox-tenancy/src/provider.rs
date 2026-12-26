@@ -30,6 +30,7 @@ impl ServiceProvider for TenancyProvider {
         app.migrations().add(crate::migrations());
         app.middleware().append(ResolveTenant);
         app.middleware().web(|web| {
+            web.append(crate::middleware::BindSessionHost);
             web.append(crate::middleware::EnforceImpersonation);
             web.append(crate::middleware::EnforceActiveUser);
         });

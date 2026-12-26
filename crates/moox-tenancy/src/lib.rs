@@ -61,5 +61,6 @@ pub async fn disable_super_admin(id: i64) -> laravel::Result<()> {
 pub const IMPERSONATING: &str = "moox.impersonating";
 pub const IMPERSONATOR: &str = "moox.impersonator";
 pub const IMPERSONATION_EXPIRES: &str = "moox.impersonation_expires";
+pub const SESSION_HOST: &str = "moox.session_host";
 
 laravel::db::migrations!(pub fn migrations = "database/migrations");

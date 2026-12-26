@@ -37,6 +37,7 @@ pub fn claimed_paths() -> laravel::Result<Vec<String>> {
                 crate::FORMAT_VERSION
             )));
         }
+        definition.validate()?;
         for resource in &definition.resources {
             let path = crate::resource_path(resource.api, definition.area, resource.name);
             if paths.iter().any(|existing| existing == &path) {

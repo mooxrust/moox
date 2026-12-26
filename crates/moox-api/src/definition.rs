@@ -280,6 +280,63 @@ impl Resource {
     pub fn allows_include(&self, name: &str) -> bool {
         self.includes.iter().any(|include| include.name == name)
     }
+
+    pub fn validate(&self) -> laravel::Result<()> {
+        if self.default_page_size == 0 || self.max_page_size < self.default_page_size {
+            return Err(laravel::Error::msg(format!(
+                "resource {} has an invalid page size",
+                self.name
+            )));
+        }
+        if !self.allows_sort(self.default_order) {
+            return Err(laravel::Error::msg(format!(
+                "resource {} has an invalid default order",
+                self.name
+            )));
+        }
+        for sort in &self.sorts {
+            if !self.allows_sort(sort) {
+                return Err(laravel::Error::msg(format!(
+                    "resource {} cannot sort by {sort}",
+                    self.name
+                )));
+            }
+        }
+        for filter in &self.filters {
+            if !self.allows_filter(filter.name) {
+                return Err(laravel::Error::msg(format!(
+                    "resource {} cannot filter by {}",
+                    self.name, filter.name
+                )));
+            }
+        }
+        if !self.search.fields.is_empty() && !self.allows_filter("search") {
+            return Err(laravel::Error::msg(format!(
+                "resource {} cannot search hidden fields",
+                self.name
+            )));
+        }
+        for column in &self.list_ui.columns {
+            if !self
+                .field_named(column.field)
+                .is_some_and(|field| !field.hidden)
+            {
+                return Err(laravel::Error::msg(format!(
+                    "resource {} cannot show column {}",
+                    self.name, column.field
+                )));
+            }
+        }
+        for filter in &self.list_ui.filters {
+            if !self.allows_filter(filter) {
+                return Err(laravel::Error::msg(format!(
+                    "resource {} cannot offer filter {filter}",
+                    self.name
+                )));
+            }
+        }
+        Ok(())
+    }
 }
 
 pub type EndpointHandler = std::sync::Arc<
@@ -327,5 +384,26 @@ impl Definition {
     pub fn endpoint(mut self, endpoint: Endpoint) -> Self {
         self.endpoints.push(endpoint);
         self
+    }
+
+    pub fn validate(&self) -> laravel::Result<()> {
+        if self.format_version != FORMAT_VERSION {
+            return Err(laravel::Error::msg(format!(
+                "definition {} uses format version {}, expected {}",
+                self.area, self.format_version, FORMAT_VERSION
+            )));
+        }
+        for resource in &self.resources {
+            resource.validate()?;
+            for include in &resource.includes {
+                if !self.resources.iter().any(|item| item.name == include.name) {
+                    return Err(laravel::Error::msg(format!(
+                        "resource {} includes unknown resource {}",
+                        resource.name, include.name
+                    )));
+                }
+            }
+        }
+        Ok(())
     }
 }

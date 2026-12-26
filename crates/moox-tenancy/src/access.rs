@@ -16,6 +16,19 @@ impl Access for TenancyAccess {
             if impersonation::expired(session) {
                 return Err(laravel::abort(401));
             }
+            if context::state() != State::Tenant {
+                return Err(laravel::abort(403));
+            }
+            let tenant_id = context::current()
+                .map(|id| id.as_str().to_owned())
+                .ok_or_else(|| laravel::abort(403))?;
+            let user = request
+                .user::<User>()
+                .await?
+                .ok_or_else(|| laravel::abort(401))?;
+            if user.tenant_id.as_deref() != Some(tenant_id.as_str()) {
+                return Err(laravel::abort(403));
+            }
             let actor_id = impersonation::actor_id(session).ok_or_else(|| laravel::abort(401))?;
             let actor = users::find_super_admin(actor_id)
                 .await?
@@ -25,7 +38,7 @@ impl Access for TenancyAccess {
             }
             return Ok(Admission {
                 actor_id: actor.id,
-                tenant_id: context::current().map(|id| id.as_str().to_owned()),
+                tenant_id: Some(tenant_id),
             });
         }
         let user = request

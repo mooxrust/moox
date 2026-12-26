@@ -412,6 +412,121 @@ fn admin_get_paths() -> Vec<String> {
     paths
 }
 
+#[laravel::test(app = create)]
+async fn query_details_and_hidden_includes_are_enforced(app: Application) -> laravel::Result<()> {
+    install(&app).await;
+    seed_tenant("acme", "acme.moox-test.test").await?;
+    let post_id = within_tenant(TenantId::parse("acme")?, async {
+        moox_tenancy::users_create_admin_for_test("acme", "admin@acme.test").await?;
+        let tag = Tag::factory().create().await?;
+        let post = Post::factory().create().await?;
+        post.tags().attach(&tag).await?;
+        Ok::<_, laravel::Error>(post.id)
+    })
+    .await?;
+    let session = login(&app, "https://acme.moox-test.test", "admin@acme.test").await;
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts?page=abc")
+        .with_cookies_from(&session)
+        .await
+        .assert_status(422);
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts?include=tags.posts")
+        .with_cookies_from(&session)
+        .await
+        .assert_status(422);
+    app.get(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}?filter[tenant_id]=acme"
+    ))
+    .with_cookies_from(&session)
+    .await
+    .assert_status(422);
+    app.get(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}?include=missing"
+    ))
+    .with_cookies_from(&session)
+    .await
+    .assert_status(422);
+    app.get(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}?include=tags"
+    ))
+    .with_cookies_from(&session)
+    .await
+    .assert_ok()
+    .assert_json_missing_path("data.tenant_id")
+    .assert_json_missing_path("data.tags.0.tenant_id");
+    app.post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .await
+        .assert_status(405);
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn sessions_cannot_cross_tenant_hosts(app: Application) -> laravel::Result<()> {
+    install(&app).await;
+    seed_tenant("acme", "acme.moox-test.test").await?;
+    seed_tenant("globex", "globex.moox-test.test").await?;
+    let user_id = within_tenant(TenantId::parse("acme")?, async {
+        moox_tenancy::users_create_admin_for_test("acme", "admin@acme.test").await?;
+        Ok::<_, laravel::Error>(
+            moox_tenancy::users_create_for_test("acme", "user@acme.test")
+                .await?
+                .id,
+        )
+    })
+    .await?;
+    within_tenant(TenantId::parse("globex")?, async {
+        moox_tenancy::users_create_admin_for_test("globex", "admin@globex.test").await?;
+        Post::factory().create().await?;
+        Ok::<_, laravel::Error>(())
+    })
+    .await?;
+    let admin = login(&app, "https://acme.moox-test.test", "admin@acme.test").await;
+    let crossed = app
+        .get("https://globex.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&admin)
+        .await;
+    assert!(
+        crossed.status() == 401 || crossed.status() == 403,
+        "admin session crossed tenant hosts with {}",
+        crossed.status()
+    );
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&admin)
+        .await
+        .assert_ok();
+    let central = login(&app, "https://moox-test.test", "admin@moox-test.test").await;
+    let started = app
+        .post("https://moox-test.test/tenancy/impersonate")
+        .with_cookies_from(&central)
+        .form([("tenant", "acme"), ("user", &user_id.to_string())])
+        .await;
+    let location = started.header("location").expect("consume url").to_owned();
+    let consumed = app.get(&location).await;
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&consumed)
+        .await
+        .assert_ok();
+    let impersonated = app
+        .get("https://globex.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&consumed)
+        .await;
+    assert!(
+        impersonated.status() == 401 || impersonated.status() == 403,
+        "impersonation session crossed tenant hosts with {}",
+        impersonated.status()
+    );
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&consumed)
+        .await
+        .assert_ok();
+    let central = login(&app, "https://moox-test.test", "admin@moox-test.test").await;
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&central)
+        .await
+        .assert_unauthorized();
+    Ok(())
+}
+
 #[test]
 fn a_breaking_openapi_change_is_reported() {
     let previous = serde_json::json!({

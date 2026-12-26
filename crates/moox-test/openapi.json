@@ -42,6 +42,7 @@
                     "format_version",
                     "areas"
                   ],
+                  "additionalProperties": true,
                   "properties": {
                     "format_version": {
                       "type": "integer",
@@ -55,6 +56,7 @@
                           "name",
                           "resources"
                         ],
+                        "additionalProperties": true,
                         "properties": {
                           "name": {
                             "type": "string"
@@ -67,6 +69,7 @@
                                 "name",
                                 "list"
                               ],
+                              "additionalProperties": true,
                               "properties": {
                                 "name": {
                                   "type": "string"
@@ -84,7 +87,81 @@
                                     "row_actions",
                                     "pagination",
                                     "empty"
-                                  ]
+                                  ],
+                                  "additionalProperties": true,
+                                  "properties": {
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "actions": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "search": {
+                                      "type": "boolean"
+                                    },
+                                    "filters": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "views": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "columns": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "field",
+                                          "label"
+                                        ],
+                                        "additionalProperties": true,
+                                        "properties": {
+                                          "field": {
+                                            "type": "string"
+                                          },
+                                          "label": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "row_actions": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "pagination": {
+                                      "type": "boolean"
+                                    },
+                                    "empty": {
+                                      "type": "object",
+                                      "required": [
+                                        "title",
+                                        "description"
+                                      ],
+                                      "additionalProperties": true,
+                                      "properties": {
+                                        "title": {
+                                          "type": "string"
+                                        },
+                                        "description": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    }
+                                  }
                                 }
                               }
                             }
@@ -125,6 +202,7 @@
                     "format_version",
                     "areas"
                   ],
+                  "additionalProperties": true,
                   "properties": {
                     "format_version": {
                       "type": "integer",
@@ -138,6 +216,7 @@
                           "name",
                           "resources"
                         ],
+                        "additionalProperties": true,
                         "properties": {
                           "name": {
                             "type": "string"
@@ -150,6 +229,7 @@
                                 "name",
                                 "list"
                               ],
+                              "additionalProperties": true,
                               "properties": {
                                 "name": {
                                   "type": "string"
@@ -167,7 +247,81 @@
                                     "row_actions",
                                     "pagination",
                                     "empty"
-                                  ]
+                                  ],
+                                  "additionalProperties": true,
+                                  "properties": {
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "actions": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "search": {
+                                      "type": "boolean"
+                                    },
+                                    "filters": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "views": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "columns": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "field",
+                                          "label"
+                                        ],
+                                        "additionalProperties": true,
+                                        "properties": {
+                                          "field": {
+                                            "type": "string"
+                                          },
+                                          "label": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "row_actions": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "pagination": {
+                                      "type": "boolean"
+                                    },
+                                    "empty": {
+                                      "type": "object",
+                                      "required": [
+                                        "title",
+                                        "description"
+                                      ],
+                                      "additionalProperties": true,
+                                      "properties": {
+                                        "title": {
+                                          "type": "string"
+                                        },
+                                        "description": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    }
+                                  }
                                 }
                               }
                             }

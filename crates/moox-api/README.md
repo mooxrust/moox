@@ -28,7 +28,7 @@ A resource names fields, table columns, sorting, filters, search, includes, pagi
 
 ## Query language
 
-Lists accept the Spatie Query Builder format: `filter[name]=…`, `sort=-created_at`, `include=tags`, plus `page` and `per_page`. `moox-api` uses `spatie-laravel-query-builder` 0.1.3 with Laravel Rust 0.5 and typed models. Only names allowed by the definition are accepted. Page size cannot exceed the resource maximum.
+Lists accept the Spatie Query Builder format: `filter[name]=…`, `sort=-created_at`, `include=tags`, plus `page` and `per_page`. `moox-api` uses `spatie-laravel-query-builder` 0.1.3 with Laravel Rust 0.5 and typed models. Only names allowed by the definition are accepted. Page size cannot exceed the resource maximum. A single record accepts `include` only. Filters, sorts, `page` and `per_page` on a record are rejected. Resource reads accept `GET` only.
 
 ## Response format
 
@@ -48,11 +48,11 @@ Lists:
 
 A single record is `{ "data": { … } }`. Errors use Laravel status codes: `401`, `403`, `404` and `422`.
 
-Only fields named in the definition leave the server. Hidden fields such as `tenant_id` are omitted.
+`moox-api` keeps only the visible fields and allowed includes of the definition. Hidden fields such as `tenant_id` are omitted even if a handler returns them.
 
 ## Access
 
-Who may enter sits behind `moox_api::Access`. Without an implementation, every admin request is rejected. `moox-tenancy` admits Super-Admin and Admin. During impersonation the API decides by the Super-Admin and checks that the account is still active and that the impersonation has not expired.
+Who may enter sits behind `moox_api::Access`. Without an implementation, every admin request is rejected. `moox-tenancy` admits Super-Admin and Admin. During impersonation the API decides by the Super-Admin, requires the tenant host of the signed-in tenant user, and checks that the account is still active and that the impersonation has not expired. Named permissions stay on the definition until the permission crate enforces them.
 
 Requests are rate limited through the Laravel cache store. Production must use the database or Redis store.
 

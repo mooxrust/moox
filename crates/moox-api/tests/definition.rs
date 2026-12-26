@@ -4,11 +4,14 @@ use moox_api::{
 
 fn resource(name: &'static str) -> Resource {
     Resource::new(name, ApiKind::Admin, Permission::new("admin"))
+        .field(Field::locked("id", FieldKind::Integer))
         .field(Field::visible("title", FieldKind::String))
         .field(Field::hidden("tenant_id", FieldKind::String))
+        .sort("id")
         .sort("title")
         .filter("title", "title")
         .search(&["title"])
+        .default_order("id")
 }
 
 #[test]
@@ -25,6 +28,37 @@ fn hidden_fields_cannot_be_filtered_sorted_or_searched() {
         .field(Field::hidden("tenant_id", FieldKind::String))
         .search(&["title", "tenant_id"]);
     assert!(!hidden_search.allows_filter("search"));
+}
+
+#[test]
+fn a_definition_rejects_hidden_columns_and_unknown_includes() {
+    let hidden_column = resource("posts").list_ui(moox_api::ListUi {
+        title: "Posts",
+        description: "",
+        actions: Vec::new(),
+        search: true,
+        filters: vec!["title"],
+        views: vec!["table"],
+        columns: vec![moox_api::Column {
+            field: "tenant_id",
+            label: "Tenant",
+        }],
+        row_actions: Vec::new(),
+        pagination: true,
+        empty: moox_api::EmptyState {
+            title: "No posts",
+            description: "",
+        },
+    });
+    assert!(hidden_column.validate().is_err());
+    let unknown_include = Definition::new("test").resource(resource("posts").include("missing"));
+    assert!(unknown_include.validate().is_err());
+    assert!(
+        Definition::new("test")
+            .resource(resource("posts"))
+            .validate()
+            .is_ok()
+    );
 }
 
 #[test]
