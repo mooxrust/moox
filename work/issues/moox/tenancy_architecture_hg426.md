@@ -2,7 +2,7 @@
 id: hg426
 title: Define and implement the multi-tenancy architecture
 type: feature
-status: active
+status: done
 priority: 2
 scope: [moox/moox-tenancy]
 affects: [moox/moox-core, moox/moox-jobs, moox/moox-schedule, moox/moox-user, moox/moox-permission, moox/moox-admin, moox/moox-test, moox/moox, moox/moox-central, moox/moox-cloud, moox/moox-build, moox/moox-devops, repo/docs, repo/rust, repo/xtask]
