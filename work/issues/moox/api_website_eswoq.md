@@ -33,6 +33,8 @@ The website API uses `/api/web/v1/<area>`, as fixed in the [routes](api_v1_ucdz9
 
 Customers of a website are not Moox users. Their login applies only to the website and never opens the admin API.
 
+This issue defines only an interface that answers whether a visitor is signed in and which customer it is. `moox-test` implements it with test customers. Real customer accounts need a crate of their own, which is neither named nor planned yet.
+
 ### Headless mode
 
 - Headless is an operating mode with a switch per area. It is off by default.

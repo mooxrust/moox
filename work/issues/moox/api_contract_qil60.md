@@ -23,8 +23,11 @@ Today crates register their REST routes by hand, the `rest` key in `[package.met
 ## Contract
 
 - A crate registers its admin definition with `moox-api`. The definition carries a format version.
+- `moox-api` owns the route group of the admin API, with session, CSRF protection and authentication. Crates never register routes for it themselves. The `api` group of Laravel Rust, which `moox-test` uses today, has no session and is not suitable.
 - A resource names its fields, table columns, sorting, filters, search, pagination, default order and empty state. It marks fields that are permanently locked.
-- The UI specification fits the slots of the page templates proposed in the [shared admin UI](admin_shared-ui_karc4.md).
+- V1 defines the slots of the UI specification, and the [admin layouts](admin_shared-ui_karc4.md) use them. This step covers the list: title, description, actions, search, filters, views, columns, row actions and pagination. The following steps add the slots for forms, details and relations.
+- The UI specification has a published schema. Its endpoint is part of the OpenAPI specification, so Orval generates the types of both from one source.
+- There is one query language for filters, sorting, search and includes. It follows the Spatie Query Builder from the [tech stack](../../../README.md#tech-stack), and only what the definition allows is accepted. Check in this step whether the crate fits the current Laravel Rust version.
 - Every resource, action and other endpoint names its area and the permission it needs. A definition without them does not compile.
 - Lists, single records, pagination, filters and errors have one documented format for all crates.
 - `moox-api` builds the paths from area, version and crate, following the [binding routes](api_v1_ucdz9.md#routes). A crate names only its own part.
@@ -38,22 +41,29 @@ Today crates register their REST routes by hand, the `rest` key in `[package.met
 
 ## Protection
 
-- Routes in the `api` group of Laravel Rust have no session. The admin API needs session authentication and CSRF protection.
 - V1 admits administrators only. The decision sits behind an interface that [permissions](permission_access-control_ycloa.md) can take over later.
 - The server checks every request, every record and the tenant. Only fields named in the definition leave the server.
-- Page size, sorting and filters are limited to what the definition allows. Requests are rate limited.
+- Page size, sorting and filters are limited to what the definition allows. Requests are rate limited through the cache store of Laravel Rust. In production this must be the database or Redis, because the memory store counts per process.
 - A field that is locked or hidden for a request is also excluded from filters, sorting and search. Otherwise its value can be inferred from the results.
 
 ## Open
 
-- How an administrator is recognised in apps without `moox-tenancy`. The only login today is in that crate, and [admin login](admin_login_hrug9.md) covers the sign-in page.
+Who counts as an administrator must be decided before this issue becomes `ready`. Today `moox-tenancy` has the only login. Its users carry a `super_admin` flag, but nothing marks the administrator of a tenant. Apps without tenancy, such as Datio, have no login at all.
+
+Proposal, not approved:
+
+- A user gets an `admin` flag that applies within the own tenant. A signed-in user without it is rejected.
+- A Super-Admin reaches tenant data only through the existing impersonation.
+- An app without an identity source rejects every request to the admin API. It opens once [admin login](admin_login_hrug9.md) and [users](user_management_x0jb5.md) provide one.
+
+With this proposal, V1 can be built and tested in `moox-test` without waiting for the issues on login, users and permissions.
 
 ## Done when
 
 - `moox-test` serves posts and tags below `/api/admin/v1/` through its definition, without hand-written routes. Two crates that claim the same path stop the start with a clear message.
 - An enabled crate exposes its resources without code in the blueprint beyond its provider.
-- The OpenAPI specification and the UI specification are generated from the same definition. Scalar shows the API to administrators only.
-- At least one package uses a generated typed client.
+- The OpenAPI specification and the UI specification are generated from the same definition, and the UI specification is valid against its schema. Scalar shows the API to administrators only.
+- At least one package uses a generated typed client, including the types of the UI specification.
 - One test walks all API routes of an app. It fails when a route answers without a login and is not explicitly marked as open. The existing routes of Jobs and Datio are listed as temporary exceptions until [API protection](user_api-protection_nvp9s.md) is done.
 - Tests prove that a hidden field cannot be filtered, sorted or searched, and that a breaking change of the specification is reported.
 - Tests reject guests, signed-in users who are not administrators, requests without CSRF protection, records of another tenant, and fields, filters or page sizes that are not allowed.

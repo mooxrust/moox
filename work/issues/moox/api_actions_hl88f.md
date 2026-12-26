@@ -22,12 +22,13 @@ Step 4 of [Moox API V1](api_v1_ucdz9.md). Complete the admin definition.
 
 - Resource actions, form actions and table actions, including bulk actions.
 - An action describes its label, placement, confirmation and optional input form. The server decides whether it is allowed for each record.
+- A bulk action applies to the selected records, sent as a list with an upper limit. The response names the result for each record.
 
 ### Reactive components
 
 - Simple conditions, such as showing a field depending on another, are data in the UI specification.
 - Everything else is computed on the server: the form sends its state by REST and receives the new state.
-- Live updates use SSE. The [shared SSE layer](admin_shared-sse_vjjq1.md) covers the frontend side.
+- Live updates are not part of this step. They follow with the [shared SSE layer](admin_shared-sse_vjjq1.md).
 - Webhooks are not used here. They connect servers and belong to [external clients](api_clients_f2v0i.md).
 
 ### TOML overrides
