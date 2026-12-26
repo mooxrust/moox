@@ -1,5 +1,6 @@
+use std::cell::RefCell;
 use std::process::Command;
-use std::sync::OnceLock;
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use laravel::foundation::ApplicationBuilder;
 use laravel::testing::prelude::*;
@@ -72,7 +73,32 @@ fn configure() -> ApplicationBuilder {
 }
 
 fn create() -> Application {
-    configure().create()
+    let guard = app_lock();
+    moox_api::reset();
+    let app = configure().create();
+    HELD.with(|held| *held.borrow_mut() = Some(guard));
+    app
+}
+
+fn app_lock() -> MutexGuard<'static, ()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+}
+
+thread_local! {
+    static HELD: RefCell<Option<MutexGuard<'static, ()>>> = const { RefCell::new(None) };
+}
+
+struct ReleaseApp;
+
+impl Drop for ReleaseApp {
+    fn drop(&mut self) {
+        HELD.with(|held| {
+            held.borrow_mut().take();
+        });
+    }
 }
 
 async fn install(app: &Application) {
@@ -94,6 +120,7 @@ async fn login(app: &Application, host: &str, email: &str) -> laravel::testing::
 
 #[laravel::test(app = create)]
 async fn an_admin_lists_posts_in_the_own_tenant(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
     seed_tenant("acme", "acme.moox-test.test").await?;
     let (post, tag) = within_tenant(TenantId::parse("acme")?, async {
@@ -127,6 +154,7 @@ async fn an_admin_lists_posts_in_the_own_tenant(app: Application) -> laravel::Re
 
 #[laravel::test(app = create)]
 async fn guests_and_plain_users_are_rejected(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
     seed_tenant("acme", "acme.moox-test.test").await?;
     within_tenant(TenantId::parse("acme")?, async {
@@ -148,6 +176,7 @@ async fn guests_and_plain_users_are_rejected(app: Application) -> laravel::Resul
 async fn hidden_fields_cannot_be_filtered_sorted_or_searched(
     app: Application,
 ) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
     seed_tenant("acme", "acme.moox-test.test").await?;
     within_tenant(TenantId::parse("acme")?, async {
@@ -171,6 +200,10 @@ async fn hidden_fields_cannot_be_filtered_sorted_or_searched(
         .with_cookies_from(&session)
         .await
         .assert_ok();
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts?sort=id")
+        .with_cookies_from(&session)
+        .await
+        .assert_ok();
     app.get("https://acme.moox-test.test/api/admin/v1/test/posts?per_page=500")
         .with_cookies_from(&session)
         .await
@@ -180,6 +213,7 @@ async fn hidden_fields_cannot_be_filtered_sorted_or_searched(
 
 #[laravel::test(app = create)]
 async fn records_of_another_tenant_stay_hidden(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
     seed_tenant("acme", "acme.moox-test.test").await?;
     seed_tenant("globex", "globex.moox-test.test").await?;
@@ -204,6 +238,7 @@ async fn records_of_another_tenant_stay_hidden(app: Application) -> laravel::Res
 
 #[laravel::test(app = create)]
 async fn csrf_protects_state_changing_admin_requests(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
     seed_tenant("acme", "acme.moox-test.test").await?;
     within_tenant(TenantId::parse("acme")?, async {
@@ -223,6 +258,7 @@ async fn csrf_protects_state_changing_admin_requests(app: Application) -> larave
 async fn a_super_admin_impersonating_a_plain_user_is_admitted(
     app: Application,
 ) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
     seed_tenant("acme", "acme.moox-test.test").await?;
     let user_id = within_tenant(TenantId::parse("acme")?, async {
@@ -258,6 +294,7 @@ async fn a_super_admin_impersonating_a_plain_user_is_admitted(
 async fn expired_impersonation_and_disabled_super_admin_are_rejected(
     app: Application,
 ) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
     seed_tenant("acme", "acme.moox-test.test").await?;
     let user_id = within_tenant(TenantId::parse("acme")?, async {
@@ -313,6 +350,7 @@ async fn expired_impersonation_and_disabled_super_admin_are_rejected(
 
 #[laravel::test(app = create)]
 async fn scalar_and_ui_specification_require_an_admin(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
     seed_tenant("acme", "acme.moox-test.test").await?;
     within_tenant(TenantId::parse("acme")?, async {
@@ -338,8 +376,8 @@ async fn scalar_and_ui_specification_require_an_admin(app: Application) -> larav
 
 #[laravel::test(app = create)]
 async fn api_routes_require_login_unless_listed(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
-    moox_api::register(moox_test_crate::definition());
     let open = ["/up", "/tenancy/login"];
     let waiting = [
         "/api/status",
@@ -414,6 +452,7 @@ fn admin_get_paths() -> Vec<String> {
 
 #[laravel::test(app = create)]
 async fn query_details_and_hidden_includes_are_enforced(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
     seed_tenant("acme", "acme.moox-test.test").await?;
     let post_id = within_tenant(TenantId::parse("acme")?, async {
@@ -426,6 +465,14 @@ async fn query_details_and_hidden_includes_are_enforced(app: Application) -> lar
     .await?;
     let session = login(&app, "https://acme.moox-test.test", "admin@acme.test").await;
     app.get("https://acme.moox-test.test/api/admin/v1/test/posts?page=abc")
+        .with_cookies_from(&session)
+        .await
+        .assert_status(422);
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts?page=18446744073709551615")
+        .with_cookies_from(&session)
+        .await
+        .assert_status(422);
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts?filter[title][x]=1")
         .with_cookies_from(&session)
         .await
         .assert_status(422);
@@ -462,6 +509,7 @@ async fn query_details_and_hidden_includes_are_enforced(app: Application) -> lar
 
 #[laravel::test(app = create)]
 async fn sessions_cannot_cross_tenant_hosts(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     install(&app).await;
     seed_tenant("acme", "acme.moox-test.test").await?;
     seed_tenant("globex", "globex.moox-test.test").await?;
@@ -527,12 +575,104 @@ async fn sessions_cannot_cross_tenant_hosts(app: Application) -> laravel::Result
     Ok(())
 }
 
+#[laravel::test(app = create)]
+async fn search_keeps_commas_and_null_published_at_is_returned(
+    app: Application,
+) -> laravel::Result<()> {
+    let _release = ReleaseApp;
+    install(&app).await;
+    seed_tenant("acme", "acme.moox-test.test").await?;
+    within_tenant(TenantId::parse("acme")?, async {
+        moox_tenancy::users_create_admin_for_test("acme", "admin@acme.test").await?;
+        let mut post = Post::factory().create().await?;
+        post.update()
+            .title("hello, world")
+            .published_at(None::<laravel::time::Timestamp>)
+            .await?;
+        Ok::<_, laravel::Error>(())
+    })
+    .await?;
+    let session = login(&app, "https://acme.moox-test.test", "admin@acme.test").await;
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts?filter[search]=hello%2C%20world")
+        .with_cookies_from(&session)
+        .await
+        .assert_ok()
+        .assert_json_path("meta.total", 1)
+        .assert_json_path("data.0.title", "hello, world")
+        .assert_json_path("data.0.published_at", serde_json::Value::Null);
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_central_super_admin_cannot_read_tenant_resources(
+    app: Application,
+) -> laravel::Result<()> {
+    let _release = ReleaseApp;
+    install(&app).await;
+    seed_tenant("acme", "acme.moox-test.test").await?;
+    let post_id = within_tenant(TenantId::parse("acme")?, async {
+        Ok::<_, laravel::Error>(Post::factory().create().await?.id)
+    })
+    .await?;
+    let session = login(&app, "https://moox-test.test", "admin@moox-test.test").await;
+    app.get("https://moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .await
+        .assert_forbidden();
+    app.get(format!(
+        "https://moox-test.test/api/admin/v1/test/posts/{post_id}"
+    ))
+    .with_cookies_from(&session)
+    .await
+    .assert_forbidden();
+    app.get("https://moox-test.test/api/admin/v1/docs")
+        .with_cookies_from(&session)
+        .await
+        .assert_ok();
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_session_without_a_bound_host_can_sign_in_again(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
+    install(&app).await;
+    seed_tenant("acme", "acme.moox-test.test").await?;
+    within_tenant(TenantId::parse("acme")?, async {
+        moox_tenancy::users_create_admin_for_test("acme", "admin@acme.test").await
+    })
+    .await?;
+    let session = login(&app, "https://acme.moox-test.test", "admin@acme.test").await;
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .with_session(json!({ "moox.session_host": null }))
+        .await
+        .assert_unauthorized();
+    let again = app
+        .post("https://acme.moox-test.test/tenancy/login")
+        .with_cookies_from(&session)
+        .with_session(json!({ "moox.session_host": null }))
+        .form([
+            ("email", "admin@acme.test"),
+            ("password", "secret-password"),
+        ])
+        .await;
+    again.assert_redirect_to("/tenancy/me");
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&again)
+        .await
+        .assert_ok();
+    Ok(())
+}
+
 #[test]
 fn a_breaking_openapi_change_is_reported() {
     let previous = serde_json::json!({
         "paths": {
             "/api/admin/v1/test/posts": {
                 "get": {
+                    "parameters": [
+                        { "name": "filter[title]", "in": "query", "schema": { "type": "string" } }
+                    ],
                     "responses": {
                         "200": {
                             "content": {
@@ -561,6 +701,7 @@ fn a_breaking_openapi_change_is_reported() {
         "paths": {
             "/api/admin/v1/test/posts": {
                 "get": {
+                    "parameters": [],
                     "responses": {
                         "200": {
                             "content": {
@@ -570,7 +711,7 @@ fn a_breaking_openapi_change_is_reported() {
                                             "data": {
                                                 "items": {
                                                     "properties": {
-                                                        "id": { "type": "integer" }
+                                                        "id": { "type": "string" }
                                                     }
                                                 }
                                             }
@@ -586,10 +727,22 @@ fn a_breaking_openapi_change_is_reported() {
     });
     let changes = moox_api::breaking_changes(&previous, &current);
     assert!(changes.iter().any(|change| change.contains("title")));
+    assert!(
+        changes
+            .iter()
+            .any(|change| change.contains("changed type of field id"))
+    );
+    assert!(
+        changes
+            .iter()
+            .any(|change| change.contains("removed parameter filter[title]"))
+    );
 }
 
 #[test]
 fn the_ui_specification_matches_its_schema() {
+    let _guard = app_lock();
+    moox_api::reset();
     moox_api::register(moox_test_crate::definition());
     let document = moox_api::ui_document();
     let schema = moox_api::ui_schema();

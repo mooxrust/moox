@@ -9,4 +9,5 @@ import type { GetApiAdminV1UiSchema200AreasItem } from "./getApiAdminV1UiSchema2
 export type GetApiAdminV1UiSchema200 = {
   format_version: 1;
   areas: GetApiAdminV1UiSchema200AreasItem[];
+  [key: string]: unknown;
 };

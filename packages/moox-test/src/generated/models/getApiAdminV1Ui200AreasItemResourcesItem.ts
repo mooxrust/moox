@@ -9,4 +9,5 @@ import type { GetApiAdminV1Ui200AreasItemResourcesItemList } from "./getApiAdmin
 export type GetApiAdminV1Ui200AreasItemResourcesItem = {
   name: string;
   list: GetApiAdminV1Ui200AreasItemResourcesItemList;
+  [key: string]: unknown;
 };

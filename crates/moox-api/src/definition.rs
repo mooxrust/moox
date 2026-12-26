@@ -53,6 +53,7 @@ pub struct Field {
     pub kind: FieldKind,
     pub hidden: bool,
     pub locked: bool,
+    pub nullable: bool,
 }
 
 impl Field {
@@ -62,6 +63,7 @@ impl Field {
             kind,
             hidden: false,
             locked: false,
+            nullable: false,
         }
     }
 
@@ -71,6 +73,7 @@ impl Field {
             kind,
             hidden: false,
             locked: true,
+            nullable: false,
         }
     }
 
@@ -80,7 +83,13 @@ impl Field {
             kind,
             hidden: true,
             locked: true,
+            nullable: false,
         }
+    }
+
+    pub const fn nullable(mut self) -> Self {
+        self.nullable = true;
+        self
     }
 }
 

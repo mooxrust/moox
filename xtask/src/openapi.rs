@@ -1,4 +1,5 @@
 use anyhow::{Context, Result, bail};
+use moox_api::breaking_changes;
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
@@ -53,46 +54,4 @@ fn show(root: &Path, base: &str, relative: &str) -> Result<Option<String>> {
     } else {
         Ok(None)
     }
-}
-
-fn breaking_changes(previous: &Value, current: &Value) -> Vec<String> {
-    let mut changes = Vec::new();
-    let previous_paths = previous.get("paths").and_then(Value::as_object);
-    let current_paths = current.get("paths").and_then(Value::as_object);
-    let (Some(previous_paths), Some(current_paths)) = (previous_paths, current_paths) else {
-        changes.push("OpenAPI paths are missing".into());
-        return changes;
-    };
-    for (path, previous_item) in previous_paths {
-        let Some(current_item) = current_paths.get(path) else {
-            changes.push(format!("removed path {path}"));
-            continue;
-        };
-        compare_fields(path, previous_item, current_item, &mut changes);
-    }
-    changes
-}
-
-fn compare_fields(path: &str, previous: &Value, current: &Value, changes: &mut Vec<String>) {
-    let previous_props = record_properties(previous);
-    let current_props = record_properties(current);
-    for name in previous_props {
-        if !current_props.iter().any(|item| item == &name) {
-            changes.push(format!("removed field {name} from {path}"));
-        }
-    }
-}
-
-fn record_properties(item: &Value) -> Vec<String> {
-    item.pointer(
-        "/get/responses/200/content/application~1json/schema/properties/data/items/properties",
-    )
-    .or_else(|| {
-        item.pointer(
-            "/get/responses/200/content/application~1json/schema/properties/data/properties",
-        )
-    })
-    .and_then(Value::as_object)
-    .map(|properties| properties.keys().cloned().collect())
-    .unwrap_or_default()
 }

@@ -4,5 +4,19 @@
  * Moox API
  * OpenAPI spec version: 1.0.0
  */
+import type { GetApiAdminV1UiSchema200AreasItemResourcesItemListColumnsItem } from "./getApiAdminV1UiSchema200AreasItemResourcesItemListColumnsItem";
+import type { GetApiAdminV1UiSchema200AreasItemResourcesItemListEmpty } from "./getApiAdminV1UiSchema200AreasItemResourcesItemListEmpty";
 
-export type GetApiAdminV1UiSchema200AreasItemResourcesItemList = { [key: string]: unknown };
+export type GetApiAdminV1UiSchema200AreasItemResourcesItemList = {
+  title: string;
+  description: string;
+  actions: string[];
+  search: boolean;
+  filters: string[];
+  views: string[];
+  columns: GetApiAdminV1UiSchema200AreasItemResourcesItemListColumnsItem[];
+  row_actions: string[];
+  pagination: boolean;
+  empty: GetApiAdminV1UiSchema200AreasItemResourcesItemListEmpty;
+  [key: string]: unknown;
+};

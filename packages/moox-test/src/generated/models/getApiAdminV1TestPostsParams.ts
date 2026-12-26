@@ -10,5 +10,7 @@ export type GetApiAdminV1TestPostsParams = {
   per_page?: number;
   sort?: string;
   include?: string;
-  filter?: { [key: string]: unknown };
+  "filter[title]"?: string;
+  "filter[slug]"?: string;
+  "filter[search]"?: string;
 };

@@ -1,5 +1,6 @@
+use std::cell::RefCell;
 use std::process::Command;
-use std::sync::OnceLock;
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use laravel::foundation::ApplicationBuilder;
 use laravel::testing::prelude::*;
@@ -54,7 +55,36 @@ fn configure() -> ApplicationBuilder {
 }
 
 fn create() -> Application {
-    configure().create()
+    boot_app(|| configure().create())
+}
+
+fn boot_app(build: impl FnOnce() -> Application) -> Application {
+    let guard = app_lock();
+    moox_api::reset();
+    let app = build();
+    HELD.with(|held| *held.borrow_mut() = Some(guard));
+    app
+}
+
+fn app_lock() -> MutexGuard<'static, ()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+}
+
+thread_local! {
+    static HELD: RefCell<Option<MutexGuard<'static, ()>>> = const { RefCell::new(None) };
+}
+
+struct ReleaseApp;
+
+impl Drop for ReleaseApp {
+    fn drop(&mut self) {
+        HELD.with(|held| {
+            held.borrow_mut().take();
+        });
+    }
 }
 
 fn configure_tenancy() -> ApplicationBuilder {
@@ -93,11 +123,12 @@ fn configure_tenancy() -> ApplicationBuilder {
 }
 
 fn create_tenancy() -> Application {
-    configure_tenancy().create()
+    boot_app(|| configure_tenancy().create())
 }
 
 #[laravel::test(app = create)]
 async fn the_status_api_reports_ok(app: Application) {
+    let _release = ReleaseApp;
     app.get("/api/status")
         .await
         .assert_ok()
@@ -106,6 +137,7 @@ async fn the_status_api_reports_ok(app: Application) {
 
 #[laravel::test(app = create)]
 async fn the_frontend_page_renders(app: Application) {
+    let _release = ReleaseApp;
     app.get("/")
         .await
         .assert_ok()
@@ -115,6 +147,7 @@ async fn the_frontend_page_renders(app: Application) {
 
 #[laravel::test(app = create)]
 async fn a_client_route_returns_the_shell(app: Application) {
+    let _release = ReleaseApp;
     app.get("/posts")
         .await
         .assert_ok()
@@ -124,6 +157,7 @@ async fn a_client_route_returns_the_shell(app: Application) {
 
 #[laravel::test(app = create)]
 async fn the_old_posts_and_tags_routes_are_gone(app: Application) {
+    let _release = ReleaseApp;
     app.get("/api/posts").await.assert_not_found();
     app.get("/api/tags").await.assert_not_found();
 }
@@ -132,6 +166,7 @@ async fn the_old_posts_and_tags_routes_are_gone(app: Application) {
 async fn slugs_stay_unique_without_a_tenant_and_repeat_across_tenants(
     app: Application,
 ) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     let _ = app;
     insert_post("hello", None).await?;
     assert!(insert_post("hello", None).await.is_err());
@@ -163,6 +198,7 @@ async fn insert_post(slug: &str, tenant_id: Option<&str>) -> laravel::Result<()>
 
 #[laravel::test(app = create_tenancy)]
 async fn boot_protects_registered_tenant_tables(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     let _ = app;
     for table in ["posts", "tags", "post_tag"] {
         let row = laravel::db::query!(
@@ -181,6 +217,7 @@ async fn boot_protects_registered_tenant_tables(app: Application) -> laravel::Re
 
 #[laravel::test(app = create_tenancy)]
 async fn attaching_a_tag_writes_the_current_tenant(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     let _ = app;
     create_tenant(
         TenantId::parse("demo").expect("id"),
@@ -206,6 +243,7 @@ async fn attaching_a_tag_writes_the_current_tenant(app: Application) -> laravel:
 
 #[laravel::test(app = create_tenancy)]
 async fn posts_and_tags_stay_inside_the_current_tenant(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     app.command("moox:install --only=tenancy")
         .await
         .assert_successful();

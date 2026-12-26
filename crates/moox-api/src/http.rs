@@ -9,7 +9,7 @@ use crate::registry;
 use crate::resource_path;
 
 pub async fn dispatch(access: Inject<dyn Access>, request: Request) -> laravel::Result<Response> {
-    access.admit(&request).await?;
+    let admission = access.admit(&request).await?;
     let path = request.path();
     if path == "/api/admin/v1/openapi.json" {
         require_get(&request)?;
@@ -41,6 +41,7 @@ pub async fn dispatch(access: Inject<dyn Access>, request: Request) -> laravel::
             let base = resource_path(resource.api, definition.area, resource.name);
             if path == base {
                 require_get(&request)?;
+                require_tenant(&admission)?;
                 parse_list(resource, &request)?;
                 let body = (resource.list)(request).await?;
                 let projected = project_list(&definitions, definition.area, resource, body)?;
@@ -50,6 +51,7 @@ pub async fn dispatch(access: Inject<dyn Access>, request: Request) -> laravel::
                 && !id.contains('/')
             {
                 require_get(&request)?;
+                require_tenant(&admission)?;
                 parse_show(resource, &request)?;
                 let id = id.parse::<u64>().map_err(|_| laravel::abort(404))?;
                 let body = (resource.show)(request, id).await?;
@@ -66,5 +68,13 @@ fn require_get(request: &Request) -> laravel::Result<()> {
         Ok(())
     } else {
         Err(laravel::abort(405))
+    }
+}
+
+fn require_tenant(admission: &crate::access::Admission) -> laravel::Result<()> {
+    if admission.requires_tenant && admission.tenant_id.is_none() {
+        Err(laravel::abort(403))
+    } else {
+        Ok(())
     }
 }

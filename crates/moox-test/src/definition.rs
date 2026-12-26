@@ -19,7 +19,7 @@ fn posts() -> Resource {
         .field(Field::visible("title", FieldKind::String))
         .field(Field::visible("slug", FieldKind::String))
         .field(Field::visible("body", FieldKind::String))
-        .field(Field::visible("published_at", FieldKind::Timestamp))
+        .field(Field::visible("published_at", FieldKind::Timestamp).nullable())
         .field(Field::visible("created_at", FieldKind::Timestamp))
         .field(Field::visible("updated_at", FieldKind::Timestamp))
         .field(Field::hidden("tenant_id", FieldKind::String))
@@ -116,25 +116,13 @@ fn tags() -> Resource {
 }
 
 async fn list_posts(request: Request) -> laravel::Result<Value> {
-    let query = parse_resource(&request, "posts")?;
+    let resource = registered_resource("posts")?;
+    let query = moox_api::parse_list(&resource, &request)?;
     let builder = QueryBuilder::new(Post::query(), query.builder)
-        .allowed_filters([
-            AllowedFilter::partial("title", Post::title),
-            AllowedFilter::exact("slug").internal_name("slug"),
-            AllowedFilter::callback("search", |query, value| {
-                let term = value_string(value);
-                Ok(query.filter(
-                    Post::title.contains(&term)
-                        | Post::slug.contains(&term)
-                        | Post::body.contains(&term),
-                ))
-            }),
-        ])
-        .allowed_sorts(["id", "title", "slug", "published_at", "created_at"])
-        .default_sort("-published_at")
-        .allowed_includes([AllowedInclude::callback("tags", |query| {
-            Ok(query.with(Post::tags))
-        })]);
+        .allowed_filters(post_filters(&resource)?)
+        .allowed_sorts(resource.sorts.iter().copied())
+        .default_sort(resource.default_order)
+        .allowed_includes(post_includes(&resource)?);
     let page = builder
         .paginate(query.per_page, query.page)
         .await
@@ -149,37 +137,26 @@ async fn list_posts(request: Request) -> laravel::Result<Value> {
 }
 
 async fn show_post(request: Request, id: u64) -> laravel::Result<Value> {
+    let resource = registered_resource("posts")?;
+    moox_api::parse_show(&resource, &request)?;
     let builder = QueryBuilderRequest::from_request(&request).map_err(query_error)?;
-    let mut post = QueryBuilder::new(Post::query().filter(Post::id.eq(id)), builder)
-        .allowed_includes([AllowedInclude::callback("tags", |query| {
-            Ok(query.with(Post::tags))
-        })])
+    let post = QueryBuilder::new(Post::query().filter(Post::id.eq(id)), builder)
+        .allowed_includes(post_includes(&resource)?)
         .first()
         .await
         .map_err(query_error)?
         .ok_or_else(|| laravel::abort(404))?;
-    if request_wants_include(&request, "tags") && post.tags.is_empty() {
-        post.load(Post::tags).await?;
-    }
     Ok(json!({ "data": post_json(&post) }))
 }
 
 async fn list_tags(request: Request) -> laravel::Result<Value> {
-    let query = parse_resource(&request, "tags")?;
+    let resource = registered_resource("tags")?;
+    let query = moox_api::parse_list(&resource, &request)?;
     let builder = QueryBuilder::new(Tag::query(), query.builder)
-        .allowed_filters([
-            AllowedFilter::partial("name", Tag::name),
-            AllowedFilter::exact("slug").internal_name("slug"),
-            AllowedFilter::callback("search", |query, value| {
-                let term = value_string(value);
-                Ok(query.filter(Tag::name.contains(&term) | Tag::slug.contains(&term)))
-            }),
-        ])
-        .allowed_sorts(["id", "name", "slug"])
-        .default_sort("name")
-        .allowed_includes([AllowedInclude::callback("posts", |query| {
-            Ok(query.with(Tag::posts))
-        })]);
+        .allowed_filters(tag_filters(&resource)?)
+        .allowed_sorts(resource.sorts.iter().copied())
+        .default_sort(resource.default_order)
+        .allowed_includes(tag_includes(&resource)?);
     let page = builder
         .paginate(query.per_page, query.page)
         .await
@@ -194,42 +171,109 @@ async fn list_tags(request: Request) -> laravel::Result<Value> {
 }
 
 async fn show_tag(request: Request, id: u64) -> laravel::Result<Value> {
+    let resource = registered_resource("tags")?;
+    moox_api::parse_show(&resource, &request)?;
     let builder = QueryBuilderRequest::from_request(&request).map_err(query_error)?;
-    let mut tag = QueryBuilder::new(Tag::query().filter(Tag::id.eq(id)), builder)
-        .allowed_includes([AllowedInclude::callback("posts", |query| {
-            Ok(query.with(Tag::posts))
-        })])
+    let tag = QueryBuilder::new(Tag::query().filter(Tag::id.eq(id)), builder)
+        .allowed_includes(tag_includes(&resource)?)
         .first()
         .await
         .map_err(query_error)?
         .ok_or_else(|| laravel::abort(404))?;
-    if request_wants_include(&request, "posts") && tag.posts.is_empty() {
-        tag.load(Tag::posts).await?;
-    }
     Ok(json!({ "data": tag_json(&tag) }))
 }
 
-fn parse_resource(request: &Request, name: &str) -> laravel::Result<moox_api::ListQuery> {
-    let definition = definition();
-    let resource = definition
-        .resources
-        .iter()
-        .find(|resource| resource.name == name)
-        .ok_or_else(|| laravel::abort(404))?;
-    moox_api::parse_list(resource, request)
+fn registered_resource(name: &str) -> laravel::Result<Resource> {
+    moox_api::registered()
+        .into_iter()
+        .find(|definition| definition.area == "test")
+        .and_then(|definition| {
+            definition
+                .resources
+                .into_iter()
+                .find(|resource| resource.name == name)
+        })
+        .ok_or_else(|| laravel::abort(404))
 }
 
-fn request_wants_include(request: &Request, name: &str) -> bool {
-    request
-        .uri()
-        .query()
-        .unwrap_or_default()
-        .split('&')
-        .any(|pair| {
-            pair == format!("include={name}")
-                || pair.starts_with(&format!("include={name},"))
-                || pair.contains(&format!(",{name}"))
+fn post_filters(resource: &Resource) -> laravel::Result<Vec<AllowedFilter<Post>>> {
+    let mut filters = Vec::new();
+    for filter in &resource.filters {
+        filters.push(match filter.name {
+            "title" => AllowedFilter::partial("title", Post::title),
+            "slug" => AllowedFilter::exact("slug").internal_name("slug"),
+            name => {
+                return Err(laravel::Error::msg(format!(
+                    "posts cannot apply filter {name}"
+                )));
+            }
+        });
+    }
+    if !resource.search.fields.is_empty() {
+        filters.push(
+            AllowedFilter::callback("search", |query, value| {
+                let term = value_string(value);
+                Ok(query.filter(
+                    Post::title.contains(&term)
+                        | Post::slug.contains(&term)
+                        | Post::body.contains(&term),
+                ))
+            })
+            .delimiter(""),
+        );
+    }
+    Ok(filters)
+}
+
+fn tag_filters(resource: &Resource) -> laravel::Result<Vec<AllowedFilter<Tag>>> {
+    let mut filters = Vec::new();
+    for filter in &resource.filters {
+        filters.push(match filter.name {
+            "name" => AllowedFilter::partial("name", Tag::name),
+            "slug" => AllowedFilter::exact("slug").internal_name("slug"),
+            name => {
+                return Err(laravel::Error::msg(format!(
+                    "tags cannot apply filter {name}"
+                )));
+            }
+        });
+    }
+    if !resource.search.fields.is_empty() {
+        filters.push(
+            AllowedFilter::callback("search", |query, value| {
+                let term = value_string(value);
+                Ok(query.filter(Tag::name.contains(&term) | Tag::slug.contains(&term)))
+            })
+            .delimiter(""),
+        );
+    }
+    Ok(filters)
+}
+
+fn post_includes(resource: &Resource) -> laravel::Result<Vec<AllowedInclude<Post>>> {
+    resource
+        .includes
+        .iter()
+        .map(|include| match include.name {
+            "tags" => Ok(AllowedInclude::callback("tags", |query| {
+                Ok(query.with(Post::tags))
+            })),
+            name => Err(laravel::Error::msg(format!("posts cannot include {name}"))),
         })
+        .collect()
+}
+
+fn tag_includes(resource: &Resource) -> laravel::Result<Vec<AllowedInclude<Tag>>> {
+    resource
+        .includes
+        .iter()
+        .map(|include| match include.name {
+            "posts" => Ok(AllowedInclude::callback("posts", |query| {
+                Ok(query.with(Tag::posts))
+            })),
+            name => Err(laravel::Error::msg(format!("tags cannot include {name}"))),
+        })
+        .collect()
 }
 
 fn post_json(post: &Post) -> Value {
@@ -307,10 +351,13 @@ fn list_json(
 fn value_string(value: &spatie_query_builder::Value) -> String {
     match value {
         spatie_query_builder::Value::String(text) => text.clone(),
+        spatie_query_builder::Value::Array(items) => {
+            items.iter().map(value_string).collect::<Vec<_>>().join(",")
+        }
         other => other.to_string(),
     }
 }
 
-fn query_error(error: spatie_query_builder::Error) -> laravel::Error {
-    laravel::Error::msg(error.to_string())
+fn query_error(_error: spatie_query_builder::Error) -> laravel::Error {
+    laravel::abort(422)
 }

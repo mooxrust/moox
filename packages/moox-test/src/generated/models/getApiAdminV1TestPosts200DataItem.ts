@@ -4,6 +4,7 @@
  * Moox API
  * OpenAPI spec version: 1.0.0
  */
+import type { GetApiAdminV1TestPosts200DataItemPublishedAt } from "./getApiAdminV1TestPosts200DataItemPublishedAt";
 import type { GetApiAdminV1TestPosts200DataItemTagsItem } from "./getApiAdminV1TestPosts200DataItemTagsItem";
 
 export type GetApiAdminV1TestPosts200DataItem = {
@@ -11,7 +12,7 @@ export type GetApiAdminV1TestPosts200DataItem = {
   title: string;
   slug: string;
   body: string;
-  published_at: string;
+  published_at?: GetApiAdminV1TestPosts200DataItemPublishedAt;
   created_at: string;
   updated_at: string;
   tags?: GetApiAdminV1TestPosts200DataItemTagsItem[];

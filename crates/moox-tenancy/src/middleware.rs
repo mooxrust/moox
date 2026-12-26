@@ -87,7 +87,8 @@ impl Middleware for BindSessionHost {
             let host = request.host().to_ascii_lowercase();
             match session.get::<String>(crate::SESSION_HOST) {
                 Some(bound) if bound == host => {}
-                _ => return Err(laravel::abort(401)),
+                Some(_) => return Err(laravel::abort(401)),
+                None => session.invalidate()?,
             }
         }
         Ok(next.run(request).await)

@@ -10,5 +10,7 @@ export type GetApiAdminV1TestTagsParams = {
   per_page?: number;
   sort?: string;
   include?: string;
-  filter?: { [key: string]: unknown };
+  "filter[name]"?: string;
+  "filter[slug]"?: string;
+  "filter[search]"?: string;
 };

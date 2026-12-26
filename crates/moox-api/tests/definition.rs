@@ -1,5 +1,5 @@
 use moox_api::{
-    ApiKind, Definition, Field, FieldKind, Permission, Resource, claimed_paths, register,
+    ApiKind, Definition, Field, FieldKind, Permission, Resource, claimed_paths, register, reset,
 };
 
 fn resource(name: &'static str) -> Resource {
@@ -20,6 +20,7 @@ fn hidden_fields_cannot_be_filtered_sorted_or_searched() {
     assert!(visible.allows_filter("title"));
     assert!(visible.allows_filter("search"));
     assert!(visible.allows_sort("title"));
+    assert!(visible.allows_sort("id"));
     assert!(!visible.allows_filter("tenant_id"));
     assert!(!visible.allows_sort("tenant_id"));
 
@@ -63,6 +64,7 @@ fn a_definition_rejects_hidden_columns_and_unknown_includes() {
 
 #[test]
 fn two_definitions_cannot_claim_the_same_path() {
+    reset();
     register(Definition::new("alpha").resource(resource("posts")));
     register(Definition::new("beta").endpoint(moox_api::Endpoint {
         name: "posts",
@@ -77,5 +79,18 @@ fn two_definitions_cannot_claim_the_same_path() {
         error
             .to_string()
             .contains("two crates claim the same API path")
+    );
+}
+
+#[test]
+fn two_definitions_cannot_claim_the_same_area() {
+    reset();
+    register(Definition::new("users").resource(resource("accounts")));
+    register(Definition::new("users").resource(resource("profiles")));
+    let error = claimed_paths().expect_err("duplicate area");
+    assert!(
+        error
+            .to_string()
+            .contains("two crates claim the same API area users")
     );
 }

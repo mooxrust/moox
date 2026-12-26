@@ -111,13 +111,7 @@ fn list_operation(
         "summary": format!("List {area} {}", resource.name),
         "x-moox-api": resource.api.as_str(),
         "x-moox-permission": resource.permission.as_str(),
-        "parameters": [
-            { "name": "page", "in": "query", "schema": { "type": "integer" } },
-            { "name": "per_page", "in": "query", "schema": { "type": "integer" } },
-            { "name": "sort", "in": "query", "schema": { "type": "string" } },
-            { "name": "include", "in": "query", "schema": { "type": "string" } },
-            { "name": "filter", "in": "query", "schema": { "type": "object" } }
-        ],
+        "parameters": list_parameters(resource),
         "responses": {
             "200": {
                 "description": "OK",
@@ -196,6 +190,30 @@ fn list_schema(
     })
 }
 
+fn list_parameters(resource: &crate::definition::Resource) -> Vec<Value> {
+    let mut parameters = vec![
+        json!({ "name": "page", "in": "query", "schema": { "type": "integer" } }),
+        json!({ "name": "per_page", "in": "query", "schema": { "type": "integer" } }),
+        json!({ "name": "sort", "in": "query", "schema": { "type": "string" } }),
+        json!({ "name": "include", "in": "query", "schema": { "type": "string" } }),
+    ];
+    for filter in &resource.filters {
+        parameters.push(json!({
+            "name": format!("filter[{}]", filter.name),
+            "in": "query",
+            "schema": { "type": "string" }
+        }));
+    }
+    if !resource.search.fields.is_empty() {
+        parameters.push(json!({
+            "name": "filter[search]",
+            "in": "query",
+            "schema": { "type": "string" }
+        }));
+    }
+    parameters
+}
+
 fn record_schema(
     definitions: &[Definition],
     area: &str,
@@ -203,10 +221,7 @@ fn record_schema(
 ) -> Value {
     let mut properties = serde_json::Map::new();
     for field in resource.visible_fields() {
-        properties.insert(
-            field.name.to_owned(),
-            json!({ "type": openapi_type(field.kind) }),
-        );
+        properties.insert(field.name.to_owned(), field_schema(field));
     }
     for include in &resource.includes {
         properties.insert(
@@ -219,7 +234,7 @@ fn record_schema(
     }
     json!({
         "type": "object",
-        "required": resource.visible_fields().map(|field| field.name).collect::<Vec<_>>(),
+        "required": required_fields(resource),
         "properties": properties
     })
 }
@@ -239,16 +254,30 @@ fn include_schema(definitions: &[Definition], area: &str, name: &str) -> Value {
     };
     let mut properties = serde_json::Map::new();
     for field in resource.visible_fields() {
-        properties.insert(
-            field.name.to_owned(),
-            json!({ "type": openapi_type(field.kind) }),
-        );
+        properties.insert(field.name.to_owned(), field_schema(field));
     }
     json!({
         "type": "object",
-        "required": resource.visible_fields().map(|field| field.name).collect::<Vec<_>>(),
+        "required": required_fields(resource),
         "properties": properties
     })
+}
+
+fn required_fields(resource: &crate::definition::Resource) -> Vec<&'static str> {
+    resource
+        .visible_fields()
+        .filter(|field| !field.nullable)
+        .map(|field| field.name)
+        .collect()
+}
+
+fn field_schema(field: &crate::definition::Field) -> Value {
+    let kind = openapi_type(field.kind);
+    if field.nullable {
+        json!({ "type": [kind, "null"] })
+    } else {
+        json!({ "type": kind })
+    }
 }
 
 fn openapi_type(kind: FieldKind) -> &'static str {
@@ -272,6 +301,7 @@ pub fn breaking_changes(previous: &Value, current: &Value) -> Vec<String> {
             continue;
         };
         compare_fields(path, previous_item, current_item, &mut changes);
+        compare_parameters(path, previous_item, current_item, &mut changes);
     }
     changes
 }
@@ -279,14 +309,28 @@ pub fn breaking_changes(previous: &Value, current: &Value) -> Vec<String> {
 fn compare_fields(path: &str, previous: &Value, current: &Value, changes: &mut Vec<String>) {
     let previous_props = record_properties(previous);
     let current_props = record_properties(current);
-    for name in previous_props {
-        if !current_props.iter().any(|item| item == &name) {
+    for (name, previous_schema) in previous_props {
+        let Some(current_schema) = current_props.get(&name) else {
             changes.push(format!("removed field {name} from {path}"));
+            continue;
+        };
+        if field_type(&previous_schema) != field_type(current_schema) {
+            changes.push(format!("changed type of field {name} on {path}"));
         }
     }
 }
 
-fn record_properties(item: &Value) -> Vec<String> {
+fn compare_parameters(path: &str, previous: &Value, current: &Value, changes: &mut Vec<String>) {
+    let previous_params = parameter_names(previous);
+    let current_params = parameter_names(current);
+    for name in previous_params {
+        if !current_params.iter().any(|item| item == &name) {
+            changes.push(format!("removed parameter {name} from {path}"));
+        }
+    }
+}
+
+fn record_properties(item: &Value) -> serde_json::Map<String, Value> {
     item.pointer(
         "/get/responses/200/content/application~1json/schema/properties/data/items/properties",
     )
@@ -296,6 +340,26 @@ fn record_properties(item: &Value) -> Vec<String> {
         )
     })
     .and_then(Value::as_object)
-    .map(|properties| properties.keys().cloned().collect())
+    .cloned()
     .unwrap_or_default()
+}
+
+fn field_type(schema: &Value) -> String {
+    schema
+        .get("type")
+        .map(Value::to_string)
+        .unwrap_or_else(|| schema.to_string())
+}
+
+fn parameter_names(item: &Value) -> Vec<String> {
+    item.pointer("/get/parameters")
+        .and_then(Value::as_array)
+        .map(|parameters| {
+            parameters
+                .iter()
+                .filter_map(|parameter| parameter.get("name").and_then(Value::as_str))
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
 }

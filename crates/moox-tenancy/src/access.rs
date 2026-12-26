@@ -39,6 +39,7 @@ impl Access for TenancyAccess {
             return Ok(Admission {
                 actor_id: actor.id,
                 tenant_id: Some(tenant_id),
+                requires_tenant: true,
             });
         }
         let user = request
@@ -55,6 +56,7 @@ impl Access for TenancyAccess {
             return Ok(Admission {
                 actor_id: user.id,
                 tenant_id: None,
+                requires_tenant: true,
             });
         }
         if user.admin {
@@ -69,6 +71,7 @@ impl Access for TenancyAccess {
             return Ok(Admission {
                 actor_id: user.id,
                 tenant_id: Some(tenant_id),
+                requires_tenant: true,
             });
         }
         Err(laravel::abort(403))

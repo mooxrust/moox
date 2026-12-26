@@ -39,6 +39,7 @@ class Selection(unittest.TestCase):
             (["packages/a/style.css", "packages/a/package.json", "pnpm-lock.yaml"], FRONTEND),
             (["blueprints/web/app.rs"], rust("web")),
             (["crates/core/src/lib.rs"], rust("api worker")),
+            (["crates/core/openapi.json"], rust("api worker", True)),
             (["crates/service/src/lib.rs", "blueprints/web/app.rs"], rust("api web")),
             (["crates/service/src/lib.rs", "packages/a/view.tsx"], rust("api", True)),
             (["crates/unused/src/lib.rs"], rust("")),

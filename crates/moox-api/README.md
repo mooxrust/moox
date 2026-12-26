@@ -24,11 +24,11 @@ Built-in endpoints, all closed to guests:
 
 A definition carries format version `1`. Each resource and endpoint names its API (`admin`, `website` or `block`) and the permission it needs. `Resource::new` and `Permission::new` require those values, so a definition without them does not compile.
 
-A resource names fields, table columns, sorting, filters, search, includes, pagination, default order and empty state. Hidden and locked fields stay out of filters, sorting and search.
+A resource names fields, table columns, sorting, filters, search, includes, pagination, default order and empty state. A field may be marked nullable. Hidden fields stay out of filters, sorting and search. A locked field that remains visible may be used for sorting, filters and search when the definition allows it.
 
 ## Query language
 
-Lists accept the Spatie Query Builder format: `filter[name]=…`, `sort=-created_at`, `include=tags`, plus `page` and `per_page`. `moox-api` uses `spatie-laravel-query-builder` 0.1.3 with Laravel Rust 0.5 and typed models. Only names allowed by the definition are accepted. Page size cannot exceed the resource maximum. A single record accepts `include` only. Filters, sorts, `page` and `per_page` on a record are rejected. Resource reads accept `GET` only.
+Lists accept the Spatie Query Builder format: `filter[name]=…`, `sort=-created_at`, `include=tags`, plus `page` and `per_page`. OpenAPI names each allowed filter as its own query parameter, including `filter[search]`. `moox-api` uses `spatie-laravel-query-builder` 0.1.3 with Laravel Rust 0.5 and typed models. Only names allowed by the definition are accepted. Nested filters, unknown names, a page whose offset overflows and a page size above the resource maximum are rejected with `422`. Search keeps commas in the value. A single record accepts `include` only. Filters, sorts, `page` and `per_page` on a record are rejected. Resource reads accept `GET` only.
 
 ## Response format
 
@@ -52,12 +52,12 @@ A single record is `{ "data": { … } }`. Errors use Laravel status codes: `401`
 
 ## Access
 
-Who may enter sits behind `moox_api::Access`. Without an implementation, every admin request is rejected. `moox-tenancy` admits Super-Admin and Admin. During impersonation the API decides by the Super-Admin, requires the tenant host of the signed-in tenant user, and checks that the account is still active and that the impersonation has not expired. Named permissions stay on the definition until the permission crate enforces them.
+Who may enter sits behind `moox_api::Access`. Without an implementation, every admin request is rejected. `moox-tenancy` admits Super-Admin and Admin. A Super-Admin on the central host may open the built-in documentation endpoints and receives `403` for tenant resources until impersonation. During impersonation the API decides by the Super-Admin, requires the tenant host of the signed-in tenant user, and checks that the account is still active and that the impersonation has not expired. Named permissions stay on the definition until the permission crate enforces them.
 
 Requests are rate limited through the Laravel cache store. Production must use the database or Redis store.
 
-Two crates that claim the same path stop application start with a clear message.
+Two crates that claim the same area or the same path stop application start with a clear message. Tests reset the process registry before they register a definition again.
 
 ## Specifications
 
-OpenAPI and the UI specification are generated from the same definition. The UI specification schema lives in `schema/admin-ui-v1.json`. Each crate commits `openapi.json` next to its definition. Tests fail when that file is stale. `just openapi-check` compares the committed file with `origin/main` and reports removed paths and fields.
+OpenAPI and the UI specification are generated from the same definition. The UI specification schema lives in `schema/admin-ui-v1.json`. Each crate commits `openapi.json` next to its definition. Tests fail when that file is stale. `just openapi-check` compares the committed file with `origin/main` and reports removed paths, removed fields, changed field types and removed parameters. `just client-check` regenerates the admin client and fails when the committed files are stale.

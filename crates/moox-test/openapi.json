@@ -396,10 +396,24 @@
             }
           },
           {
-            "name": "filter",
+            "name": "filter[title]",
             "in": "query",
             "schema": {
-              "type": "object"
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[slug]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[search]",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -424,7 +438,6 @@
                           "title",
                           "slug",
                           "body",
-                          "published_at",
                           "created_at",
                           "updated_at"
                         ],
@@ -442,7 +455,10 @@
                             "type": "string"
                           },
                           "published_at": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "created_at": {
                             "type": "string"
@@ -563,7 +579,6 @@
                         "title",
                         "slug",
                         "body",
-                        "published_at",
                         "created_at",
                         "updated_at"
                       ],
@@ -581,7 +596,10 @@
                           "type": "string"
                         },
                         "published_at": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "created_at": {
                           "type": "string"
@@ -673,10 +691,24 @@
             }
           },
           {
-            "name": "filter",
+            "name": "filter[name]",
             "in": "query",
             "schema": {
-              "type": "object"
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[slug]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[search]",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -728,7 +760,6 @@
                                 "title",
                                 "slug",
                                 "body",
-                                "published_at",
                                 "created_at",
                                 "updated_at"
                               ],
@@ -746,7 +777,10 @@
                                   "type": "string"
                                 },
                                 "published_at": {
-                                  "type": "string"
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "created_at": {
                                   "type": "string"
@@ -867,7 +901,6 @@
                               "title",
                               "slug",
                               "body",
-                              "published_at",
                               "created_at",
                               "updated_at"
                             ],
@@ -885,7 +918,10 @@
                                 "type": "string"
                               },
                               "published_at": {
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "created_at": {
                                 "type": "string"

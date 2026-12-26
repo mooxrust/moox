@@ -449,6 +449,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | `just context <scope>` | Show relevant issue paths, parents, blockers and component READMEs |
 | `just scope` | [Check branch changes against declared scopes](work/README.md#checking-changed-paths) |
 | `just openapi-check` | Compare committed OpenAPI specifications with `origin/main` and report breaking changes |
+| `just client-check` | Regenerate the admin client and fail when the committed files are stale |
 | `just work-check` | Validate `work/` and check that `STATUS.md` is up to date |
 | `just design-pull [board]` | [Mirror Paraframe boards into `design/` and show them in the browser](design/README.md) |
 | `just migrate [app]` | Run migrations in one generated app |

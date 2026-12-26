@@ -16,7 +16,7 @@ pub use definition::{
 pub use openapi::{breaking_changes, document as openapi_document};
 pub use provider::ApiProvider;
 pub use query::{ListQuery, parse_list, parse_show};
-pub use registry::{claimed_paths, register, registered};
+pub use registry::{claimed_paths, register, registered, reset};
 pub use spec::{ui_document, ui_schema};
 
 pub fn resource_path(api: ApiKind, area: &str, resource: &str) -> String {

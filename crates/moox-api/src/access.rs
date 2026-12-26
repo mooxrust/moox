@@ -5,6 +5,7 @@ use laravel::http::Request;
 pub struct Admission {
     pub actor_id: i64,
     pub tenant_id: Option<String>,
+    pub requires_tenant: bool,
 }
 
 #[async_trait]

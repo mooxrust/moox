@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 #[test]
 fn the_committed_openapi_specification_is_current() {
+    moox_api::reset();
     moox_api::register(moox_test_crate::definition());
     let current = moox_api::openapi_document();
     let encoded = serde_json::to_string_pretty(&current).expect("encode");

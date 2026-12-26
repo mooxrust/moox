@@ -8,7 +8,7 @@ Datio platforms do not load this crate.
 
 The server resolves the tenant from the request host. A domain or subdomain maps to an immutable tenant id of 1–51 characters, so `moox_tenant_` plus the id stays within the PostgreSQL identifier limit. Unknown hosts fail closed. `/up` stays reachable.
 
-The Super-Admin host comes from `MOOX_TENANCY_CENTRAL_HOST`. A Super-Admin session is valid only on that host. Cookies stay host-only while `SESSION_DOMAIN` is unset. A signed-in session is bound to the host that created it. A request that presents that session on another host is rejected and does not end the original session.
+The Super-Admin host comes from `MOOX_TENANCY_CENTRAL_HOST`. A Super-Admin session is valid only on that host. Cookies stay host-only while `SESSION_DOMAIN` is unset. A signed-in session is bound to the host that created it. A request that presents that session on another host is rejected and does not end the original session. A signed-in session without a stored host is ended, so login and logout remain possible.
 
 Tenant users carry an `admin` mark. The admin API admits Super-Admin and Admin. During impersonation it also requires the tenant host of the signed-in tenant user. Tests create an Admin with `users_create_admin_for_test`.
 
