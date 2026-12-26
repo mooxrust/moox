@@ -7,7 +7,7 @@ priority: 4
 scope: [moox/moox-jobs]
 affects: [moox/moox-admin]
 parent: karc4
-blocked_by: []
+blocked_by: [karc4]
 assignee:
 github:
 ---
@@ -18,7 +18,7 @@ github:
 
 Jobs runs as a standalone UI at `/jobs`. Registration in a shared Admin Panel and the shared shell are open.
 
-Resolve the shared UI decisions in [karc4](admin_shared-ui_karc4.md) before implementing the Jobs integration.
+The [admin shell and layouts](admin_shared-ui_karc4.md) must be done before the Jobs integration.
 
 ## Done when
 
