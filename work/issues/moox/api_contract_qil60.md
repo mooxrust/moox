@@ -41,29 +41,29 @@ Today crates register their REST routes by hand, the `rest` key in `[package.met
 
 ## Protection
 
-- V1 admits administrators only. The decision sits behind an interface that [permissions](permission_access-control_ycloa.md) can take over later.
+- The decision who may enter sits behind an interface that [permissions](permission_access-control_ycloa.md) can take over later.
 - The server checks every request, every record and the tenant. Only fields named in the definition leave the server.
 - Page size, sorting and filters are limited to what the definition allows. Requests are rate limited through the cache store of Laravel Rust. In production this must be the database or Redis, because the memory store counts per process.
 - A field that is locked or hidden for a request is also excluded from filters, sorting and search. Otherwise its value can be inferred from the results.
 
-## Open
+### Who may enter
 
-Who counts as an administrator must be decided before this issue becomes `ready`. Today `moox-tenancy` has the only login. Its users carry a `super_admin` flag, but nothing marks the administrator of a tenant. Apps without tenancy, such as Datio, have no login at all.
+The maintainer decided the two roles, which are described in [access control](permission_access-control_ycloa.md#roles). The rules for tenants and for apps without a login are derived from the existing tenancy and from the principle that everything is closed until it is opened.
 
-Proposal, not approved:
+- V1 admits the roles Super-Admin and Admin and rejects every other signed-in user.
+- Today the users of `moox-tenancy` carry only a `super_admin` flag. This step adds the mark for Admin.
+- With tenancy, an Admin belongs to one tenant and never reaches another. The Super-Admin keeps entering a tenant through the existing impersonation and has full admin rights there.
+- An app without an identity source, such as Datio today, rejects every request to the admin API. It opens once [admin login](admin_login_hrug9.md) and [users](user_management_x0jb5.md) provide one.
 
-- A user gets an `admin` flag that applies within the own tenant. A signed-in user without it is rejected.
-- A Super-Admin reaches tenant data only through the existing impersonation.
-- An app without an identity source rejects every request to the admin API. It opens once [admin login](admin_login_hrug9.md) and [users](user_management_x0jb5.md) provide one.
-
-With this proposal, V1 can be built and tested in `moox-test` without waiting for the issues on login, users and permissions.
+V1 can therefore be built and tested in `moox-test` without waiting for the issues on login, users and permissions.
 
 ## Done when
 
 - `moox-test` serves posts and tags below `/api/admin/v1/` through its definition, without hand-written routes. Two crates that claim the same path stop the start with a clear message.
 - An enabled crate exposes its resources without code in the blueprint beyond its provider.
-- The OpenAPI specification and the UI specification are generated from the same definition, and the UI specification is valid against its schema. Scalar shows the API to administrators only.
+- The OpenAPI specification and the UI specification are generated from the same definition, and the UI specification is valid against its schema. Scalar shows the API only to Admin and Super-Admin.
 - At least one package uses a generated typed client, including the types of the UI specification.
 - One test walks all API routes of an app. It fails when a route answers without a login and is not explicitly marked as open. The existing routes of Jobs and Datio are listed as temporary exceptions until [API protection](user_api-protection_nvp9s.md) is done.
 - Tests prove that a hidden field cannot be filtered, sorted or searched, and that a breaking change of the specification is reported.
-- Tests reject guests, signed-in users who are not administrators, requests without CSRF protection, records of another tenant, and fields, filters or page sizes that are not allowed.
+- Tests admit an Admin in the own tenant and a Super-Admin through impersonation.
+- Tests reject guests, signed-in users who are neither Admin nor Super-Admin, requests without CSRF protection, records of another tenant, and fields, filters or page sizes that are not allowed.
