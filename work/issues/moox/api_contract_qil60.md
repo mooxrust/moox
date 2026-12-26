@@ -2,13 +2,13 @@
 id: qil60
 title: Define the API contract with data tables, authentication and OpenAPI
 type: feature
-status: open
+status: active
 priority: 2
 scope: [moox/moox-api]
 affects: [moox/moox-test, moox/moox-tenancy, moox/moox-user, repo/xtask, repo/npm, repo/docs]
 parent: ucdz9
 blocked_by: []
-assignee:
+assignee: alf_grok_moox-api_contract-qil60
 github:
 ---
 
