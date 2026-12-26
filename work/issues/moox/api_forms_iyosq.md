@@ -19,6 +19,7 @@ github:
 Step 2 of [Moox API V1](api_v1_ucdz9.md). Extend the admin definition with forms, and the API with create, update and delete.
 
 - A form describes its fields, field types, sections, order, defaults, help texts and validation rules.
+- This step adds the form slots to the UI specification: title, way back, field groups, save and cancel.
 - Validation is defined once. The UI specification carries the rules a browser can check. The server always checks all of them.
 - Rules that need server data, such as uniqueness, run only on the server.
 - Writing accepts only fields that the definition marks as writable. Reading and writing are separate per field.

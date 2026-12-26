@@ -31,12 +31,24 @@ This issue replaces the earlier issues on OpenAPI generation and on REST route r
 
 ## Decided by the maintainer
 
-- One crate, `moox-api`, serves all areas: admin, website and block. Dependencies point only from packages to `moox-api`.
+- One crate, `moox-api`, serves all areas: admin, website and block. Every crate with a definition depends on `moox-api`. `moox-api` depends on no product crate and also runs without `moox-tenancy`. Frontend packages use only the generated client.
 - Admin and website share the technical foundation. Their definitions, resources and rules stay strictly separate.
 - One definition in Rust produces two documents: the **OpenAPI specification** for endpoints and data, and our own **UI specification** for columns, form layout, relation managers and actions. OpenAPI cannot express the second.
-- Three layers in a fixed order: crate, then TOML, then the settings made in the UI. A layer cannot re-enable what an earlier layer forbids.
+- Three layers in a fixed order: crate, then TOML, then the settings made in the UI. A layer cannot re-enable what an earlier layer forbids. V1 builds the first two. The third follows with the [configurator](api_clients_f2v0i.md) and is bound by the same rule.
 - Everything is closed until it is opened. Checks per record, tenant isolation, field allowlists and limits belong in V1.
 - An action never lives in its route, so another protocol can use it later.
+
+### Routes
+
+`/admin` and `/api` are binding namespaces. No website page or crate may claim them for anything else.
+
+| Route | Purpose | Example | State |
+| --- | --- | --- | --- |
+| `/admin/<area>` | Admin UI | `/admin/jobs`, `/admin/users` | Decided |
+| `/api/admin/v1/<area>` | Admin API | `/api/admin/v1/jobs` | Decided |
+| `/api/web/v1/<area>` | Website API | `/api/web/v1/commerce` | Decided |
+| `/api/blocks` | Block API | | Structure and version open, see the [block definition](api_blocks_fb02j.md) |
+| `/api/custom` | Custom APIs created in the configurator | | Structure and version open, see the [external clients](api_clients_f2v0i.md) |
 
 ## Later iterations
 
@@ -52,6 +64,9 @@ Work that is unclear and not needed for V1 moves to these issues.
 
 - An admin UI that renders the definition. It belongs to the [shared admin UI](admin_shared-ui_karc4.md).
 - Tokens and access for external clients.
+- Live updates of resources. They follow with the [shared SSE layer](admin_shared-sse_vjjq1.md), so no second stream is built here.
+- File uploads, translated content and soft deletes, although Filament offers them. The definition must be able to gain them later without a new version.
+- Bulk actions on a whole filter result.
 - Moving the existing routes of Jobs and Datio behind the contract. They stay open until [API protection](user_api-protection_nvp9s.md) is done, so apps must still not be exposed.
 
 ## Done when

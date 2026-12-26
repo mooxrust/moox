@@ -18,7 +18,7 @@ github:
 
 Iteration 2 after the [shared UI foundation](components_ui-foundation_y9huf.md). `moox-admin` provides the frame around every admin page and the layouts inside it. Jobs, Datio and later packages look and work the same without defining placement themselves.
 
-It also renders the definitions from [Moox API V1](api_v1_ucdz9.md): the mapping from a field type to a component lives here.
+It also renders the definitions from [Moox API V1](api_v1_ucdz9.md): the mapping from a field type to a component lives here. V1 defines the slots of lists, forms, details and relations. The layouts here arrange them and do not define their own.
 
 This issue replaces the earlier proposal for one package with components, shell and layouts. Its analysis of the existing pages, the experiments and the risks remain available in the [earlier version](https://github.com/mooxrust/moox/blob/1af0d0b/work/issues/moox/admin_shared-ui_karc4.md).
 
