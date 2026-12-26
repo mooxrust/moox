@@ -13,6 +13,7 @@ pub fn configure() -> ApplicationBuilder {
             }
             providers.add(moox_schedule::ScheduleProvider);
             providers.add(moox_core::CoreProvider);
+            providers.add(moox_api::ApiProvider);
             providers.add(moox_tenancy::TenancyProvider);
             providers.add(moox_test_crate::MooxTestServiceProvider);
         })

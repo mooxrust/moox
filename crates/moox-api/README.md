@@ -1,0 +1,63 @@
+# Moox API
+
+`moox-api` is the contract between crates and the central API. A crate registers an admin definition. This crate owns the admin route group, authentication, OpenAPI and the UI specification.
+
+Register `moox_api::ApiProvider` in the application `app.rs`. Crates call `moox_api::register` from their provider and do not register admin routes themselves.
+
+## Routes
+
+`moox-api` builds paths from API, version, area and resource:
+
+- Admin: `/api/admin/v1/<area>/<resource>`
+- A resource with the name of its area is not repeated: `/api/admin/v1/users/{id}`
+
+The admin API runs in the Laravel `web` group, so it has a session and CSRF protection. The Laravel `api` group has no session and is not used.
+
+Built-in endpoints, all closed to guests:
+
+- `GET /api/admin/v1/openapi.json`
+- `GET /api/admin/v1/ui`
+- `GET /api/admin/v1/ui-schema`
+- `GET /api/admin/v1/docs` — Scalar, only for Admin and Super-Admin
+
+## Definition
+
+A definition carries format version `1`. Each resource and endpoint names its API (`admin`, `website` or `block`) and the permission it needs. `Resource::new` and `Permission::new` require those values, so a definition without them does not compile.
+
+A resource names fields, table columns, sorting, filters, search, includes, pagination, default order and empty state. Hidden and locked fields stay out of filters, sorting and search.
+
+## Query language
+
+Lists accept the Spatie Query Builder format: `filter[name]=…`, `sort=-created_at`, `include=tags`, plus `page` and `per_page`. `moox-api` uses `spatie-laravel-query-builder` 0.1.3 with Laravel Rust 0.5 and typed models. Only names allowed by the definition are accepted. Page size cannot exceed the resource maximum.
+
+## Response format
+
+Lists:
+
+```json
+{
+  "data": [],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 0
+  }
+}
+```
+
+A single record is `{ "data": { … } }`. Errors use Laravel status codes: `401`, `403`, `404` and `422`.
+
+Only fields named in the definition leave the server. Hidden fields such as `tenant_id` are omitted.
+
+## Access
+
+Who may enter sits behind `moox_api::Access`. Without an implementation, every admin request is rejected. `moox-tenancy` admits Super-Admin and Admin. During impersonation the API decides by the Super-Admin and checks that the account is still active and that the impersonation has not expired.
+
+Requests are rate limited through the Laravel cache store. Production must use the database or Redis store.
+
+Two crates that claim the same path stop application start with a clear message.
+
+## Specifications
+
+OpenAPI and the UI specification are generated from the same definition. The UI specification schema lives in `schema/admin-ui-v1.json`. Each crate commits `openapi.json` next to its definition. Tests fail when that file is stale. `just openapi-check` compares the committed file with `origin/main` and reports removed paths and fields.

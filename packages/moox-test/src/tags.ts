@@ -1,79 +1,29 @@
-import { isRecord, readJson, readNumber, readString } from "./json";
+import { getApiAdminV1TestTags, getApiAdminV1TestTagsId } from "./generated/client";
+import type { GetApiAdminV1TestTags200 } from "./generated/models/getApiAdminV1TestTags200";
+import type { GetApiAdminV1TestTags200DataItem } from "./generated/models/getApiAdminV1TestTags200DataItem";
+import type { GetApiAdminV1TestTagsId200Data } from "./generated/models/getApiAdminV1TestTagsId200Data";
 
-export type Tag = {
-  id: number;
-  name: string;
-  slug: string;
+export type Tag = GetApiAdminV1TestTags200DataItem;
+export type TagDetail = GetApiAdminV1TestTagsId200Data;
+export type TagPage = GetApiAdminV1TestTags200;
+
+const session: RequestInit = {
+  credentials: "include",
+  headers: { Accept: "application/json" },
 };
-
-export type TaggedPost = {
-  id: number;
-  title: string;
-  slug: string;
-};
-
-export type TagDetail = Tag & {
-  posts: TaggedPost[];
-};
-
-export type TagPage = {
-  data: Tag[];
-  current_page: number;
-  last_page: number;
-  total: number;
-};
-
-export function parseTag(value: unknown): Tag {
-  if (!isRecord(value)) {
-    throw new Error("Expected tag object");
-  }
-  return {
-    id: readNumber(value, "id"),
-    name: readString(value, "name"),
-    slug: readString(value, "slug"),
-  };
-}
-
-function parseTaggedPost(value: unknown): TaggedPost {
-  if (!isRecord(value)) {
-    throw new Error("Expected tagged post");
-  }
-  return {
-    id: readNumber(value, "id"),
-    title: readString(value, "title"),
-    slug: readString(value, "slug"),
-  };
-}
-
-export function parseTagDetail(value: unknown): TagDetail {
-  const tag = parseTag(value);
-  if (!isRecord(value) || !Array.isArray(value.posts)) {
-    throw new Error("Expected tag posts");
-  }
-  return {
-    ...tag,
-    posts: value.posts.map(parseTaggedPost),
-  };
-}
-
-export function parseTagPage(value: unknown): TagPage {
-  if (!isRecord(value) || !Array.isArray(value.data)) {
-    throw new Error("Expected tag page");
-  }
-  return {
-    data: value.data.map(parseTag),
-    current_page: readNumber(value, "current_page"),
-    last_page: readNumber(value, "last_page"),
-    total: readNumber(value, "total"),
-  };
-}
 
 export async function fetchTags(page: number): Promise<TagPage> {
-  const path = `/api/tags?page=${page}`;
-  return parseTagPage(await readJson(await fetch(path), path));
+  const response = await getApiAdminV1TestTags({ page }, session);
+  if (response.status !== 200) {
+    throw new Error(`GET /api/admin/v1/test/tags failed with ${response.status}`);
+  }
+  return response.data;
 }
 
 export async function fetchTag(id: string): Promise<TagDetail> {
-  const path = `/api/tags/${id}`;
-  return parseTagDetail(await readJson(await fetch(path), path));
+  const response = await getApiAdminV1TestTagsId(Number(id), { include: "posts" }, session);
+  if (response.status !== 200) {
+    throw new Error(`GET /api/admin/v1/test/tags/${id} failed with ${response.status}`);
+  }
+  return response.data.data;
 }

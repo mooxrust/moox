@@ -17,6 +17,7 @@ pub struct User {
     pub remember_token: Option<RememberToken>,
     pub tenant_id: Option<String>,
     pub super_admin: bool,
+    pub admin: bool,
     pub disabled: bool,
 }
 
@@ -72,6 +73,7 @@ pub async fn create_super_admin(name: &str, email: &str, password: &str) -> lara
                     .set("email", email)
                     .set("password", hash.as_str())
                     .set("super_admin", true)
+                    .set("admin", false)
                     .set("disabled", false),
             )
             .await?;
@@ -101,6 +103,7 @@ pub async fn create_tenant_user(
                     .set("password", hash.as_str())
                     .set("tenant_id", tenant_id)
                     .set("super_admin", false)
+                    .set("admin", false)
                     .set("disabled", false),
             )
             .await?;
@@ -134,7 +137,7 @@ async fn lookup_id(id: i64) -> laravel::Result<Option<User>> {
         State::Central => {
             with_central(async {
                 db::query!(
-                    "SELECT id, name, email, password, remember_token, tenant_id, super_admin, disabled FROM users WHERE id = {id} AND super_admin = true"
+                    "SELECT id, name, email, password, remember_token, tenant_id, super_admin, admin, disabled FROM users WHERE id = {id} AND super_admin = true"
                 )
                 .select_one_as::<User>()
                 .await
@@ -145,7 +148,7 @@ async fn lookup_id(id: i64) -> laravel::Result<Option<User>> {
             let tenant_id = context::require()?.as_str().to_owned();
             context::bind_current(async {
                 db::query!(
-                    "SELECT id, name, email, password, remember_token, tenant_id, super_admin, disabled FROM users WHERE id = {id} AND tenant_id = {tenant_id} AND super_admin = false"
+                    "SELECT id, name, email, password, remember_token, tenant_id, super_admin, admin, disabled FROM users WHERE id = {id} AND tenant_id = {tenant_id} AND super_admin = false"
                 )
                 .select_one_as::<User>()
                 .await
@@ -165,7 +168,7 @@ async fn lookup_email(email: &str) -> laravel::Result<Option<User>> {
             let tenant_id = tenant.as_str().to_owned();
             context::bind_current(async {
                 db::query!(
-                    "SELECT id, name, email, password, remember_token, tenant_id, super_admin, disabled FROM users WHERE email = {email} AND tenant_id = {tenant_id} AND super_admin = false"
+                    "SELECT id, name, email, password, remember_token, tenant_id, super_admin, admin, disabled FROM users WHERE email = {email} AND tenant_id = {tenant_id} AND super_admin = false"
                 )
                 .select_one_as::<User>()
                 .await
@@ -180,11 +183,64 @@ pub async fn find_super_admin_email(email: &str) -> laravel::Result<Option<User>
     find_super_admin_by_email(email).await
 }
 
+pub async fn find_super_admin(id: i64) -> laravel::Result<Option<User>> {
+    crate::within_central(async {
+        db::query!(
+            "SELECT id, name, email, password, remember_token, tenant_id, super_admin, admin, disabled FROM users WHERE id = {id} AND super_admin = true"
+        )
+        .select_one_as::<User>()
+        .await
+    })
+    .await
+}
+
+pub async fn create_tenant_admin(
+    tenant_id: &str,
+    name: &str,
+    email: &str,
+    password: &str,
+) -> laravel::Result<User> {
+    if email_taken(tenant_id, email).await? {
+        return Err(laravel::Error::msg("email already exists in this tenant"));
+    }
+    let hash = laravel::hash::make(password).await?;
+    context::bind_current(async {
+        db::table("users")
+            .insert(
+                Values::new()
+                    .set("name", name)
+                    .set("email", email)
+                    .set("password", hash.as_str())
+                    .set("tenant_id", tenant_id)
+                    .set("super_admin", false)
+                    .set("admin", true)
+                    .set("disabled", false),
+            )
+            .await?;
+        lookup_email(email)
+            .await?
+            .ok_or_else(|| laravel::Error::msg("tenant admin was not stored"))
+    })
+    .await
+}
+
+pub async fn disable_super_admin(id: i64) -> laravel::Result<()> {
+    crate::within_central(async {
+        db::table("users")
+            .filter(col("id").eq(id))
+            .filter(col("super_admin").eq(true))
+            .update(Values::new().set("disabled", true))
+            .await?;
+        Ok(())
+    })
+    .await
+}
+
 async fn find_super_admin_by_email(email: &str) -> laravel::Result<Option<User>> {
     let email = email.to_owned();
     with_central(async {
         db::query!(
-            "SELECT id, name, email, password, remember_token, tenant_id, super_admin, disabled FROM users WHERE email = {email} AND super_admin = true"
+            "SELECT id, name, email, password, remember_token, tenant_id, super_admin, admin, disabled FROM users WHERE email = {email} AND super_admin = true"
         )
         .select_one_as::<User>()
         .await

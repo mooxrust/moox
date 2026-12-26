@@ -25,7 +25,7 @@ Each named package needs `package.json` and a `build` script that writes `dist/`
 - Use `pnpm -r run build`, `pnpm -r run typecheck`, `pnpm -r run lint` and `pnpm -r run test` to check the frontend independently. Use `pnpm -r run format` to rewrite package sources. Generated route trees are excluded from formatting and linting.
 - To work on one UI, use a command such as `pnpm --filter moox-jobs run dev`. The workspace commands in the [root README](../README.md#commands) continue to use package scripts.
 
-[`moox-webshell`](moox-webshell/package.json) is the admin host. It owns TanStack Router, the layout and the Base UI components. [`moox-test`](moox-test/package.json) is the admin package for the fullstack test crate. The shell imports that package and Laravel serves the shell build.
+[`moox-webshell`](moox-webshell/package.json) is the admin host. It owns TanStack Router, the layout and the Base UI components. [`moox-test`](moox-test/package.json) is the admin package for the fullstack test crate. It generates a typed client from [`crates/moox-test/openapi.json`](../crates/moox-test/openapi.json) with `pnpm --filter moox-test run generate`. The shell imports that package and Laravel serves the shell build.
 
 [`datio-webshell`](datio-webshell/package.json) is the Datio Worker host. [`datio-worker`](datio-worker/package.json) is its admin package.
 

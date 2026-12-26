@@ -10,6 +10,8 @@ The server resolves the tenant from the request host. A domain or subdomain maps
 
 The Super-Admin host comes from `MOOX_TENANCY_CENTRAL_HOST`. A Super-Admin session is valid only on that host. Cookies stay host-only while `SESSION_DOMAIN` is unset.
 
+Tenant users carry an `admin` mark. The admin API admits Super-Admin and Admin. Tests create an Admin with `users_create_admin_for_test`.
+
 ## Isolation
 
 `MOOX_TENANCY_MODE` is `shared` or `database`. An installation keeps the mode it starts with. A later installation may add tenancy to an existing Laravel database. `migrate` upgrades the schema, including scoped email uniqueness, and `moox:install --only=tenancy` finishes the upgrade. Until that installer step finishes, normal serving fails closed. The completion mark lives in `moox_tenancy_settings` and survives a restart. An installation that already has a Super-Admin is treated as complete and receives that mark.

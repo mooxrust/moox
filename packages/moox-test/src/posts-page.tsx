@@ -22,10 +22,8 @@ export function PostsPage({ page, onPageChange, postHref }: PostsPageProps) {
           Seeded posts from the moox-test crate API.
         </p>
       </div>
-      {posts.isPending ? <p className="text-sm">Loading /api/posts…</p> : null}
-      {posts.isError ? (
-        <p className="text-sm">{posts.error.message}</p>
-      ) : null}
+      {posts.isPending ? <p className="text-sm">Loading /api/admin/v1/test/posts…</p> : null}
+      {posts.isError ? <p className="text-sm">{posts.error.message}</p> : null}
       {posts.data ? (
         <>
           <table className="w-full text-left text-sm">
@@ -45,17 +43,15 @@ export function PostsPage({ page, onPageChange, postHref }: PostsPageProps) {
                     </a>
                   </td>
                   <td className="py-2 pr-4 text-muted-foreground">{post.slug}</td>
-                  <td className="py-2">
-                    {post.tags.map((tag) => tag.name).join(", ")}
-                  </td>
+                  <td className="py-2">{(post.tags ?? []).map((tag) => tag.name).join(", ")}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <Pager
-            page={posts.data.current_page}
-            lastPage={posts.data.last_page}
-            total={posts.data.total}
+            page={posts.data.meta.current_page}
+            lastPage={posts.data.meta.last_page}
+            total={posts.data.meta.total}
             onPageChange={onPageChange}
           />
         </>

@@ -16,7 +16,10 @@ export function TagPage({ tagId, tagsHref, postHref }: TagPageProps) {
 
   return (
     <section className="max-w-2xl">
-      <a className="text-sm text-muted-foreground underline-offset-4 hover:underline" href={tagsHref}>
+      <a
+        className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+        href={tagsHref}
+      >
         Tags
       </a>
       {tag.isPending ? <p className="mt-4 text-sm">Loading tag…</p> : null}
@@ -28,7 +31,7 @@ export function TagPage({ tagId, tagsHref, postHref }: TagPageProps) {
             <p className="mt-1 text-sm text-muted-foreground">{tag.data.slug}</p>
           </div>
           <ul className="flex flex-col gap-2 text-sm">
-            {tag.data.posts.map((post) => (
+            {(tag.data.posts ?? []).map((post) => (
               <li key={post.id}>
                 <a className="underline-offset-4 hover:underline" href={postHref(post.id)}>
                   {post.title}

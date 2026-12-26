@@ -147,6 +147,10 @@ context scope:
 scope:
     cargo run --quiet -p xtask -- scope
 
+# Compare committed OpenAPI specifications with origin/main.
+openapi-check:
+    cargo run --quiet -p xtask -- openapi-check
+
 # Mirror Paraframe boards into design/ and show them in the browser.
 design-pull board="":
     cargo run --quiet -p xtask -- design-pull {{quote(board)}}

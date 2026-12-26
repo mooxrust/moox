@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://moox.dev/schemas/admin-ui-v1.json",
+  "title": "Moox admin UI specification",
+  "type": "object",
+  "required": ["format_version", "areas"],
+  "properties": {
+    "format_version": { "type": "integer", "const": 1 },
+    "areas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "resources"],
+        "properties": {
+          "name": { "type": "string" },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "list"],
+              "properties": {
+                "name": { "type": "string" },
+                "list": {
+                  "type": "object",
+                  "required": [
+                    "title",
+                    "description",
+                    "actions",
+                    "search",
+                    "filters",
+                    "views",
+                    "columns",
+                    "row_actions",
+                    "pagination",
+                    "empty"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
