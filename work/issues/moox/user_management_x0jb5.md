@@ -18,6 +18,8 @@ github:
 
 Administrators need to manage user accounts without direct database edits.
 
+The roles Super-Admin and Admin are defined in [access control](permission_access-control_ycloa.md#roles) and already checked by [Moox API V1](api_contract_qil60.md). An Admin manages the users of the own tenant and never a Super-Admin.
+
 ## Done when
 
 - Authorized administrators can list, create, edit, deactivate and reactivate accounts. Validate required fields and reject duplicate identities.

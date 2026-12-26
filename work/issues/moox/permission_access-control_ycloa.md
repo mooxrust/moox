@@ -5,7 +5,7 @@ type: feature
 status: open
 priority: 2
 scope: [moox/moox-permission]
-affects: [moox/moox-user, moox/moox-admin]
+affects: [moox/moox-api, moox/moox-tenancy, moox/moox-user, moox/moox-admin]
 parent:
 blocked_by: []
 assignee:

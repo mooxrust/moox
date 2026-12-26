@@ -20,7 +20,7 @@ Iteration 2 after [Moox API V1](api_v1_ucdz9.md). Crates get a second definition
 
 It uses the same technical foundation as the admin definition and stays strictly separate from it. It has its own resources and rules, because it serves guests, respects the publication state and offers actions such as adding to a cart.
 
-The website API uses `/api/web/v1/<area>`, as fixed in the [routes](api_v1_ucdz9.md#routes).
+The website API uses `/api/web/v1/<area>/…`, as fixed in the [routes](api_v1_ucdz9.md#routes).
 
 ### Visibility of fields
 
@@ -37,7 +37,7 @@ This issue defines only an interface that answers whether a visitor is signed in
 
 ### Headless mode
 
-- Headless is an operating mode with a switch per area. It is off by default.
+- Headless is an operating mode with a switch per API. It is off by default.
 - Off: the website API cannot be reached from outside, and the server renders the pages directly.
 - On: the released parts of the website API can be reached. Headless is not approved for production before the external test in [iteration 3](api_clients_f2v0i.md).
 

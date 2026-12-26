@@ -31,7 +31,7 @@ This issue replaces the earlier issues on OpenAPI generation and on REST route r
 
 ## Decided by the maintainer
 
-- One crate, `moox-api`, serves all areas: admin, website and block. Every crate with a definition depends on `moox-api`. `moox-api` depends on no product crate and also runs without `moox-tenancy`. Frontend packages use only the generated client.
+- One crate, `moox-api`, serves all APIs: admin, website and block. Every crate with a definition depends on `moox-api`. `moox-api` depends on no product crate and also runs without `moox-tenancy`. Frontend packages use only the generated client.
 - Admin and website share the technical foundation. Their definitions, resources and rules stay strictly separate.
 - One definition in Rust produces two documents: the **OpenAPI specification** for endpoints and data, and our own **UI specification** for columns, form layout, relation managers and actions. OpenAPI cannot express the second.
 - Three layers in a fixed order: crate, then TOML, then the settings made in the UI. A layer cannot re-enable what an earlier layer forbids. V1 builds the first two. The third follows with the [configurator](api_clients_f2v0i.md) and is bound by the same rule.
@@ -45,10 +45,24 @@ This issue replaces the earlier issues on OpenAPI generation and on REST route r
 | Route | Purpose | Example | State |
 | --- | --- | --- | --- |
 | `/admin/<area>` | Admin UI | `/admin/jobs`, `/admin/users` | Decided |
-| `/api/admin/v1/<area>` | Admin API | `/api/admin/v1/jobs` | Decided |
-| `/api/web/v1/<area>` | Website API | `/api/web/v1/commerce` | Decided |
+| `/api/admin/v1/<area>/…` | Admin API | `/api/admin/v1/jobs/failed` | Decided |
+| `/api/web/v1/<area>/…` | Website API | `/api/web/v1/commerce/products` | Decided |
 | `/api/blocks` | Block API | | Structure and version open, see the [block definition](api_blocks_fb02j.md) |
 | `/api/custom` | Custom APIs created in the configurator | | Structure and version open, see the [external clients](api_clients_f2v0i.md) |
+
+**Path form**, derived from the examples of the maintainer:
+
+- An area is the name a crate registers, such as `jobs` or `commerce`. It is the same in `/admin`, the admin API and the website API.
+- Resources follow the area: `/api/admin/v1/test/posts` for the posts of `moox-test`.
+- A resource with the name of its area is not repeated: `/api/admin/v1/users/{id}`, not `/api/admin/v1/users/users/{id}`.
+
+**Transition:**
+
+- Existing routes below `/api`, such as `/api/jobs`, `/api/sources` or `/api/tenancy`, are tolerated until their crate moves to the contract. New routes in the old form are not allowed.
+- `moox-test` moves in step 1. Its old routes are removed, not kept in parallel.
+- The remaining crates move with [API protection](user_api-protection_nvp9s.md).
+
+The root README takes over these rules in step 1, together with the first routes. Until then this section is authoritative for `/api`, and the [README](../../../README.md#conventions) for `/admin`.
 
 ## Later iterations
 
