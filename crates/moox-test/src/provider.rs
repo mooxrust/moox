@@ -1,7 +1,7 @@
 use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
 
-use crate::{posts, status, tags};
+use crate::status;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -22,12 +22,9 @@ impl ServiceProvider for MooxTestServiceProvider {
             route.get("/", status::show);
             route.fallback(status::show);
         });
+        moox_api::register(app, crate::definition());
         app.routing().api(|route| {
             route.get("/status", status::status);
-            route.get("/posts", posts::index);
-            route.get("/posts/{post}", posts::show);
-            route.get("/tags", tags::index);
-            route.get("/tags/{tag}", tags::show);
         });
     }
 

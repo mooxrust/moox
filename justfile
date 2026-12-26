@@ -51,6 +51,7 @@ check-rust:
 
 check-frontend:
     pnpm -r --if-present run typecheck
+    just client-check
 
 # Run Rust and JavaScript tests.
 test: test-rust test-worker test-frontend
@@ -146,6 +147,16 @@ context scope:
 # Validate branch changes against declared issue scopes.
 scope:
     cargo run --quiet -p xtask -- scope
+
+# Compare committed OpenAPI specifications with origin/main.
+openapi-check:
+    cargo run --quiet -p xtask -- openapi-check
+
+# Fail when the generated admin client does not match the committed OpenAPI file.
+client-check:
+    pnpm --filter moox-test run generate
+    pnpm --filter moox-test run format
+    git diff --exit-code -- packages/moox-test/src/generated
 
 # Mirror Paraframe boards into design/ and show them in the browser.
 design-pull board="":

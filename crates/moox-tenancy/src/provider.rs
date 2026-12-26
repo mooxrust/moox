@@ -23,9 +23,14 @@ impl ServiceProvider for TenancyProvider {
     fn register(&self, app: &mut Registrar) {
         app.discover(env!("CARGO_CRATE_NAME"));
         app.singleton(async |_| Ok(crate::Users));
+        app.singleton_as(async |_| {
+            Ok(std::sync::Arc::new(crate::access::TenancyAccess)
+                as std::sync::Arc<dyn moox_api::Access>)
+        });
         app.migrations().add(crate::migrations());
         app.middleware().append(ResolveTenant);
         app.middleware().web(|web| {
+            web.append(crate::middleware::BindSessionHost);
             web.append(crate::middleware::EnforceImpersonation);
             web.append(crate::middleware::EnforceActiveUser);
         });

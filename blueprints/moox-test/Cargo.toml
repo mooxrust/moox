@@ -12,6 +12,7 @@ name = "app"
 [dependencies]
 laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs"] }
 mimalloc = "0.1"
+moox-api = { path = "../../crates/moox-api" }
 moox-core = { path = "../../crates/moox-core" }
 moox-jobs = { path = "../../crates/moox-jobs" }
 moox-schedule = { path = "../../crates/moox-schedule" }

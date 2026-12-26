@@ -22,7 +22,7 @@ export function TagsPage({ page, onPageChange, tagHref }: TagsPageProps) {
           Seeded tags from the moox-test crate API.
         </p>
       </div>
-      {tags.isPending ? <p className="text-sm">Loading /api/tags…</p> : null}
+      {tags.isPending ? <p className="text-sm">Loading /api/admin/v1/test/tags…</p> : null}
       {tags.isError ? <p className="text-sm">{tags.error.message}</p> : null}
       {tags.data ? (
         <>
@@ -50,19 +50,20 @@ export function TagsPage({ page, onPageChange, tagHref }: TagsPageProps) {
             <button
               type="button"
               className="rounded-lg border px-2.5 py-1 disabled:opacity-50"
-              disabled={tags.data.current_page <= 1}
-              onClick={() => onPageChange(tags.data.current_page - 1)}
+              disabled={tags.data.meta.current_page <= 1}
+              onClick={() => onPageChange(tags.data.meta.current_page - 1)}
             >
               Previous
             </button>
             <span className="text-muted-foreground">
-              Page {tags.data.current_page} of {tags.data.last_page} · {tags.data.total} tags
+              Page {tags.data.meta.current_page} of {tags.data.meta.last_page} ·{" "}
+              {tags.data.meta.total} tags
             </span>
             <button
               type="button"
               className="rounded-lg border px-2.5 py-1 disabled:opacity-50"
-              disabled={tags.data.current_page >= tags.data.last_page}
-              onClick={() => onPageChange(tags.data.current_page + 1)}
+              disabled={tags.data.meta.current_page >= tags.data.meta.last_page}
+              onClick={() => onPageChange(tags.data.meta.current_page + 1)}
             >
               Next
             </button>

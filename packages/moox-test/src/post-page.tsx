@@ -16,7 +16,10 @@ export function PostPage({ postId, postsHref, tagHref }: PostPageProps) {
 
   return (
     <section className="max-w-2xl">
-      <a className="text-sm text-muted-foreground underline-offset-4 hover:underline" href={postsHref}>
+      <a
+        className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+        href={postsHref}
+      >
         Posts
       </a>
       {post.isPending ? <p className="mt-4 text-sm">Loading post…</p> : null}
@@ -30,7 +33,7 @@ export function PostPage({ postId, postsHref, tagHref }: PostPageProps) {
           <p className="text-sm leading-6">{post.data.body}</p>
           <p className="text-sm">
             Tags:{" "}
-            {post.data.tags.map((tag, index) => (
+            {(post.data.tags ?? []).map((tag, index) => (
               <span key={tag.id}>
                 {index > 0 ? ", " : null}
                 <a className="underline-offset-4 hover:underline" href={tagHref(tag.id)}>

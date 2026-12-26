@@ -68,6 +68,8 @@ def select(root, files):
         if parts[0] == "packages" or file in ("pnpm-lock.yaml", "vite.config.ts"):
             frontend = True
             continue
+        if file.endswith("openapi.json"):
+            frontend = True
         # Manifests can change the dependency resolution of the whole workspace.
         # Everything unknown, including tooling and removed components, checks everything.
         if len(parts) < 3 or parts[0] not in ("crates", "blueprints") or parts[-1] == "Cargo.toml":

@@ -1,5 +1,6 @@
+use std::cell::RefCell;
 use std::process::Command;
-use std::sync::OnceLock;
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use laravel::foundation::ApplicationBuilder;
 use laravel::testing::prelude::*;
@@ -47,13 +48,42 @@ fn configure() -> ApplicationBuilder {
             ),
         ])
         .with_providers(|providers| {
+            providers.add(moox_api::ApiProvider);
             providers.add(MooxTestServiceProvider);
         })
         .refresh_database()
 }
 
 fn create() -> Application {
-    configure().create()
+    boot_app(|| configure().create())
+}
+
+fn boot_app(build: impl FnOnce() -> Application) -> Application {
+    let guard = app_lock();
+    let app = build();
+    HELD.with(|held| *held.borrow_mut() = Some(guard));
+    app
+}
+
+fn app_lock() -> MutexGuard<'static, ()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+}
+
+thread_local! {
+    static HELD: RefCell<Option<MutexGuard<'static, ()>>> = const { RefCell::new(None) };
+}
+
+struct ReleaseApp;
+
+impl Drop for ReleaseApp {
+    fn drop(&mut self) {
+        HELD.with(|held| {
+            held.borrow_mut().take();
+        });
+    }
 }
 
 fn configure_tenancy() -> ApplicationBuilder {
@@ -81,18 +111,35 @@ fn configure_tenancy() -> ApplicationBuilder {
         ])
         .with_providers(|providers| {
             providers.add(CoreProvider);
+            providers.add(moox_api::ApiProvider);
             providers.add(TenancyProvider);
             providers.add(MooxTestServiceProvider);
+        })
+        .with_auth(|auth, _| {
+            auth.session::<moox_tenancy::Users>();
         })
         .refresh_database()
 }
 
 fn create_tenancy() -> Application {
-    configure_tenancy().create()
+    boot_app(|| configure_tenancy().create())
+}
+
+#[test]
+fn an_app_can_boot_twice_in_one_process() {
+    let _guard = app_lock();
+    laravel::testing::__run(async {
+        let first = configure().create();
+        first.get("/api/status").await.assert_ok();
+        drop(first);
+        let second = configure().create();
+        second.get("/api/status").await.assert_ok();
+    });
 }
 
 #[laravel::test(app = create)]
 async fn the_status_api_reports_ok(app: Application) {
+    let _release = ReleaseApp;
     app.get("/api/status")
         .await
         .assert_ok()
@@ -101,6 +148,7 @@ async fn the_status_api_reports_ok(app: Application) {
 
 #[laravel::test(app = create)]
 async fn the_frontend_page_renders(app: Application) {
+    let _release = ReleaseApp;
     app.get("/")
         .await
         .assert_ok()
@@ -110,6 +158,7 @@ async fn the_frontend_page_renders(app: Application) {
 
 #[laravel::test(app = create)]
 async fn a_client_route_returns_the_shell(app: Application) {
+    let _release = ReleaseApp;
     app.get("/posts")
         .await
         .assert_ok()
@@ -118,71 +167,17 @@ async fn a_client_route_returns_the_shell(app: Application) {
 }
 
 #[laravel::test(app = create)]
-async fn the_posts_api_lists_seeded_posts(app: Application) -> laravel::Result<()> {
-    let tag = Tag::factory().create().await?;
-    let post = Post::factory().create().await?;
-    post.tags().attach(&tag).await?;
-
-    app.get("/api/posts")
-        .await
-        .assert_ok()
-        .assert_json_path("total", 1)
-        .assert_json_path("data.0.title", post.title.as_str())
-        .assert_json_path("data.0.tags.0.name", tag.name.as_str());
-
-    Ok(())
-}
-
-#[laravel::test(app = create)]
-async fn the_posts_api_shows_a_post_with_tags(app: Application) -> laravel::Result<()> {
-    let tag = Tag::factory().create().await?;
-    let post = Post::factory().create().await?;
-    post.tags().attach(&tag).await?;
-
-    app.get(format!("/api/posts/{}", post.id))
-        .await
-        .assert_ok()
-        .assert_json_path("id", post.id)
-        .assert_json_path("tags.0.slug", tag.slug.as_str());
-
-    Ok(())
-}
-
-#[laravel::test(app = create)]
-async fn a_missing_post_returns_not_found(app: Application) {
-    app.get("/api/posts/999999").await.assert_not_found();
-}
-
-#[laravel::test(app = create)]
-async fn the_tags_api_lists_and_shows_tags(app: Application) -> laravel::Result<()> {
-    let post = Post::factory().create().await?;
-    let tag = Tag::factory().create().await?;
-    tag.posts().attach(&post).await?;
-
-    app.get("/api/tags")
-        .await
-        .assert_ok()
-        .assert_json_path("total", 1)
-        .assert_json_path("data.0.name", tag.name.as_str());
-
-    app.get(format!("/api/tags/{}", tag.id))
-        .await
-        .assert_ok()
-        .assert_json_path("id", tag.id)
-        .assert_json_path("posts.0.slug", post.slug.as_str());
-
-    Ok(())
-}
-
-#[laravel::test(app = create)]
-async fn a_missing_tag_returns_not_found(app: Application) {
-    app.get("/api/tags/999999").await.assert_not_found();
+async fn the_old_posts_and_tags_routes_are_gone(app: Application) {
+    let _release = ReleaseApp;
+    app.get("/api/posts").await.assert_not_found();
+    app.get("/api/tags").await.assert_not_found();
 }
 
 #[laravel::test(app = create)]
 async fn slugs_stay_unique_without_a_tenant_and_repeat_across_tenants(
     app: Application,
 ) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     let _ = app;
     insert_post("hello", None).await?;
     assert!(insert_post("hello", None).await.is_err());
@@ -214,6 +209,7 @@ async fn insert_post(slug: &str, tenant_id: Option<&str>) -> laravel::Result<()>
 
 #[laravel::test(app = create_tenancy)]
 async fn boot_protects_registered_tenant_tables(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     let _ = app;
     for table in ["posts", "tags", "post_tag"] {
         let row = laravel::db::query!(
@@ -232,6 +228,7 @@ async fn boot_protects_registered_tenant_tables(app: Application) -> laravel::Re
 
 #[laravel::test(app = create_tenancy)]
 async fn attaching_a_tag_writes_the_current_tenant(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     let _ = app;
     create_tenant(
         TenantId::parse("demo").expect("id"),
@@ -257,6 +254,7 @@ async fn attaching_a_tag_writes_the_current_tenant(app: Application) -> laravel:
 
 #[laravel::test(app = create_tenancy)]
 async fn posts_and_tags_stay_inside_the_current_tenant(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
     app.command("moox:install --only=tenancy")
         .await
         .assert_successful();
@@ -287,23 +285,57 @@ async fn posts_and_tags_stay_inside_the_current_tenant(app: Application) -> lara
         Ok(())
     })
     .await?;
-    app.get("https://globex.moox-test.test/api/posts")
+    app.scope(async || {
+        within_tenant(TenantId::parse("globex").expect("id"), async {
+            moox_tenancy::users_create_admin_for_test("globex", "globex-admin@example.test").await
+        })
+        .await?;
+        within_tenant(TenantId::parse("acme").expect("id"), async {
+            moox_tenancy::users_create_admin_for_test("acme", "acme-admin@example.test").await
+        })
+        .await?;
+        Ok::<(), laravel::Error>(())
+    })
+    .await?;
+    let globex = login(
+        &app,
+        "https://globex.moox-test.test",
+        "globex-admin@example.test",
+    )
+    .await;
+    let acme = login(
+        &app,
+        "https://acme.moox-test.test",
+        "acme-admin@example.test",
+    )
+    .await;
+    app.get("https://globex.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&globex)
         .await
         .assert_ok()
-        .assert_json_path("total", 0);
-    app.get("https://globex.moox-test.test/api/tags")
+        .assert_json_path("meta.total", 0);
+    app.get("https://globex.moox-test.test/api/admin/v1/test/tags")
+        .with_cookies_from(&globex)
         .await
         .assert_ok()
-        .assert_json_path("total", 0);
-    app.get("https://acme.moox-test.test/api/posts")
+        .assert_json_path("meta.total", 0);
+    app.get("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&acme)
         .await
         .assert_ok()
-        .assert_json_path("total", 1);
-    app.get("https://acme.moox-test.test/api/tags")
+        .assert_json_path("meta.total", 1);
+    app.get("https://acme.moox-test.test/api/admin/v1/test/tags")
+        .with_cookies_from(&acme)
         .await
         .assert_ok()
-        .assert_json_path("total", 1);
+        .assert_json_path("meta.total", 1);
     Ok(())
+}
+
+async fn login(app: &Application, host: &str, email: &str) -> laravel::testing::TestResponse {
+    app.post(format!("{host}/tenancy/login"))
+        .form([("email", email), ("password", "secret-password")])
+        .await
 }
 
 async fn insert_tag(slug: &str, tenant_id: Option<&str>) -> laravel::Result<()> {
