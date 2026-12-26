@@ -34,6 +34,7 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-core` | Moox Core | Installer | exists |
 | `moox/moox-jobs` | Moox Jobs | Queues, workers, jobs, status and control | exists |
 | `moox/moox-schedule` | Moox Schedule | Scheduled tasks | exists |
+| `moox/moox-api` | Moox API | Contract between crates and the central API: admin, website and block | planned |
 | `moox/moox-admin` | Moox Admin | Admin shell, components (shadcn/ui), layouts, admin themes | planned |
 | `moox/moox-ai` | Moox AI | Shared AI features and integrations for Moox applications | planned |
 | `moox/moox-connect` | Moox Connect | Fetch data from external APIs | planned |
@@ -136,6 +137,7 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `alf/alf-mx` | `none` |
 | `moox/moox-tenancy` | provides tenancy |
 | `moox/moox-core` | tenancy-capable |
+| `moox/moox-api` | tenancy-capable |
 | `moox/moox-jobs` | tenancy-capable |
 | `moox/moox-schedule` | tenancy-capable |
 | `moox/moox-test` | tenancy-capable |
