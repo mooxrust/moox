@@ -136,6 +136,9 @@ async fn store_crate(krate: &Value) -> Result<i32> {
         "INSERT INTO crates_io.crate_downloads (crate_id, downloads) VALUES ({id}, ({krate}::jsonb->>'downloads')::bigint)
          ON CONFLICT (crate_id) DO UPDATE SET downloads=excluded.downloads"
     ).statement().await?;
+    if let Some(repository) = krate.get("repository").and_then(Value::as_str) {
+        datio_source_repositories::report(repository, "crates-io").await?;
+    }
     Ok(id)
 }
 

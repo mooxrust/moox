@@ -69,6 +69,10 @@ impl ServiceProvider for NpmProvider {
                 .job(jobs::FetchAdvisories)
                 .daily()
                 .on_one_runner();
+            app.schedule()
+                .job(jobs::HarvestRepositories)
+                .every_minute()
+                .on_one_runner();
         }
     }
 }

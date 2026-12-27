@@ -9,6 +9,7 @@ fn create() -> Application {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
+            providers.add(datio_source_repositories::RepositoriesProvider);
             providers.add(GoProvider);
         })
         .with_envs([
@@ -102,5 +103,14 @@ async fn go_import_replays_timestamp_boundaries_and_exposes_manifest_dependencie
             {"path":"golang.org/x/text","version":"v0.1.0","indirect":true}
         ]))
     );
+    app.assert_database_has(
+        "repositories.orders",
+        json!({
+            "host": "github.com",
+            "path": "example/lib",
+            "reported_from": "go"
+        }),
+    )
+    .await;
     Ok(())
 }

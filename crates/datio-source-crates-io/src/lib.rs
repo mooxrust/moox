@@ -154,6 +154,10 @@ impl ServiceProvider for CratesIoProvider {
                 .job(archives::RefreshDownloadArchive)
                 .hourly()
                 .on_one_runner();
+            app.schedule()
+                .job(jobs::HarvestRepositories)
+                .every_minute()
+                .on_one_runner();
         }
     }
 }

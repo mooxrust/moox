@@ -9,6 +9,7 @@ fn create() -> Application {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
+            providers.add(datio_source_repositories::RepositoriesProvider);
             providers.add(NpmProvider);
         })
         .with_envs([
@@ -54,6 +55,7 @@ async fn npm_import_exposes_scoped_package_data_and_applies_tombstones(
             "registry.npmjs.org/%40fixture%2Fsample",
             json!({
                 "name":"@fixture/sample","description":"An npm fixture",
+                "repository":{"type":"git","url":"git+https://github.com/fixture/sample.git"},
                 "dist-tags":{"latest":"1.0.0"},"maintainers":[{"name":"maintainer","email":"unused@example.com"}],
                 "versions":{"1.0.0":{"dependencies":{"example":"^2"},"dist":{"integrity":"sha512-fixture"}}},
                 "time":{"1.0.0":"2026-01-02T03:04:05.000Z"}
@@ -91,6 +93,15 @@ async fn npm_import_exposes_scoped_package_data_and_applies_tombstones(
             .await?,
         Some(34)
     );
+    app.assert_database_has(
+        "repositories.orders",
+        json!({
+            "host": "github.com",
+            "path": "fixture/sample",
+            "reported_from": "npm"
+        }),
+    )
+    .await;
     assert_eq!(
         db::query!("SELECT downloads FROM npm_registry.package_downloads WHERE date='2026-01-07'")
             .scalar::<i64>()

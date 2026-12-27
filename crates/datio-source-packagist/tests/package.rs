@@ -5,11 +5,12 @@ use datio_source_packagist::{
 use datio_source_packagist::{jobs::*, models::*};
 use laravel::db;
 use laravel::{http::client, testing::prelude::*};
-use serde_json::Value;
+use serde_json::{Value, json};
 fn create() -> Application {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|p| {
+            p.add(datio_source_repositories::RepositoriesProvider);
             p.add(PackagistProvider);
         })
         .with_config(datio_source_packagist::testing)
@@ -69,6 +70,7 @@ fn disabled() -> Application {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|p| {
+            p.add(datio_source_repositories::RepositoriesProvider);
             p.add(PackagistProvider);
         })
         .with_envs([
@@ -643,5 +645,28 @@ async fn a_package_packagist_stopped_serving_is_marked_deleted_instead_of_failin
             .scalar::<bool>()
             .await?;
     assert_eq!(deleted, Some(true));
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn harvests_stored_repository_urls_into_the_order_table(
+    app: Application,
+) -> laravel::Result<()> {
+    db::query!(
+        "INSERT INTO packagist.packages (name, vendor, package_name, repository)
+         VALUES ('php-fig/log', 'php-fig', 'log', 'https://github.com/php-fig/log')"
+    )
+    .statement()
+    .await?;
+    app.job(HarvestRepositories).await.assert_succeeded();
+    app.assert_database_has(
+        "repositories.orders",
+        json!({
+            "host": "github.com",
+            "path": "php-fig/log",
+            "reported_from": "packagist"
+        }),
+    )
+    .await;
     Ok(())
 }

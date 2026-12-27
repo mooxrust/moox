@@ -156,7 +156,34 @@ pub(crate) async fn save_package(package: &Package, document: Packument) -> Resu
              )"
         ).statement().await?;
         Ok(())
-    }).await
+    }).await?;
+    if let Some(repository) = repository_url(&full) {
+        datio_source_repositories::report(&repository, "npm").await?;
+    }
+    Ok(())
+}
+
+pub(crate) fn repository_url(document: &Value) -> Option<String> {
+    match document.get("repository") {
+        Some(Value::String(url)) => Some(url.clone()),
+        Some(Value::Object(repository)) => repository
+            .get("url")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        Some(Value::Array(repositories)) => repositories.iter().find_map(repository_url_value),
+        _ => None,
+    }
+}
+
+fn repository_url_value(value: &Value) -> Option<String> {
+    match value {
+        Value::String(url) => Some(url.clone()),
+        Value::Object(repository) => repository
+            .get("url")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        _ => None,
+    }
 }
 
 pub(crate) async fn mark_deleted(package: &Package) -> Result<()> {

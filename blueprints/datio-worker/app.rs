@@ -10,10 +10,12 @@ pub fn configure() -> ApplicationBuilder {
         .with_providers(|providers| {
             providers.add(moox_jobs::JobsProvider);
             providers.add(moox_schedule::ScheduleProvider);
+            providers.add(datio_source_repositories::RepositoriesProvider);
             providers.add(datio_source_packagist::PackagistProvider);
             providers.add(datio_source_crates_io::CratesIoProvider);
             providers.add(datio_source_go::GoProvider);
             providers.add(datio_source_npm::NpmProvider);
+            providers.add(datio_source_github::GithubProvider);
             providers.add(datio_core::DatioCoreProvider);
         })
         .with_config(datio_core::testing)

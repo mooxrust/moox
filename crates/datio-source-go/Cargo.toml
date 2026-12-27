@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 datio-core = { path = "../datio-core" }
+datio-source-repositories = { path = "../datio-source-repositories" }
 datio-sync = { path = "../datio-sync" }
 gomod-parser = "0.6"
 laravel-rust = { workspace = true, features = ["database-postgres"] }

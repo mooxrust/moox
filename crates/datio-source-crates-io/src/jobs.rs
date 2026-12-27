@@ -64,6 +64,67 @@ pub(crate) async fn dispatch_locally() -> Result<()> {
         RefreshDownloadArchive,
     )
     .await?;
+    dispatch_due(
+        "crates-io:dispatch:repositories",
+        1.minutes(),
+        HarvestRepositories,
+    )
+    .await?;
+    Ok(())
+}
+
+#[derive(db::FromRow)]
+struct HarvestRow {
+    id: i32,
+    repository: String,
+}
+
+#[derive(Queueable)]
+pub struct HarvestRepositories;
+
+#[job(queue = "crates-io", unique_for = 5.minutes(), tries = 3, backoff = 30.seconds(), timeout = 2.minutes())]
+impl HarvestRepositories {
+    pub async fn handle(self) -> Result<()> {
+        if Api::after_bootstrap().await?.is_none() {
+            return Ok(());
+        }
+        harvest_batch().await?;
+        Ok(())
+    }
+}
+
+pub(crate) async fn harvest_batch() -> Result<bool> {
+    let after = db::query!("SELECT last_id FROM crates_io.sync_state WHERE name = 'repositories'")
+        .scalar::<Option<i32>>()
+        .await?
+        .flatten()
+        .unwrap_or(0);
+    let rows: Vec<HarvestRow> = db::query!(
+        "SELECT id, repository FROM crates_io.crates
+         WHERE id > {after} AND removed_at IS NULL AND repository IS NOT NULL
+         ORDER BY id LIMIT 500"
+    )
+    .select_as()
+    .await?;
+    let mut last = after;
+    for row in rows {
+        datio_source_repositories::report(&row.repository, "crates-io").await?;
+        last = row.id;
+    }
+    if last != after {
+        db::query!(
+            "INSERT INTO crates_io.sync_state (name, last_id) VALUES ('repositories', {last})
+             ON CONFLICT (name) DO UPDATE SET last_id = excluded.last_id"
+        )
+        .statement()
+        .await?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+pub(crate) async fn harvest_all() -> Result<()> {
+    while harvest_batch().await? {}
     Ok(())
 }
 
@@ -485,6 +546,7 @@ mod tests {
         Application::configure()
             .for_testing(env!("CARGO_MANIFEST_DIR"))
             .with_providers(|providers| {
+                providers.add(datio_source_repositories::RepositoriesProvider);
                 providers.add(crate::CratesIoProvider);
             })
             .with_envs([
