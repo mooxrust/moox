@@ -24,14 +24,14 @@ _xtask +args:
     if [ "$restore" -eq 1 ]; then
       snapshot=$(mktemp)
       cp Cargo.lock "$snapshot"
-    fi
-    status=0
-    cargo run --quiet -p xtask -- "$@" || status=$?
-    if [ "$restore" -eq 1 ]; then
+      cargo build --quiet -p xtask
       cp "$snapshot" Cargo.lock
       rm -f "$snapshot"
+      status=0
+      "${CARGO_TARGET_DIR:-target}/debug/xtask" "$@" || status=$?
+      exit "$status"
     fi
-    exit "$status"
+    cargo run --quiet -p xtask -- "$@"
 
 # Check pinned main dependencies and report newer releases.
 deps:
