@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-Rust is pinned in [rust-toolchain.toml](../../../rust-toolchain.toml). `pnpm-lock.yaml` and `Cargo.lock` are tracked. The maintainer decided in the [admin API contract review](https://github.com/mooxrust/moox/pull/31) to track `Cargo.lock` and to upgrade this repository to Laravel Rust 0.6. Generate adds missing lockfile entries and does not re-resolve existing versions. App generation still invokes the installed Laravel CLI without enforcing an exact CLI or skeleton version. The current CLI is 0.5.5; generate applies the blueprint `laravel-rust` 0.6 requirement after the skeleton is created.
+Rust is pinned in [rust-toolchain.toml](../../../rust-toolchain.toml). `pnpm-lock.yaml` and `Cargo.lock` are tracked. The maintainer decided in the [admin API contract review](https://github.com/mooxrust/moox/pull/31) to track `Cargo.lock`. [yw50o](all_upgrade-to-laravel-rust-0-7-and-pin-main-dependencies_yw50o.md) pins `laravel-rust` at `=0.7.0` and adds `just deps`. Generate adds missing lockfile entries and does not re-resolve existing versions. App generation still invokes the installed Laravel CLI without enforcing an exact skeleton archive. The current CLI is 0.5.5; generate applies the workspace `laravel-rust` pin after the skeleton is created.
 
 ## Done when
 

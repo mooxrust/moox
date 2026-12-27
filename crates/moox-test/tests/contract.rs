@@ -462,8 +462,9 @@ fn assert_waiting_list_only_shrinks(waiting: &[&str]) {
 }
 
 fn waiting_paths(source: &str) -> Option<Vec<String>> {
-    let start = source.find("let waiting = [")?;
-    let rest = &source[start..];
+    let marker = "const INITIAL_WAITING: &[&str] = &[";
+    let start = source.find(marker)?;
+    let rest = &source[start + marker.len()..];
     let end = rest.find("];")?;
     Some(
         rest[..end]

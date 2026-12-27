@@ -60,7 +60,12 @@ jobs:
         id: tools
         run: xtask/ci-tools.sh just rust
 
+      - name: just deps
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: just deps
+
       - name: just work-check
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: just work-check
 
       - name: just scope
@@ -242,7 +247,7 @@ jobs:
           | Job | Result |
           | --- | --- |
           | Change selection | $CHANGES |
-          | \`just work-check\`, \`just scope\`, xtask tests | $REPOSITORY |
+          | \`just deps\`, \`just work-check\`, \`just scope\`, xtask tests | $REPOSITORY |
           | Frontend check, test and lint | $FRONTEND |
           | Rust check, test and lint | $RUST |
 

@@ -4,6 +4,10 @@ set windows-shell := ["cmd.exe", "/c"]
 default:
     @just --list
 
+# Check pinned main dependencies and report newer releases.
+deps:
+    cargo run --quiet -p xtask -- deps
+
 # Display installed tool versions.
 tools:
     git --version

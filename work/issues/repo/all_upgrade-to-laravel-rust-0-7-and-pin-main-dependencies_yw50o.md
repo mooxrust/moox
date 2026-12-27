@@ -2,7 +2,7 @@
 id: yw50o
 title: Upgrade to Laravel Rust 0.7 and pin main dependencies
 type: task
-status: active
+status: done
 priority: 2
 scope:
 - repo/*
