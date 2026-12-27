@@ -48,6 +48,7 @@ None.
 | [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
 | [Finish tenancy work that waits on later crates and open decisions](work/issues/moox/tenancy_follow-up_jn8nj.md) | feature | `moox/moox-tenancy` | no |
 | [Build website templates and content pages](work/issues/moox/theme_website-pages_k4k1j.md) | feature | `moox/moox-theme` | no |
+| [Route website requests through Moox Web](work/issues/moox/web_route-website-requests-through-moox-web_mew9a.md) | feature | `moox/moox-web` | no |
 | [Define test coverage targets and quality gates](work/issues/repo/all_quality-gates_d3d4f.md) | task | `repo/*` | no |
 | [Ensure reproducible builds and pin dependency versions](work/issues/repo/all_reproducible-builds_xxs7l.md) | task | `repo/*` | no |
 | [Introduce supply chain security, dependency auditing and license checks](work/issues/repo/all_supply-chain_ta1lg.md) | task | `repo/*` | no |
