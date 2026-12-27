@@ -2,7 +2,7 @@
 id: iyosq
 title: Describe forms, validation and writing in the admin definition
 type: feature
-status: active
+status: done
 priority: 2
 scope: [moox/moox-api]
 affects: [moox/moox-test, moox/moox-tenancy, repo/docs]
