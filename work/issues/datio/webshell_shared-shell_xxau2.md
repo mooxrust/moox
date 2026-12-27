@@ -16,7 +16,7 @@ github:
 
 ## Description
 
-The dashboard is an island: `datio-webshell` is a second shell beside `moox-webshell`. That was acceptable for the first slice. The [admin shell and layouts](../moox/admin_shared-ui_karc4.md) replace both shells and must be done first.
+The dashboard is an island: `datio-webshell` is a second shell beside `moox-webshell`. That was acceptable for the first slice. The [admin shell and layouts](../moox/admin_shared-ui_karc4.md) replace both shells and must be done first. The [Datio conversion](worker_convert-the-datio-dashboard-to-the-shared-admin-components-and-l_bbdyk.md) moves the pages onto the central components and layouts.
 
 ## Done when
 
