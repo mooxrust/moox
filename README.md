@@ -163,7 +163,7 @@ Public websites follow:
 
 The agreed admin routing target is `/admin` as the common namespace. Administrative areas use `/admin/<area>`, for example `/admin/jobs`, `/admin/schedule` and `/admin/users`. The admin API uses `/api/admin/v1/<area>/…`, for example `/api/admin/v1/test/posts`. A component must still be usable independently where its contract requires it; a standalone UI does not imply a separate admin namespace in a composed platform. The current standalone Jobs UI remains at `/jobs` until its [admin registration issue](work/issues/moox/jobs_admin-area_brac1.md) is implemented. Datio's shell links to the standalone `/jobs`; the [shared admin migration](work/issues/datio/webshell_shared-shell_xxau2.md) then switches that link to `/admin/jobs`. These are target contracts, not claims that the routes have already changed.
 
-Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the admin shell as a static SPA. Websites use MiniJinja, Tailwind CSS, Unpoly, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The website asset toolchain remains open.
+Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the admin shell as a static SPA. Websites use MiniJinja, Tailwind CSS, Unpoly, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The website package builds its CSS with Vite+ and Tailwind.
 
 ## Tech Stack
 
@@ -455,6 +455,8 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` generat
 | `just openapi-check` | Compare committed OpenAPI specifications with `origin/main` and report breaking changes |
 | `just client-check` | Regenerate the admin client and fail when the committed files are stale |
 | `just work-check` | Validate `work/` and check that `STATUS.md` is up to date |
+| `just components-check` | Report packages that build their own central UI component |
+| `just components-diff` | Compare admin and web component previews and check regression baselines locally |
 | `just design-pull [board]` | [Mirror Paraframe boards into `design/` and show them in the browser](design/README.md) |
 | `just migrate [app]` | Run migrations in one generated app |
 | `just queue-worker [app]` | Local start of one platform queue worker through `moox-jobs:work`. The operating contract is [`moox-jobs`](crates/moox-jobs/README.md) |
@@ -487,7 +489,7 @@ An exact app name takes precedence over a suite. Otherwise a suite selects names
 
 Mixed changes combine the rows. When the selection cannot resolve the dependencies, it selects everything. A push to `main` always checks everything.
 
-- **Repository checks** run `just deps`, `just work-check`, `just scope` (pull requests only) and the `xtask` tests, which embed files from `work/`.
+- **Repository checks** run `just deps`, `just work-check`, `just scope` (pull requests only), `just components-check` and the `xtask` tests, which embed files from `work/`.
 - **Frontend** runs `just check-frontend`, `just test-frontend` and `just lint-frontend` for all packages.
 - **Rust** runs `just check-rust`, `just test-rust` and `just lint-rust` for all crates and the generated apps, with disposable PostgreSQL and Redis services. `just test-worker` runs when `datio-worker` is generated.
 - **`verify`** summarizes the jobs and is the one check to require for merging. It fails when a needed job did not succeed. A skipped job was not needed.

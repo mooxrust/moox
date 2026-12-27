@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"{% if dark %} class="dark"{% endif %}>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Moox web preview</title>
+        <link rel="stylesheet" href="{{ asset_css }}">
+        <link rel="stylesheet" href="{{ variables_css }}">
+        <link rel="stylesheet" href="{{ theme_css }}">
+        <style>
+            html, body { margin: 0; width: 480px; height: 320px; overflow: hidden; }
+            .cell { display: flex; align-items: center; justify-content: center; width: 480px; height: 320px; padding: 1.5rem; box-sizing: border-box; }
+            .card { width: 16rem; }
+            .input, html.dark .input { width: 16rem; background-color: transparent; }
+            .card[data-size="sm"] { font-size: 0.875rem; }
+            .card[data-size="sm"] h2 { font-weight: 500; }
+            .preview-focus { outline: 2px solid var(--ring); outline-offset: 2px; }
+        </style>
+    </head>
+    <body>
+        <div class="cell">
+            {% if name == "button" %}
+            <button type="button" class="btn{% if focused %} preview-focus{% endif %}"{% if variant != "default" %} data-variant="{{ variant }}"{% endif %}{% if disabled %} disabled{% endif %}{% if focused %} autofocus{% endif %}>Continue</button>
+            {% elif name == "input" %}
+            <input class="input{% if focused %} preview-focus{% endif %}" type="text" placeholder="Name" aria-label="Name"{% if disabled %} disabled{% endif %}{% if focused %} autofocus{% endif %}>
+            {% elif name == "card" %}
+            <div class="card" data-size="{{ variant }}">
+                <header>
+                    <h2>Post</h2>
+                    <p>Shared card</p>
+                </header>
+                <div>Hello</div>
+            </div>
+            {% else %}
+            <p>Unknown component</p>
+            {% endif %}
+        </div>
+    </body>
+</html>

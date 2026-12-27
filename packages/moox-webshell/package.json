@@ -17,6 +17,7 @@
     "@tanstack/react-router": "^1.140.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "moox-admin": "workspace:*",
     "moox-test": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

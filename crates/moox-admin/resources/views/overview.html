@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Moox admin components</title>
+        <link rel="stylesheet" href="{{ asset_css }}">
+        <link rel="stylesheet" href="{{ variables_css }}">
+        <link rel="stylesheet" href="{{ theme_css }}">
+        <script type="importmap">
+            {
+                "imports": {
+                    "react": "{{ react_js }}",
+                    "react-dom": "{{ react_dom_js }}",
+                    "react-dom/client": "{{ react_dom_client_js }}",
+                    "react/jsx-runtime": "{{ jsx_runtime_js }}",
+                    "moox-admin": "{{ asset_js }}"
+                }
+            }
+        </script>
+    </head>
+    <body>
+        <div id="root"></div>
+        <script type="module">
+            import { mountOverview } from "moox-admin";
+            const root = document.getElementById("root");
+            if (root) {
+                mountOverview(root);
+            }
+        </script>
+    </body>
+</html>

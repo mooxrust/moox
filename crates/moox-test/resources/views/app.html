@@ -4,7 +4,21 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Moox Test</title>
+        <link rel="stylesheet" href="{{ admin_css }}">
         <link rel="stylesheet" href="{{ asset_css }}">
+        <link rel="stylesheet" href="{{ variables_css }}">
+        <link rel="stylesheet" href="{{ theme_css }}">
+        <script type="importmap">
+            {
+                "imports": {
+                    "react": "{{ react_js }}",
+                    "react-dom": "{{ react_dom_js }}",
+                    "react-dom/client": "{{ react_dom_client_js }}",
+                    "react/jsx-runtime": "{{ jsx_runtime_js }}",
+                    "moox-admin": "{{ admin_js }}"
+                }
+            }
+        </script>
     </head>
     <body>
         <div id="root"></div>

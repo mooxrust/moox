@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",
+    "moox-admin": "workspace:*",
     "react": "^19.3.1"
   },
   "devDependencies": {

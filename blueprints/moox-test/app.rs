@@ -15,6 +15,8 @@ pub fn configure() -> ApplicationBuilder {
             providers.add(moox_core::CoreProvider);
             providers.add(moox_api::ApiProvider);
             providers.add(moox_tenancy::TenancyProvider);
+            providers.add(moox_admin::AdminProvider);
+            providers.add(moox_web::WebProvider);
             providers.add(moox_test_crate::MooxTestServiceProvider);
         })
         .with_auth(|auth, _| {

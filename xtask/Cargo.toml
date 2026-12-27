@@ -19,3 +19,5 @@ command-group = "5"
 tempfile = "3"
 toml = "0.8"
 uuid = { version = "1", features = ["v4"] }
+moox-components = { path = "../crates/moox-components" }
+png = "0.17"

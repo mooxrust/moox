@@ -1,0 +1,25 @@
+{
+  "name": "moox-web",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build && tsc --noEmit && node ./scripts/copy-variables.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "vp lint .",
+    "test": "vp test run",
+    "format": "vp fmt ."
+  },
+  "dependencies": {
+    "basecoat-css": "^1.0.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

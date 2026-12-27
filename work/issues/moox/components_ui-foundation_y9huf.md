@@ -2,13 +2,13 @@
 id: y9huf
 title: Build the shared UI foundation for admin and web
 type: feature
-status: open
+status: done
 priority: 2
 scope: [moox/moox-components]
-affects: [moox/moox-admin, moox/moox-web, moox/moox-test, moox/moox-webshell, repo/xtask, repo/npm, repo/docs]
+affects: [moox/moox-admin, moox/moox-web, moox/moox-test, moox/moox-webshell, repo/xtask, repo/npm, repo/docs, repo/rust]
 parent:
 blocked_by: []
-assignee:
+assignee: alf_grok_moox-components_ui-foundation
 github:
 ---
 
@@ -48,6 +48,10 @@ A developer may use the components without the alignment contract. Whether Moox 
 - The admin uses shadcn/ui, the website uses Basecoat.
 - This issue delivers the architecture. Completing every component is later work.
 - The [admin board](../../../design/admin-panel/README.md) is the visual reference. Order screens and the current Jobs UI are the starting point. Other screens are orientation.
+- Admin and web components are compared in a local diff storybook at `/admin/components/compare` in `moox-test`.
+- The comparison is visual for people and automatic as a pixel diff.
+- The pixel diff marks visible differences between admin and web. It does not require the two implementations to be pixel-identical and does not fail the check.
+- A regression diff compares each side with its own stored baseline and fails when that side changes unintentionally.
 
 Carried over from the [earlier proposal](https://github.com/mooxrust/moox/blob/1af0d0b/work/issues/moox/admin_shared-ui_karc4.md):
 
@@ -81,8 +85,17 @@ These results come from experiments outside the repository, described in the [ea
 
 ## Open
 
-- How the CSS of the website is built. The website asset toolchain is not decided.
 - Whether Moox uses the alignment contract for website pages and blocks.
+
+## Implementation notes
+
+- The website package builds CSS with the existing Vite+ and Tailwind workspace. Basecoat `nova` supplies the web components.
+- The admin overview is `/admin/components`. The website proof page is `/site`.
+- Isolated preview cells are `/admin/components/preview` and `/site/preview`.
+- `/admin/components/variables.css` and `/site/variables.css` serve the shared variables. In the local workspace they read the source file, so changing one variable updates both sides without a rebuild.
+- `?primary=` overrides `--primary` and a contrasting `--primary-foreground` on both pages without rebuilding the component sources.
+- Catalog and proof pages are available in the local and testing environments. The variable and theme stylesheets stay available for app pages.
+- `just components-diff` captures the preview cells, writes the admin/web overlay and checks each side against its baseline. It runs locally against a started `moox-test` and Chrome.
 
 ## Done when
 

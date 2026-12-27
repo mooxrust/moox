@@ -6,7 +6,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "moox-admin";
 
 export const Route = createFileRoute("/about")({
   component: AboutPage,
