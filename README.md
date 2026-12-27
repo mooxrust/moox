@@ -381,10 +381,11 @@ rustup component add rustfmt clippy
 brew install node pnpm just git postgresql
 ```
 
-Install the Laravel Rust CLI. Generate currently uses CLI 0.5.5 and then applies the blueprint `laravel-rust` 0.6 requirement. Then confirm the toolchain:
+Install the Laravel Rust CLI. Generate currently uses CLI 0.5.5 and then applies the workspace `laravel-rust` pin `=0.7.0`. Then confirm the toolchain and the pins:
 
 ```bash
 just tools
+just deps
 ```
 
 ### Linux (Ubuntu / Debian)
@@ -420,6 +421,7 @@ Select the Desktop development with C++ workload and a Windows SDK.
 git clone https://github.com/mooxrust/moox.git
 cd moox
 just tools
+just deps
 just setup
 ```
 
@@ -431,6 +433,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` generat
 | --- | --- |
 | `just` | List commands |
 | `just tools` | Show installed tool versions |
+| `just deps` | Check pinned main dependencies and report newer releases |
 | `just setup` | Generate apps and pnpm dependencies |
 | `just generate [target]` | Create missing apps and refresh overlays |
 | `just rebuild [target]` | Recreate generated apps from the current skeleton |
@@ -484,7 +487,7 @@ An exact app name takes precedence over a suite. Otherwise a suite selects names
 
 Mixed changes combine the rows. When the selection cannot resolve the dependencies, it selects everything. A push to `main` always checks everything.
 
-- **Repository checks** run `just work-check`, `just scope` (pull requests only) and the `xtask` tests, which embed files from `work/`.
+- **Repository checks** run `just deps`, `just work-check`, `just scope` (pull requests only) and the `xtask` tests, which embed files from `work/`.
 - **Frontend** runs `just check-frontend`, `just test-frontend` and `just lint-frontend` for all packages.
 - **Rust** runs `just check-rust`, `just test-rust` and `just lint-rust` for all crates and the generated apps, with disposable PostgreSQL and Redis services. `just test-worker` runs when `datio-worker` is generated.
 - **`verify`** summarizes the jobs and is the one check to require for merging. It fails when a needed job did not succeed. A skipped job was not needed.

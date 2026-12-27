@@ -2,6 +2,7 @@
 
 mod build;
 mod clean;
+mod deps;
 mod design;
 mod dev;
 mod generate;
@@ -65,6 +66,8 @@ enum Command {
     WorkCheck,
     /// Check changed paths against the working branch declarations.
     Scope,
+    /// Check pinned main dependencies and report newer releases.
+    Deps,
     /// Compare committed OpenAPI specifications with the version on the base branch.
     OpenapiCheck,
     /// Create an open issue, sign the commit and publish it on the current branch.
@@ -125,6 +128,7 @@ fn main() -> Result<()> {
         Command::Status => work::write_index(),
         Command::WorkCheck => work::check(),
         Command::Scope => work::scope::check(),
+        Command::Deps => deps::check(),
         Command::OpenapiCheck => openapi::check(),
         Command::Issues { scope } => {
             work::overview::show(scope.as_deref().filter(|s| !s.is_empty()), false)

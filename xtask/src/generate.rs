@@ -942,11 +942,11 @@ mod tests {
         let blueprint = dir.path().join("blueprint.toml");
         fs::write(
             &app,
-            "[package]\nname = 'test'\n[dependencies]\nlaravel-rust = { version = '0.5' }\nold = { path = '../../crates/old' }\n",
+            "[package]\nname = 'test'\n[dependencies]\nlaravel-rust = { version = '0.7' }\nold = { path = '../../crates/old' }\n",
         )?;
         fs::write(
             &blueprint,
-            "[package]\nname = 'blueprint'\nlicense = 'MIT'\n[dependencies]\nlaravel-rust = { version = '0.6' }\ncurrent = { path = '../../crates/current' }\n",
+            "[package]\nname = 'blueprint'\nlicense = 'MIT'\n[dependencies]\nlaravel-rust = { workspace = true, features = ['database-postgres'] }\ncurrent = { path = '../../crates/current' }\n",
         )?;
         merge_cargo_toml(&blueprint, &app)?;
         let manifest: Value = toml::from_str(&fs::read_to_string(app)?)?;
@@ -959,8 +959,8 @@ mod tests {
             Some("../../crates/current")
         );
         assert_eq!(
-            dependencies["laravel-rust"]["version"].as_str(),
-            Some("0.6")
+            dependencies["laravel-rust"]["workspace"].as_bool(),
+            Some(true)
         );
         Ok(())
     }

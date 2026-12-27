@@ -11,7 +11,7 @@ admin = "moox-test"
 shell = "moox-webshell"
 
 [dependencies]
-laravel-rust = { version = "0.6", default-features = false, features = ["database"] }
+laravel-rust = { workspace = true, features = ["database"] }
 moox-api = { path = "../moox-api" }
 moox-jobs = { path = "../moox-jobs" }
 moox-tenancy = { path = "../moox-tenancy" }
@@ -21,7 +21,7 @@ spatie-laravel-query-builder = "0.1.3"
 
 [dev-dependencies]
 jsonschema = "0.29"
-laravel-rust = { version = "0.6", default-features = false, features = ["minijinja", "database", "database-postgres"] }
+laravel-rust = { workspace = true, features = ["minijinja", "database", "database-postgres"] }
 moox-core = { path = "../moox-core" }
 moox-jobs = { path = "../moox-jobs" }
 tokio = { version = "1", features = ["rt"] }

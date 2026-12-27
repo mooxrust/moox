@@ -6,7 +6,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-laravel-rust = { version = "0.6", default-features = false, features = ["database"] }
+laravel-rust = { workspace = true, features = ["database"] }
 async-trait = "0.1"
 moox-api = { path = "../moox-api" }
 moox-core = { path = "../moox-core" }
@@ -15,4 +15,4 @@ serde_json = "1"
 tokio = { version = "1", features = ["sync"] }
 
 [dev-dependencies]
-laravel-rust = { version = "0.6", default-features = false, features = ["database", "database-postgres"] }
+laravel-rust = { workspace = true, features = ["database", "database-postgres"] }

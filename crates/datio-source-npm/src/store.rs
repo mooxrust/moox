@@ -96,16 +96,19 @@ pub(crate) async fn save_package(package: &Package, document: Packument) -> Resu
         .rest
         .get("dist-tags")
         .and_then(|tags| tags["latest"].as_str())
-        .map(str::to_owned);
+        .map(str::to_owned)
+        .map(strip_nuls_from_string);
     let description = document
         .rest
         .get("description")
         .and_then(Value::as_str)
-        .map(str::to_owned);
+        .map(str::to_owned)
+        .map(strip_nuls_from_string);
     let time = as_json(&document.time)?;
     let mut full = document.rest;
     full.insert("name".to_owned(), Value::String(document.name.clone()));
-    let full = Value::Object(full);
+    let mut full = Value::Object(full);
+    strip_nuls(&mut full);
     let versions = document
         .versions
         .into_iter()
@@ -196,7 +199,9 @@ pub(crate) async fn save_downloads(id: i64, data: Option<Downloads>) -> Result<(
         raw.insert("start".to_owned(), reply.start.to_string().into());
         raw.insert("end".to_owned(), reply.end.to_string().into());
         raw.insert("package".to_owned(), reply.package.clone().into());
-        Value::Object(raw)
+        let mut raw = Value::Object(raw);
+        strip_nuls(&mut raw);
+        raw
     });
     let checked_at = laravel::now().timestamp();
     db::query!(
@@ -226,5 +231,81 @@ pub(crate) async fn save_downloads(id: i64, data: Option<Downloads>) -> Result<(
 }
 
 fn as_json(value: impl Serialize) -> Result<Value> {
-    serde_json::to_value(value).map_err(|error| Error::msg(error.to_string()))
+    let mut value = serde_json::to_value(value).map_err(|error| Error::msg(error.to_string()))?;
+    strip_nuls(&mut value);
+    Ok(value)
+}
+
+// npm packuments occasionally carry `\u0000` in strings (READMEs, descriptions,
+// odd version metadata). Postgres rejects NUL in TEXT and in JSONB, so strip
+// it from everything that goes into the database.
+fn strip_nuls(value: &mut Value) {
+    match value {
+        Value::String(text) => strip_nuls_in_place(text),
+        Value::Array(items) => items.iter_mut().for_each(strip_nuls),
+        Value::Object(map) => {
+            if map.keys().any(|key| key.contains('\0')) {
+                let rekeyed = std::mem::take(map)
+                    .into_iter()
+                    .map(|(key, mut value)| {
+                        strip_nuls(&mut value);
+                        (strip_nuls_from_string(key), value)
+                    })
+                    .collect();
+                *map = rekeyed;
+            } else {
+                map.values_mut().for_each(strip_nuls);
+            }
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
+    }
+}
+
+fn strip_nuls_from_string(mut text: String) -> String {
+    strip_nuls_in_place(&mut text);
+    text
+}
+
+fn strip_nuls_in_place(text: &mut String) {
+    if text.contains('\0') {
+        text.retain(|character| character != '\0');
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{as_json, strip_nuls, strip_nuls_from_string};
+    use serde_json::json;
+
+    #[test]
+    fn strip_nuls_cleans_strings_arrays_and_object_keys() {
+        let mut value = json!({
+            "name\u{0}x": "hello\u{0}world",
+            "nested": ["a\u{0}b", {"inner\u{0}key": "v\u{0}"}],
+            "n": 1,
+            "null": null
+        });
+        strip_nuls(&mut value);
+        assert_eq!(
+            value,
+            json!({
+                "namex": "helloworld",
+                "nested": ["ab", {"innerkey": "v"}],
+                "n": 1,
+                "null": null
+            })
+        );
+    }
+
+    #[test]
+    fn strip_nuls_from_string_removes_every_nul() {
+        assert_eq!(strip_nuls_from_string("a\u{0}b\u{0}c".to_owned()), "abc");
+        assert_eq!(strip_nuls_from_string("clean".to_owned()), "clean");
+    }
+
+    #[test]
+    fn as_json_sanitises_serialised_values() {
+        let value = as_json(vec!["a\u{0}b".to_owned(), "cd".to_owned()]).expect("serialises");
+        assert_eq!(value, json!(["ab", "cd"]));
+    }
 }

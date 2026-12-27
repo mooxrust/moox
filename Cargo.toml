@@ -12,6 +12,7 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
+laravel-rust = { version = "=0.7.0", default-features = false }
 
 [profile.dev]
 debug = "line-tables-only"
