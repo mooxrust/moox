@@ -90,6 +90,8 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `datio/datio-source-go` | Source Go | Schema and jobs, part of Datio Worker | exists |
 | `datio/datio-source-npm` | Source npm | Schema and jobs, part of Datio Worker | exists |
 | `datio/datio-source-packagist` | Source Packagist | Schema and jobs, part of Datio Worker | exists |
+| `datio/datio-source-repositories` | Source Repositories | Orders for repositories to fetch | w-i-p |
+| `datio/datio-source-github` | Source GitHub | GitHub repositories for packages, apps and other tools | w-i-p |
 | `datio/datio-sync` | Datio Sync | Derives source modes from data | exists |
 | `datio/datio-webshell` | Datio Webshell | Current worker host, to be replaced by Moox Admin according to a [shared admin UI proposal](issues/moox/admin_shared-ui_karc4.md) | exists |
 | `datio/datio-central` | Datio Central | Central platform | exists |
@@ -129,6 +131,8 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `datio/datio-source-go` | `none` |
 | `datio/datio-source-npm` | `none` |
 | `datio/datio-source-packagist` | `none` |
+| `datio/datio-source-repositories` | `none` |
+| `datio/datio-source-github` | `none` |
 | `datio/datio-sync` | `none` |
 | `datio/datio-webshell` | `none` |
 | `datio/datio-central` | `none` |

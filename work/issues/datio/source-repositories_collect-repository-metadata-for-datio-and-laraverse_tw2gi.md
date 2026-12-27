@@ -5,8 +5,13 @@ type: feature
 status: open
 priority: 2
 scope:
-- datio/datio-source-*
+- datio/datio-source-repositories
+- datio/datio-source-github
 affects:
+- datio/datio-source-packagist
+- datio/datio-source-crates-io
+- datio/datio-source-npm
+- datio/datio-source-go
 - datio/datio-worker
 - datio/datio-core
 - laraverse/laraverse
@@ -22,9 +27,9 @@ github: null
 
 Datio and Laraverse need repository metadata so packages, crates, modules and apps can later be sorted by maintenance, state of development and popularity. This issue collects those raw values. It does not compute scores.
 
-The work is a blocker for Datio and Laraverse, not for Moox. The dedicated scope `datio/datio-source-github` is not registered yet. Only a human adds it to [`work/scopes.md`](../../scopes.md). Until then this issue uses `datio/datio-source-*`.
+The work is a blocker for Datio and Laraverse, not for Moox. The scopes `datio/datio-source-repositories` and `datio/datio-source-github` are registered in [`work/scopes.md`](../../scopes.md).
 
-The earlier worker plan treated GitHub as the first source that cannot be mirrored completely. Coverage should start from repositories already referenced by packages. That plan also expected a dozen workers and several hundred sources, with crates cut so a source can move to another worker without touching other sources. The GitHub plan was never turned into an issue. There is no `datio-source-github` crate, schema or collector today.
+The earlier worker plan treated GitHub as the first source that cannot be mirrored completely. Coverage should start from repositories already referenced by packages. That plan also expected a dozen workers and several hundred sources, with crates cut so a source can move to another worker without touching other sources. The GitHub plan was never turned into an issue. There is no `datio-source-repositories` or `datio-source-github` crate, schema or collector today.
 
 ## Goals
 
@@ -89,35 +94,43 @@ Recorded on 2026-12-27.
 
 There is one shared order table for repositories. Packagist, crates.io, npm and Go report repository URLs into that table. Search discovery and projects outside the registries use the same table. A row is identified by host and path, so `github.com/laravel/framework` and `gitlab.com/gitlab-org/gitlab` are two orders in the same list. After a successful fetch the row stores a timestamp and the relation to the stored repository.
 
-GitHub is the first host to fetch, because most package repositories needed here are on GitHub. GitLab, Bitbucket and later hosts use the same table. The GitHub source chooses the fetch from the host. Hosts whose fetch does not exist yet may already stand in the table and stay unfetched. The four registry sources do not keep their own order tables.
+GitHub is the first host to fetch, because most package repositories needed here are on GitHub. GitLab, Bitbucket and later hosts use the same table. Hosts whose fetch does not exist yet may already stand in the table and stay unfetched. The four registry sources do not keep their own order tables.
 
 The first implementation stores fetched values. It does not compute maintenance, development or popularity scores.
 
-## Crate
+The first fetch uses GitHub. The source is named GitHub because that is the upstream. Another catalog would need another source name.
+
+The first slice reports repository URLs already stored by the four sources. Laravel membership and Search discovery stay later stages.
+
+The first slice stores repository-level GitHub fields. It does not store contributor identities.
+
+## Crates
 
 Recorded on 2026-12-27.
 
-The crate is `datio-source-github`. It owns the shared order table, stored repository records and fetch jobs. It depends on [`datio-core`](../../../crates/datio-core/README.md) and [`datio-sync`](../../../crates/datio-sync/README.md). [`moox-jobs`](../../../crates/moox-jobs/README.md) executes the jobs.
+There are two crates.
 
-[`datio-source-packagist`](../../../crates/datio-source-packagist/README.md), [`datio-source-crates-io`](../../../crates/datio-source-crates-io/README.md), [`datio-source-npm`](../../../crates/datio-source-npm/README.md) and [`datio-source-go`](../../../crates/datio-source-go/README.md) depend on `datio-source-github` and report repository URLs through it. A worker app only registers the crates it runs. There will be many workers, so the URL handoff cannot live in one worker blueprint.
+`datio-source-repositories` owns the shared order table. It depends on [`datio-core`](../../../crates/datio-core/README.md) and [`datio-sync`](../../../crates/datio-sync/README.md).
 
-`datio-source-github` does not depend on the four registry crates. Datio Core keeps identity, the source catalog and status. It does not own repository schemas.
+`datio-source-github` owns the GitHub schema and fetch jobs. It depends on `datio-source-repositories`, [`datio-core`](../../../crates/datio-core/README.md) and [`datio-sync`](../../../crates/datio-sync/README.md). [`moox-jobs`](../../../crates/moox-jobs/README.md) executes the jobs.
 
-A worker that runs GitHub still lists `datio-source-github` and registers its provider. Today that composition root is [`datio-worker`](../../../blueprints/datio-worker/README.md). A human still has to register `datio/datio-source-github`.
+[`datio-source-packagist`](../../../crates/datio-source-packagist/README.md), [`datio-source-crates-io`](../../../crates/datio-source-crates-io/README.md), [`datio-source-npm`](../../../crates/datio-source-npm/README.md) and [`datio-source-go`](../../../crates/datio-source-go/README.md) depend on `datio-source-repositories` and report repository URLs through it. A worker app only registers the crates it runs. There will be many workers, so the URL handoff cannot live in one worker blueprint.
+
+`datio-source-repositories` does not depend on the four registry crates or on `datio-source-github`. Datio Core keeps identity, the source catalog and status. It does not own repository schemas.
+
+A worker that runs these sources still lists the crates and registers their providers. Today that composition root is [`datio-worker`](../../../blueprints/datio-worker/README.md).
 
 ## Open questions
 
-- Which source, or which combination, supplies the repository record: GitHub, ecosyste.ms, deps.dev, Software Heritage, World of Code, or another source from the table.
 - How Laravel membership is decided for Packagist, crates.io, Go and npm before the dependency graph is complete.
 - How Search API discovery finds Laravel-related packages, apps and projects that have no dependency edge and may be missing from the four sources.
-- Whether GitHub Acceptable Use and ecosyste.ms CC BY-SA 4.0 allow Datio and Laraverse to store and republish the collected metadata.
-- Which personal data, if any, is stored. Contributor identities are personal data.
-- Whether a later GitLab or Bitbucket fetch stays in `datio-source-github` or becomes its own source crate, and which crate then owns the shared order table.
+- Whether GitHub Acceptable Use allows Datio and Laraverse to store and republish the collected metadata.
+- Whether a later GitLab or Bitbucket fetch becomes its own source crate that also depends on `datio-source-repositories`.
 
 ## Done when
 
 - The source inventory in this issue stays current enough to choose a fetch path.
-- A human has registered `datio/datio-source-github`, or confirmed that `datio/datio-source-*` remains the scope.
+- The scopes `datio/datio-source-repositories` and `datio/datio-source-github` stay registered.
 - The remaining open questions are decided and recorded here or in child issues.
 - Repository metadata needed for later sorting is stored as fetched values, without computed maintenance, development or popularity scores.
 - Coverage goals 1 to 4 have an agreed identification method, including the chicken-and-egg cases and discovery outside the registries.
