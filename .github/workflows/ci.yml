@@ -60,7 +60,12 @@ jobs:
         id: tools
         run: xtask/ci-tools.sh just rust
 
+      - name: just deps
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: just deps
+
       - name: just work-check
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: just work-check
 
       - name: just scope
@@ -139,6 +144,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -151,12 +157,9 @@ jobs:
       - name: Show tool versions
         run: just tools
 
-      # Cargo.lock is not committed. Resolve it before the apps exist, so the key is the same for
-      # every selection.
       - name: Resolve the cache key
         id: lock
         run: |
-          cargo generate-lockfile
           echo "toolchain=cargo-v1-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.toml') }}" >> "$GITHUB_OUTPUT"
           echo "hash=$(sha256sum Cargo.lock | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
@@ -181,13 +184,12 @@ jobs:
           psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'moox_tenancy') THEN CREATE ROLE moox_tenancy LOGIN PASSWORD 'moox_tenancy' NOSUPERUSER NOBYPASSRLS CREATEDB; END IF; END \$\$;"
           psql -U postgres -d moox_test -v ON_ERROR_STOP=1 -c "GRANT ALL ON DATABASE moox_test TO moox_tenancy; GRANT ALL ON SCHEMA public TO moox_tenancy; ALTER SCHEMA public OWNER TO moox_tenancy;"
 
-      - name: Generate the selected apps
+      - name: Generate the apps
         id: setup
         run: |
           echo "Apps: ${APPS:-none}"
-          for app in $APPS; do
-            just generate "$app"
-          done
+          just generate all
+          git diff --exit-code Cargo.lock
 
       - name: just check-rust
         run: just check-rust
@@ -203,6 +205,10 @@ jobs:
       - name: just lint-rust
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: just lint-rust
+
+      - name: just openapi-check
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: just openapi-check
 
       # Keep dependencies only. Workspace crates are rebuilt after every checkout anyway.
       - name: Prepare the cache
@@ -241,7 +247,7 @@ jobs:
           | Job | Result |
           | --- | --- |
           | Change selection | $CHANGES |
-          | \`just work-check\`, \`just scope\`, xtask tests | $REPOSITORY |
+          | \`just deps\`, \`just work-check\`, \`just scope\`, xtask tests | $REPOSITORY |
           | Frontend check, test and lint | $FRONTEND |
           | Rust check, test and lint | $RUST |
 

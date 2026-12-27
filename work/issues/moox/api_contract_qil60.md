@@ -2,13 +2,13 @@
 id: qil60
 title: Define the API contract with data tables, authentication and OpenAPI
 type: feature
-status: open
+status: done
 priority: 2
 scope: [moox/moox-api]
-affects: [moox/moox-test, moox/moox-tenancy, moox/moox-user, repo/xtask, repo/npm, repo/docs]
+affects: [moox/moox-test, moox/moox-tenancy, moox/moox-user, moox/moox-core, moox/moox-jobs, moox/moox-schedule, moox/moox, moox/moox-central, moox/moox-cloud, moox/moox-build, moox/moox-devops, datio/datio-core, datio/datio-source-crates-io, datio/datio-source-go, datio/datio-source-npm, datio/datio-source-packagist, datio/datio-worker, datio/datio-web, datio/datio-central, datio/datio-api, laraverse/laraverse, alf/alf-mx, repo/xtask, repo/npm, repo/docs, repo/rust]
 parent: ucdz9
 blocked_by: []
-assignee:
+assignee: alf_grok_moox-api_contract-qil60
 github:
 ---
 
@@ -44,7 +44,7 @@ Today crates register their REST routes by hand, the `rest` key in `[package.met
 - The decision who may enter sits behind an interface that [permissions](permission_access-control_ycloa.md) can take over later.
 - The server checks every request, every record and the tenant. Only fields named in the definition leave the server.
 - Page size, sorting and filters are limited to what the definition allows. Requests are rate limited through the cache store of Laravel Rust. In production this must be the database or Redis, because the memory store counts per process.
-- A field that is locked or hidden for a request is also excluded from filters, sorting and search. Otherwise its value can be inferred from the results.
+- A hidden field is excluded from filters, sorting and search. A locked field that remains visible may be used for sorting, filters and search when the definition allows it.
 
 ### Who may enter
 
@@ -58,13 +58,6 @@ The maintainer decided the two roles, which are described in [access control](pe
 - Every app gets a login, including Datio. Until [admin login](admin_login_hrug9.md) provides it there, such an app rejects every request to the admin API.
 
 V1 can therefore be built and tested in `moox-test` without waiting for the issues on login, users and permissions.
-
-## Open
-
-Review findings, recorded so they are not only in chat:
-
-- `spatie-laravel-query-builder` 0.1.3 depends on `laravel-rust >=0.3.0, <1.0`. Support for Laravel Rust 0.5 was inferred from that range and not tried. The fallback in the contract stays.
-- The waiting list of the route test names Jobs, Datio and `/api/tenancy`. It does not yet name `/api/status` or `/api/version`. After `moox-test` moves in this step, `/api/status` needs a new path or a list entry.
 
 ## Done when
 

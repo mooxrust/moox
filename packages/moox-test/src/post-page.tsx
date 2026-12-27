@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { fetchPost } from "./posts";
+import { requestErrorMessage, retryUnlessAuthError } from "./request";
 
 type PostPageProps = {
   postId: string;
@@ -12,15 +13,19 @@ export function PostPage({ postId, postsHref, tagHref }: PostPageProps) {
   const post = useQuery({
     queryKey: ["posts", postId],
     queryFn: () => fetchPost(postId),
+    retry: retryUnlessAuthError,
   });
 
   return (
     <section className="max-w-2xl">
-      <a className="text-sm text-muted-foreground underline-offset-4 hover:underline" href={postsHref}>
+      <a
+        className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+        href={postsHref}
+      >
         Posts
       </a>
       {post.isPending ? <p className="mt-4 text-sm">Loading post…</p> : null}
-      {post.isError ? <p className="mt-4 text-sm">{post.error.message}</p> : null}
+      {post.isError ? <p className="mt-4 text-sm">{requestErrorMessage(post.error)}</p> : null}
       {post.data ? (
         <article className="mt-4 flex flex-col gap-4">
           <div>
@@ -30,7 +35,7 @@ export function PostPage({ postId, postsHref, tagHref }: PostPageProps) {
           <p className="text-sm leading-6">{post.data.body}</p>
           <p className="text-sm">
             Tags:{" "}
-            {post.data.tags.map((tag, index) => (
+            {(post.data.tags ?? []).map((tag, index) => (
               <span key={tag.id}>
                 {index > 0 ? ", " : null}
                 <a className="underline-offset-4 hover:underline" href={tagHref(tag.id)}>

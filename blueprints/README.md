@@ -6,7 +6,7 @@ Each blueprint contains:
 
 | File | Purpose |
 | --- | --- |
-| `Cargo.toml` | Package name, license and app-specific crate dependencies. Generate keeps the skeleton's `laravel-rust` version and takes local path dependencies from the blueprint. |
+| `Cargo.toml` | Package name, license, workspace `laravel-rust` pin and app-specific crate dependencies. Generate applies the blueprint `laravel-rust` requirement and local path dependencies. |
 | `env.example` | App name, URL, database and any other defaults that differ from the Laravel skeleton. Generate copies it to `.env` only when that file is missing. An existing `.env` keeps its values. |
 | `README.md` | What this app is for. |
 | `app.rs` | Application bootstrap copied to `src/app.rs`. Laravel Rust does not auto-register package service providers, so this file is the explicit composition root. |

@@ -18,7 +18,7 @@ github:
 
 Jobs runs as a standalone UI at `/jobs`. Registration in a shared Admin Panel and the shared shell are open.
 
-The [admin shell and layouts](admin_shared-ui_karc4.md) must be done before the Jobs integration.
+The [admin shell and layouts](admin_shared-ui_karc4.md) must be done before the Jobs integration. The [Jobs conversion](jobs_convert-the-jobs-ui-to-the-shared-admin-components-and-layouts_dc7k0.md) moves the pages onto the central components and layouts.
 
 ## Done when
 

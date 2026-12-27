@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://moox.dev/schemas/admin-ui-v1.json",
+  "title": "Moox admin UI specification",
+  "type": "object",
+  "required": ["format_version", "areas"],
+  "additionalProperties": true,
+  "properties": {
+    "format_version": { "type": "integer", "const": 1 },
+    "areas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "resources"],
+        "additionalProperties": true,
+        "properties": {
+          "name": { "type": "string" },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "list"],
+              "additionalProperties": true,
+              "properties": {
+                "name": { "type": "string" },
+                "list": {
+                  "type": "object",
+                  "required": [
+                    "title",
+                    "description",
+                    "actions",
+                    "search",
+                    "filters",
+                    "views",
+                    "columns",
+                    "row_actions",
+                    "pagination",
+                    "empty"
+                  ],
+                  "additionalProperties": true,
+                  "properties": {
+                    "title": { "type": "string" },
+                    "description": { "type": "string" },
+                    "actions": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    },
+                    "search": { "type": "boolean" },
+                    "filters": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    },
+                    "views": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["field", "label"],
+                        "additionalProperties": true,
+                        "properties": {
+                          "field": { "type": "string" },
+                          "label": { "type": "string" }
+                        }
+                      }
+                    },
+                    "row_actions": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    },
+                    "pagination": { "type": "boolean" },
+                    "empty": {
+                      "type": "object",
+                      "required": ["title", "description"],
+                      "additionalProperties": true,
+                      "properties": {
+                        "title": { "type": "string" },
+                        "description": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

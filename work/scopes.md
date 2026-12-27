@@ -18,7 +18,7 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 
 | Scope | Covers | State |
 | --- | --- | --- |
-| `repo/rust` | Rust workspace: `Cargo.toml`, `rust-toolchain.toml` | exists |
+| `repo/rust` | Rust workspace: `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | exists |
 | `repo/npm` | npm workspace: `package.json`, `pnpm-workspace.yaml`, `vite.config.ts` | exists |
 | `repo/xtask` | `xtask/`, `justfile`, `.gitignore`, `.agents/setup`, `.agents/resume`, `.github/workflows/` | exists |
 | `repo/docs` | `LICENSE`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `.github/pull_request_template.md`, `design/` and the index READMEs in `apps/`, `blueprints/`, `crates/` and `packages/` | exists |
@@ -34,9 +34,14 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-core` | Moox Core | Installer | exists |
 | `moox/moox-jobs` | Moox Jobs | Queues, workers, jobs, status and control | exists |
 | `moox/moox-schedule` | Moox Schedule | Scheduled tasks | exists |
-| `moox/moox-api` | Moox API | Contract between crates and the central API: admin, website and block | planned |
+| `moox/moox-api` | Moox API | Contract between crates and the central API: admin, website and block | exists |
 | `moox/moox-components` | Moox Components | Shared UI foundation: shadcn/ui for the admin, Basecoat for the web | planned |
 | `moox/moox-admin` | Moox Admin | Admin shell, navigation, layouts, admin themes | planned |
+| `moox/moox-api` | Moox API | Contract between crates and the central API: admin, website and block | planned |
+| `moox/moox-components` | Moox Components | Defines admin and web components, shared variables and an optional alignment contract | planned |
+| `moox/moox-fonts` | Moox Fonts | Self-hosted fonts, selectable without a font API | planned |
+| `moox/moox-icons` | Moox Icons | Switchable icon sets, each set its own package | planned |
+| `moox/moox-admin` | Moox Admin | Admin UI delivery, shell, navigation, layouts, admin themes | planned |
 | `moox/moox-ai` | Moox AI | Shared AI features and integrations for Moox applications | planned |
 | `moox/moox-connect` | Moox Connect | Fetch data from external APIs | planned |
 | `moox/moox-transform` | Moox Transform | Map source records to target schemas | planned |
@@ -45,8 +50,8 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-taxonomies` | Moox Taxonomies | Taxonomies | planned |
 | `moox/moox-pages` | Moox Pages | CMS | planned |
 | `moox/moox-blocks` | Moox Blocks | Gutenberg | planned |
-| `moox/moox-web` | Moox Web | Website routing, themes, localization | planned |
-| `moox/moox-theme` | Moox Theme | Website shell, layouts, templates | planned |
+| `moox/moox-web` | Moox Web | Connects themes, the website API and routing, including multisite, multi-domain and localization; delivers the web UI | planned |
+| `moox/moox-theme` | Moox Theme | Design, layouts and partials of a website theme | planned |
 | `moox/moox-cookie` | Moox Cookie | Cookies | planned |
 | `moox/moox-commerce` | Moox Commerce | Shop, cart | planned |
 | `moox/moox-products` | Moox Products | PIM | planned |

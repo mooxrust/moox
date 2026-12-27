@@ -412,9 +412,6 @@ fn merge_cargo_toml(blueprint_manifest: &Path, app_manifest: &Path) -> Result<()
     dependencies.retain(|_, dependency| dependency.get("path").is_none());
     if let Some(blueprint_deps) = blueprint.get("dependencies").and_then(Value::as_table) {
         for (name, value) in blueprint_deps {
-            if name == "laravel-rust" {
-                continue;
-            }
             dependencies.insert(name.clone(), value.clone());
         }
     }
@@ -650,13 +647,35 @@ fn domain_from_env(path: &Path, name: &str) -> Result<String> {
 }
 
 fn refresh_lockfile(root: &Path) -> Result<()> {
-    let status = Command::new("cargo")
-        .current_dir(root)
-        .arg("generate-lockfile")
+    let mut command = Command::new("cargo");
+    command.current_dir(root);
+    if root.join("Cargo.lock").is_file() {
+        if !all_apps_generated(root)? {
+            return Ok(());
+        }
+        command.args(["update", "--workspace"]);
+    } else {
+        command.arg("generate-lockfile");
+    }
+    let status = command
         .status()
-        .context("Failed to start cargo generate-lockfile")?;
-    ensure!(status.success(), "cargo generate-lockfile failed");
+        .context("Failed to start cargo lockfile refresh")?;
+    ensure!(status.success(), "cargo lockfile refresh failed");
     Ok(())
+}
+
+fn all_apps_generated(root: &Path) -> Result<bool> {
+    for blueprint in discover(root)? {
+        if !root
+            .join("apps")
+            .join(&blueprint.name)
+            .join("Cargo.toml")
+            .is_file()
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 fn disable_inertia(dependencies: &mut toml::map::Map<String, Value>) -> Result<()> {
@@ -917,18 +936,17 @@ mod tests {
     use toml::Value;
 
     #[test]
-    fn blueprint_sets_identity_and_local_dependencies_and_keeps_framework_version()
-    -> anyhow::Result<()> {
+    fn blueprint_sets_identity_local_dependencies_and_framework_version() -> anyhow::Result<()> {
         let dir = tempfile::tempdir()?;
         let app = dir.path().join("Cargo.toml");
         let blueprint = dir.path().join("blueprint.toml");
         fs::write(
             &app,
-            "[package]\nname = 'test'\n[dependencies]\nlaravel-rust = { version = '0.5' }\nold = { path = '../../crates/old' }\n",
+            "[package]\nname = 'test'\n[dependencies]\nlaravel-rust = { version = '0.7' }\nold = { path = '../../crates/old' }\n",
         )?;
         fs::write(
             &blueprint,
-            "[package]\nname = 'blueprint'\nlicense = 'MIT'\n[dependencies]\nlaravel-rust = { version = '0.4' }\ncurrent = { path = '../../crates/current' }\n",
+            "[package]\nname = 'blueprint'\nlicense = 'MIT'\n[dependencies]\nlaravel-rust = { workspace = true, features = ['database-postgres'] }\ncurrent = { path = '../../crates/current' }\n",
         )?;
         merge_cargo_toml(&blueprint, &app)?;
         let manifest: Value = toml::from_str(&fs::read_to_string(app)?)?;
@@ -941,8 +959,8 @@ mod tests {
             Some("../../crates/current")
         );
         assert_eq!(
-            dependencies["laravel-rust"]["version"].as_str(),
-            Some("0.5")
+            dependencies["laravel-rust"]["workspace"].as_bool(),
+            Some(true)
         );
         Ok(())
     }
@@ -1008,7 +1026,7 @@ mod tests {
         let mut dependencies = toml::map::Map::new();
         dependencies.insert(
             "laravel-rust".into(),
-            toml::from_str("version = \"0.5\"\nfeatures = [\"database-postgres\", \"inertia\"]\n")
+            toml::from_str("version = \"0.6\"\nfeatures = [\"database-postgres\", \"inertia\"]\n")
                 .unwrap(),
         );
         disable_inertia(&mut dependencies).unwrap();

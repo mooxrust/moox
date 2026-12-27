@@ -5,7 +5,7 @@ type: feature
 status: open
 priority: 3
 scope: [moox/moox-admin]
-affects: [moox/moox-components, moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-core, datio/datio-worker, datio/datio-webshell, repo/npm, repo/docs]
+affects: [moox/moox-components, moox/moox-test, moox/moox-webshell, repo/npm, repo/docs]
 parent:
 blocked_by: [y9huf, ucdz9]
 assignee:
@@ -16,17 +16,20 @@ github:
 
 ## Description
 
-Iteration 2 after the [shared UI foundation](components_ui-foundation_y9huf.md). `moox-admin` provides the frame around every admin page and the layouts inside it. Jobs, Datio and later packages look and work the same without defining placement themselves.
+Iteration 2 after the [shared UI foundation](components_ui-foundation_y9huf.md). `moox-admin` provides the frame around every admin page and the layouts inside it. Later packages look and work the same without defining placement themselves.
 
-It also renders the definitions from [Moox API V1](api_v1_ucdz9.md): the mapping from a field type to a component lives here. V1 defines the slots of lists, forms, details and relations. The layouts here arrange them and do not define their own.
+It also renders the definitions from [Moox API V1](api_v1_ucdz9.md). V1 defines the slots of lists, forms, details and relations. The layouts here arrange them and do not define their own.
+
+Jobs and Datio move to this shell and to the central components in later issues, after this shell exists: [Jobs conversion](jobs_convert-the-jobs-ui-to-the-shared-admin-components-and-layouts_dc7k0.md), [Jobs area](jobs_admin-area_brac1.md), [Datio conversion](../datio/worker_convert-the-datio-dashboard-to-the-shared-admin-components-and-l_bbdyk.md) and [Datio shell](../datio/webshell_shared-shell_xxau2.md).
 
 This issue replaces the earlier proposal for one package with components, shell and layouts. Its analysis of the existing pages, the experiments and the risks remain available in the [earlier version](https://github.com/mooxrust/moox/blob/1af0d0b/work/issues/moox/admin_shared-ui_karc4.md).
 
 ## Decided by the maintainer
 
-- Components come from the shared foundation. `moox-admin` contains the shell, navigation, layouts and admin themes.
-- Every package runs on its own, without an additional shell application.
+- Components are defined by `moox-components` and implemented in the `moox-admin` package. `moox-admin` contains the shell, navigation, layouts and admin themes, and it delivers the admin UI.
+- Every crate with an admin UI uses that delivery. Every package runs on its own, without an additional shell application.
 - Login and visible navigation are independent of the shell. The server protects, the shell only displays.
+- Components and layouts are implemented only centrally.
 
 ## Proposed
 
@@ -64,11 +67,11 @@ When a second package needs the same deviation, it becomes a variant.
 ## Open
 
 - Are the changes to Jobs acceptable? They are listed in the [earlier version](https://github.com/mooxrust/moox/blob/1af0d0b/work/issues/moox/admin_shared-ui_karc4.md#what-jobs-would-have-to-give-up).
-- Which screens of the [admin board](../../../design/admin-panel/README.md) are binding?
+- Whether the mapping from a field type to a component uses the optional alignment contract of `moox-components`.
 
 ## Done when
 
 - Posts and tags in `moox-test` are listed, shown and edited through layouts that are rendered from the UI specification.
-- A representative Jobs page and a Datio page use the same shell and layouts.
-- Verify direct navigation, keyboard access, narrow layouts, and loading, empty and error states in all three.
+- The shell and layouts use the admin components delivered by `moox-admin`.
+- Verify direct navigation, keyboard access, narrow layouts, and loading, empty and error states.
 - Checks report pages without a layout and deviations without a recorded reason.
