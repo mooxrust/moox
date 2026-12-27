@@ -19,7 +19,6 @@ tools:
 
 # Generate apps from blueprints and install workspace dependencies.
 setup: tools
-    cargo generate-lockfile
     cargo run -p xtask -- generate all
     pnpm install
 

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { fetchPost } from "./posts";
+import { requestErrorMessage, retryUnlessAuthError } from "./request";
 
 type PostPageProps = {
   postId: string;
@@ -12,6 +13,7 @@ export function PostPage({ postId, postsHref, tagHref }: PostPageProps) {
   const post = useQuery({
     queryKey: ["posts", postId],
     queryFn: () => fetchPost(postId),
+    retry: retryUnlessAuthError,
   });
 
   return (
@@ -23,7 +25,7 @@ export function PostPage({ postId, postsHref, tagHref }: PostPageProps) {
         Posts
       </a>
       {post.isPending ? <p className="mt-4 text-sm">Loading post…</p> : null}
-      {post.isError ? <p className="mt-4 text-sm">{post.error.message}</p> : null}
+      {post.isError ? <p className="mt-4 text-sm">{requestErrorMessage(post.error)}</p> : null}
       {post.data ? (
         <article className="mt-4 flex flex-col gap-4">
           <div>

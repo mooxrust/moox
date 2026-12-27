@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
+  Error,
   GetApiAdminV1TestPosts200,
   GetApiAdminV1TestPostsId200,
   GetApiAdminV1TestPostsIdParams,
@@ -15,6 +16,7 @@ import type {
   GetApiAdminV1TestTagsParams,
   GetApiAdminV1Ui200,
   GetApiAdminV1UiSchema200,
+  ValidationError,
 } from "./models";
 
 /**
@@ -26,13 +28,23 @@ export type getApiAdminV1OpenapiJsonResponse200 = {
 };
 
 export type getApiAdminV1OpenapiJsonResponse401 = {
-  data: void;
+  data: Error;
   status: 401;
 };
 
 export type getApiAdminV1OpenapiJsonResponse403 = {
-  data: void;
+  data: Error;
   status: 403;
+};
+
+export type getApiAdminV1OpenapiJsonResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type getApiAdminV1OpenapiJsonResponse429 = {
+  data: Error;
+  status: 429;
 };
 
 export type getApiAdminV1OpenapiJsonResponseSuccess = getApiAdminV1OpenapiJsonResponse200 & {
@@ -41,6 +53,8 @@ export type getApiAdminV1OpenapiJsonResponseSuccess = getApiAdminV1OpenapiJsonRe
 export type getApiAdminV1OpenapiJsonResponseError = (
   | getApiAdminV1OpenapiJsonResponse401
   | getApiAdminV1OpenapiJsonResponse403
+  | getApiAdminV1OpenapiJsonResponse405
+  | getApiAdminV1OpenapiJsonResponse429
 ) & {
   headers: Headers;
 };
@@ -76,13 +90,23 @@ export type getApiAdminV1UiResponse200 = {
 };
 
 export type getApiAdminV1UiResponse401 = {
-  data: void;
+  data: Error;
   status: 401;
 };
 
 export type getApiAdminV1UiResponse403 = {
-  data: void;
+  data: Error;
   status: 403;
+};
+
+export type getApiAdminV1UiResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type getApiAdminV1UiResponse429 = {
+  data: Error;
+  status: 429;
 };
 
 export type getApiAdminV1UiResponseSuccess = getApiAdminV1UiResponse200 & {
@@ -91,6 +115,8 @@ export type getApiAdminV1UiResponseSuccess = getApiAdminV1UiResponse200 & {
 export type getApiAdminV1UiResponseError = (
   | getApiAdminV1UiResponse401
   | getApiAdminV1UiResponse403
+  | getApiAdminV1UiResponse405
+  | getApiAdminV1UiResponse429
 ) & {
   headers: Headers;
 };
@@ -122,13 +148,23 @@ export type getApiAdminV1UiSchemaResponse200 = {
 };
 
 export type getApiAdminV1UiSchemaResponse401 = {
-  data: void;
+  data: Error;
   status: 401;
 };
 
 export type getApiAdminV1UiSchemaResponse403 = {
-  data: void;
+  data: Error;
   status: 403;
+};
+
+export type getApiAdminV1UiSchemaResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type getApiAdminV1UiSchemaResponse429 = {
+  data: Error;
+  status: 429;
 };
 
 export type getApiAdminV1UiSchemaResponseSuccess = getApiAdminV1UiSchemaResponse200 & {
@@ -137,6 +173,8 @@ export type getApiAdminV1UiSchemaResponseSuccess = getApiAdminV1UiSchemaResponse
 export type getApiAdminV1UiSchemaResponseError = (
   | getApiAdminV1UiSchemaResponse401
   | getApiAdminV1UiSchemaResponse403
+  | getApiAdminV1UiSchemaResponse405
+  | getApiAdminV1UiSchemaResponse429
 ) & {
   headers: Headers;
 };
@@ -172,13 +210,23 @@ export type getApiAdminV1DocsResponse200 = {
 };
 
 export type getApiAdminV1DocsResponse401 = {
-  data: void;
+  data: Error;
   status: 401;
 };
 
 export type getApiAdminV1DocsResponse403 = {
-  data: void;
+  data: Error;
   status: 403;
+};
+
+export type getApiAdminV1DocsResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type getApiAdminV1DocsResponse429 = {
+  data: Error;
+  status: 429;
 };
 
 export type getApiAdminV1DocsResponseSuccess = getApiAdminV1DocsResponse200 & {
@@ -187,6 +235,8 @@ export type getApiAdminV1DocsResponseSuccess = getApiAdminV1DocsResponse200 & {
 export type getApiAdminV1DocsResponseError = (
   | getApiAdminV1DocsResponse401
   | getApiAdminV1DocsResponse403
+  | getApiAdminV1DocsResponse405
+  | getApiAdminV1DocsResponse429
 ) & {
   headers: Headers;
 };
@@ -222,18 +272,28 @@ export type getApiAdminV1TestPostsResponse200 = {
 };
 
 export type getApiAdminV1TestPostsResponse401 = {
-  data: void;
+  data: Error;
   status: 401;
 };
 
 export type getApiAdminV1TestPostsResponse403 = {
-  data: void;
+  data: Error;
   status: 403;
 };
 
+export type getApiAdminV1TestPostsResponse405 = {
+  data: Error;
+  status: 405;
+};
+
 export type getApiAdminV1TestPostsResponse422 = {
-  data: void;
+  data: ValidationError;
   status: 422;
+};
+
+export type getApiAdminV1TestPostsResponse429 = {
+  data: Error;
+  status: 429;
 };
 
 export type getApiAdminV1TestPostsResponseSuccess = getApiAdminV1TestPostsResponse200 & {
@@ -242,7 +302,9 @@ export type getApiAdminV1TestPostsResponseSuccess = getApiAdminV1TestPostsRespon
 export type getApiAdminV1TestPostsResponseError = (
   | getApiAdminV1TestPostsResponse401
   | getApiAdminV1TestPostsResponse403
+  | getApiAdminV1TestPostsResponse405
   | getApiAdminV1TestPostsResponse422
+  | getApiAdminV1TestPostsResponse429
 ) & {
   headers: Headers;
 };
@@ -291,18 +353,33 @@ export type getApiAdminV1TestPostsIdResponse200 = {
 };
 
 export type getApiAdminV1TestPostsIdResponse401 = {
-  data: void;
+  data: Error;
   status: 401;
 };
 
 export type getApiAdminV1TestPostsIdResponse403 = {
-  data: void;
+  data: Error;
   status: 403;
 };
 
 export type getApiAdminV1TestPostsIdResponse404 = {
-  data: void;
+  data: Error;
   status: 404;
+};
+
+export type getApiAdminV1TestPostsIdResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type getApiAdminV1TestPostsIdResponse422 = {
+  data: ValidationError;
+  status: 422;
+};
+
+export type getApiAdminV1TestPostsIdResponse429 = {
+  data: Error;
+  status: 429;
 };
 
 export type getApiAdminV1TestPostsIdResponseSuccess = getApiAdminV1TestPostsIdResponse200 & {
@@ -312,6 +389,9 @@ export type getApiAdminV1TestPostsIdResponseError = (
   | getApiAdminV1TestPostsIdResponse401
   | getApiAdminV1TestPostsIdResponse403
   | getApiAdminV1TestPostsIdResponse404
+  | getApiAdminV1TestPostsIdResponse405
+  | getApiAdminV1TestPostsIdResponse422
+  | getApiAdminV1TestPostsIdResponse429
 ) & {
   headers: Headers;
 };
@@ -364,18 +444,28 @@ export type getApiAdminV1TestTagsResponse200 = {
 };
 
 export type getApiAdminV1TestTagsResponse401 = {
-  data: void;
+  data: Error;
   status: 401;
 };
 
 export type getApiAdminV1TestTagsResponse403 = {
-  data: void;
+  data: Error;
   status: 403;
 };
 
+export type getApiAdminV1TestTagsResponse405 = {
+  data: Error;
+  status: 405;
+};
+
 export type getApiAdminV1TestTagsResponse422 = {
-  data: void;
+  data: ValidationError;
   status: 422;
+};
+
+export type getApiAdminV1TestTagsResponse429 = {
+  data: Error;
+  status: 429;
 };
 
 export type getApiAdminV1TestTagsResponseSuccess = getApiAdminV1TestTagsResponse200 & {
@@ -384,7 +474,9 @@ export type getApiAdminV1TestTagsResponseSuccess = getApiAdminV1TestTagsResponse
 export type getApiAdminV1TestTagsResponseError = (
   | getApiAdminV1TestTagsResponse401
   | getApiAdminV1TestTagsResponse403
+  | getApiAdminV1TestTagsResponse405
   | getApiAdminV1TestTagsResponse422
+  | getApiAdminV1TestTagsResponse429
 ) & {
   headers: Headers;
 };
@@ -433,18 +525,33 @@ export type getApiAdminV1TestTagsIdResponse200 = {
 };
 
 export type getApiAdminV1TestTagsIdResponse401 = {
-  data: void;
+  data: Error;
   status: 401;
 };
 
 export type getApiAdminV1TestTagsIdResponse403 = {
-  data: void;
+  data: Error;
   status: 403;
 };
 
 export type getApiAdminV1TestTagsIdResponse404 = {
-  data: void;
+  data: Error;
   status: 404;
+};
+
+export type getApiAdminV1TestTagsIdResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type getApiAdminV1TestTagsIdResponse422 = {
+  data: ValidationError;
+  status: 422;
+};
+
+export type getApiAdminV1TestTagsIdResponse429 = {
+  data: Error;
+  status: 429;
 };
 
 export type getApiAdminV1TestTagsIdResponseSuccess = getApiAdminV1TestTagsIdResponse200 & {
@@ -454,6 +561,9 @@ export type getApiAdminV1TestTagsIdResponseError = (
   | getApiAdminV1TestTagsIdResponse401
   | getApiAdminV1TestTagsIdResponse403
   | getApiAdminV1TestTagsIdResponse404
+  | getApiAdminV1TestTagsIdResponse405
+  | getApiAdminV1TestTagsIdResponse422
+  | getApiAdminV1TestTagsIdResponse429
 ) & {
   headers: Headers;
 };

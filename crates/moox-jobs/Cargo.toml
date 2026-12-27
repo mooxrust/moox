@@ -10,10 +10,10 @@ rest = true
 admin = "moox-jobs"
 
 [dependencies]
-laravel-rust = { version = "0.5", default-features = false, features = ["database", "redis"] }
+laravel-rust = { version = "0.6", default-features = false, features = ["database", "redis"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "process", "rt", "signal", "sync"] }
 
 [dev-dependencies]
-laravel-rust = { version = "0.5", default-features = false, features = ["database", "database-postgres", "redis"] }
+laravel-rust = { version = "0.6", default-features = false, features = ["database", "database-postgres", "redis"] }

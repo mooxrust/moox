@@ -128,13 +128,17 @@ fn create_tenancy() -> Application {
 #[test]
 fn an_app_can_boot_twice_in_one_process() {
     let _guard = app_lock();
-    laravel::testing::__run(async {
-        let first = configure().create();
-        first.get("/api/status").await.assert_ok();
-        drop(first);
-        let second = configure().create();
-        second.get("/api/status").await.assert_ok();
-    });
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("runtime")
+        .block_on(async {
+            let first = configure().create();
+            first.get("/api/status").await.assert_ok();
+            drop(first);
+            let second = configure().create();
+            second.get("/api/status").await.assert_ok();
+        });
 }
 
 #[laravel::test(app = create)]

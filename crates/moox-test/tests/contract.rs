@@ -186,7 +186,8 @@ async fn hidden_fields_cannot_be_filtered_sorted_or_searched(
     app.get("https://acme.moox-test.test/api/admin/v1/test/posts?filter[tenant_id]=acme")
         .with_cookies_from(&session)
         .await
-        .assert_status(422);
+        .assert_status(422)
+        .assert_json_path("errors.filter[tenant_id].0", "This filter is not allowed.");
     app.get("https://acme.moox-test.test/api/admin/v1/test/posts?sort=tenant_id")
         .with_cookies_from(&session)
         .await
@@ -426,7 +427,48 @@ async fn api_routes_require_login_unless_listed(app: Application) -> laravel::Re
             "{path} answered {status} without a login"
         );
     }
+    assert_waiting_list_only_shrinks(&waiting);
     Ok(())
+}
+
+fn assert_waiting_list_only_shrinks(waiting: &[&str]) {
+    let output = std::process::Command::new("git")
+        .args(["show", "origin/main:crates/moox-test/tests/contract.rs"])
+        .output();
+    let Ok(output) = output else {
+        return;
+    };
+    if !output.status.success() {
+        return;
+    }
+    let source = String::from_utf8_lossy(&output.stdout);
+    let Some(previous) = waiting_paths(&source) else {
+        return;
+    };
+    for path in waiting {
+        assert!(
+            previous.iter().any(|item| item == path),
+            "waiting list grew with {path}"
+        );
+    }
+}
+
+fn waiting_paths(source: &str) -> Option<Vec<String>> {
+    let start = source.find("let waiting = [")?;
+    let rest = &source[start..];
+    let end = rest.find("];")?;
+    Some(
+        rest[..end]
+            .lines()
+            .filter_map(|line| {
+                let trimmed = line.trim().trim_end_matches(',');
+                trimmed
+                    .strip_prefix('"')
+                    .and_then(|value| value.strip_suffix('"'))
+                    .map(str::to_owned)
+            })
+            .collect(),
+    )
 }
 
 fn admin_get_paths() -> Vec<String> {
@@ -483,7 +525,8 @@ async fn query_details_and_hidden_includes_are_enforced(app: Application) -> lar
     ))
     .with_cookies_from(&session)
     .await
-    .assert_status(422);
+    .assert_status(422)
+    .assert_json_path("errors.include.0", "A record accepts include only.");
     app.get(format!(
         "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}?include=missing"
     ))

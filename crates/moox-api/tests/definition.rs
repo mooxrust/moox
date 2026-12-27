@@ -1,4 +1,4 @@
-use moox_api::{ApiKind, Definition, Field, FieldKind, Permission, Registry, Resource};
+use moox_api::{ApiKind, Definition, Endpoint, Field, FieldKind, Permission, Registry, Resource};
 
 fn resource(name: &'static str) -> Resource {
     Resource::new(name, ApiKind::Admin, Permission::new("admin"))
@@ -90,5 +90,32 @@ fn two_definitions_cannot_claim_the_same_area() {
         error
             .to_string()
             .contains("two crates claim the same API area users")
+    );
+}
+
+#[test]
+fn preview_resources_and_endpoints_are_marked_in_openapi() {
+    let definition = Definition::new("test")
+        .resource(resource("posts").preview())
+        .endpoint(Endpoint {
+            name: "status",
+            path: "/api/admin/v1/test/status",
+            api: ApiKind::Admin,
+            permission: Permission::new("admin"),
+            preview: true,
+            handler: std::sync::Arc::new(|_| Box::pin(async { Err(laravel::abort(404)) })),
+        });
+    let document = moox_api::openapi_document(&[definition]);
+    assert_eq!(
+        document["paths"]["/api/admin/v1/test/posts"]["get"]["x-moox-preview"],
+        true
+    );
+    assert_eq!(
+        document["paths"]["/api/admin/v1/test/posts/{id}"]["get"]["x-moox-preview"],
+        true
+    );
+    assert_eq!(
+        document["paths"]["/api/admin/v1/test/status"]["get"]["x-moox-preview"],
+        true
     );
 }

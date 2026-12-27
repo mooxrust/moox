@@ -11,7 +11,6 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
                 table.string("remember_token").nullable();
                 table.string("tenant_id").nullable();
                 table.boolean("super_admin").default(false);
-                table.boolean("admin").default(false);
                 table.boolean("disabled").default(false);
             })
             .await?;
@@ -21,7 +20,6 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
                 .alter("users", |table| {
                     table.string("tenant_id").nullable();
                     table.boolean("super_admin").default(false);
-                    table.boolean("admin").default(false);
                     table.boolean("disabled").default(false);
                 })
                 .await?;

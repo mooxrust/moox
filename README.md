@@ -167,7 +167,7 @@ Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the
 
 ## Tech Stack
 
-This is the target. Wired in [`moox-api`](crates/moox-api/README.md) are Scalar, Query Builder and Orval. OpenAPI is generated from the admin definition. Not wired yet are the other Spatie crates, Laravel Search, pgvector, Meilisearch, Laravel OpenTelemetry, TanStack Form, Table, Virtual, Store and DB, Lucide, Recharts, Gutenberg, Unpoly, Motion, React islands on websites, `@shadcn/lint` and everything under [Unsorted](#unsorted). MiniJinja currently serves only the admin shell. The [frontend packages](packages/README.md) use the local Vite+ CLI through pnpm scripts. SSE is used only by Moox Jobs.
+This is the target. Wired in [`moox-api`](crates/moox-api/README.md) are Scalar, Query Builder and Orval. OpenAPI is generated from the admin definition. Not wired yet are utoipa, the other Spatie crates, Laravel Search, pgvector, Meilisearch, Laravel OpenTelemetry, TanStack Form, Table, Virtual, Store and DB, Lucide, Recharts, Gutenberg, Unpoly, Motion, React islands on websites, `@shadcn/lint` and everything under [Unsorted](#unsorted). MiniJinja currently serves only the admin shell. The [frontend packages](packages/README.md) use the local Vite+ CLI through pnpm scripts. SSE is used only by Moox Jobs.
 
 ### Core Backend
 
@@ -324,6 +324,7 @@ mooxrust/
 ├── README.md
 ├── STATUS.md             # generated index of work/
 ├── Cargo.toml
+├── Cargo.lock
 ├── justfile
 ├── package.json
 ├── pnpm-workspace.yaml
@@ -338,7 +339,7 @@ mooxrust/
 └── apps/                 # generated, gitignored except README.md
 ```
 
-Tracked sources of truth are blueprints, crates, packages, `work`, `xtask` and the root tooling files. `Cargo.lock` is local and gitignored. `pnpm-lock.yaml` is committed.
+Tracked sources of truth are blueprints, crates, packages, `work`, `xtask` and the root tooling files. `Cargo.lock` and `pnpm-lock.yaml` are committed.
 
 Screens in `design/` are mirrored from Paraframe and never edited here. See [`design/README.md`](design/README.md).
 
@@ -380,7 +381,7 @@ rustup component add rustfmt clippy
 brew install node pnpm just git postgresql
 ```
 
-Install the Laravel Rust CLI for the version used by the generated skeletons, currently `laravel-rust` 0.5. Then confirm the toolchain:
+Install the Laravel Rust CLI. Generate currently uses CLI 0.5.5 and then applies the blueprint `laravel-rust` 0.6 requirement. Then confirm the toolchain:
 
 ```bash
 just tools
@@ -422,7 +423,7 @@ just tools
 just setup
 ```
 
-On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes a local `Cargo.lock`, generates every missing app and runs `pnpm install`. Generate needs the Laravel CLI, a running PostgreSQL server and `psql`. Details: [`apps/README.md`](apps/README.md).
+On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` generates every missing app against the tracked `Cargo.lock` and runs `pnpm install`. Generate needs the Laravel CLI, a running PostgreSQL server and `psql`. Details: [`apps/README.md`](apps/README.md).
 
 ## Commands
 
@@ -430,7 +431,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | --- | --- |
 | `just` | List commands |
 | `just tools` | Show installed tool versions |
-| `just setup` | Generate lockfile, apps and pnpm dependencies |
+| `just setup` | Generate apps and pnpm dependencies |
 | `just generate [target]` | Create missing apps and refresh overlays |
 | `just rebuild [target]` | Recreate generated apps from the current skeleton |
 | `just build [target]` | Build frontend assets and compile the selected apps in release mode |

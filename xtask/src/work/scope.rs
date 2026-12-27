@@ -27,7 +27,7 @@ fn changed_paths(root: &Path, base_tree: &str) -> Result<BTreeSet<String>> {
 fn owner<'a>(path: &str, registry: &'a BTreeSet<String>) -> Result<Option<&'a str>> {
     let scope = match path {
         "STATUS.md" | "pnpm-lock.yaml" => return Ok(None),
-        "Cargo.toml" | "rust-toolchain.toml" => "repo/rust",
+        "Cargo.toml" | "Cargo.lock" | "rust-toolchain.toml" => "repo/rust",
         "package.json" | "pnpm-workspace.yaml" | "vite.config.ts" => "repo/npm",
         "justfile" | ".gitignore" | ".agents/setup" | ".agents/resume" => "repo/xtask",
         "README.md"
@@ -245,6 +245,7 @@ mod tests {
         let mut work = fixture();
         for (path, scope) in [
             ("Cargo.toml", "repo/rust"),
+            ("Cargo.lock", "repo/rust"),
             ("vite.config.ts", "repo/npm"),
             ("packages/README.md", "repo/docs"),
             ("design/admin-panel/frames/list--a1.html", "repo/docs"),

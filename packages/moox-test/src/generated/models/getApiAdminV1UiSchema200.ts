@@ -4,10 +4,8 @@
  * Moox API
  * OpenAPI spec version: 1.0.0
  */
-import type { GetApiAdminV1UiSchema200AreasItem } from "./getApiAdminV1UiSchema200AreasItem";
 
-export type GetApiAdminV1UiSchema200 = {
-  format_version: 1;
-  areas: GetApiAdminV1UiSchema200AreasItem[];
-  [key: string]: unknown;
-};
+/**
+ * JSON Schema document
+ */
+export type GetApiAdminV1UiSchema200 = { [key: string]: unknown };

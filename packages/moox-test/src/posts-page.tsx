@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchPosts } from "./posts";
+import { fetchPosts, type Post } from "./posts";
+import { requestErrorMessage, retryUnlessAuthError } from "./request";
+import { fetchUiSpecification, listUi } from "./ui";
 
 type PostsPageProps = {
   page: number;
@@ -9,40 +11,56 @@ type PostsPageProps = {
 };
 
 export function PostsPage({ page, onPageChange, postHref }: PostsPageProps) {
+  const specification = useQuery({
+    queryKey: ["ui"],
+    queryFn: fetchUiSpecification,
+    retry: retryUnlessAuthError,
+  });
   const posts = useQuery({
     queryKey: ["posts", page],
     queryFn: () => fetchPosts(page),
+    retry: retryUnlessAuthError,
   });
+  const list = specification.data ? listUi(specification.data, "test", "posts") : null;
+  const error = specification.error ?? posts.error;
 
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h1 className="text-base font-medium">Posts</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Seeded posts from the moox-test crate API.
-        </p>
+        <h1 className="text-base font-medium">{list?.title ?? "Posts"}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{list?.description ?? ""}</p>
       </div>
-      {posts.isPending ? <p className="text-sm">Loading /api/admin/v1/test/posts…</p> : null}
-      {posts.isError ? <p className="text-sm">{posts.error.message}</p> : null}
-      {posts.data ? (
+      {specification.isPending || posts.isPending ? (
+        <p className="text-sm">Loading /api/admin/v1/test/posts…</p>
+      ) : null}
+      {error ? <p className="text-sm">{requestErrorMessage(error)}</p> : null}
+      {posts.data && list ? (
         <>
           <table className="w-full text-left text-sm">
             <thead className="text-muted-foreground">
               <tr className="border-b">
-                <th className="py-2 pr-4 font-medium">Title</th>
-                <th className="py-2 pr-4 font-medium">Slug</th>
+                {list.columns.map((column) => (
+                  <th key={column.field} className="py-2 pr-4 font-medium">
+                    {column.label}
+                  </th>
+                ))}
                 <th className="py-2 font-medium">Tags</th>
               </tr>
             </thead>
             <tbody>
               {posts.data.data.map((post) => (
                 <tr key={post.id} className="border-b">
-                  <td className="py-2 pr-4">
-                    <a className="underline-offset-4 hover:underline" href={postHref(post.id)}>
-                      {post.title}
-                    </a>
-                  </td>
-                  <td className="py-2 pr-4 text-muted-foreground">{post.slug}</td>
+                  {list.columns.map((column) => (
+                    <td key={column.field} className="py-2 pr-4">
+                      {column.field === "title" ? (
+                        <a className="underline-offset-4 hover:underline" href={postHref(post.id)}>
+                          {post.title}
+                        </a>
+                      ) : (
+                        postValue(post, column.field)
+                      )}
+                    </td>
+                  ))}
                   <td className="py-2">{(post.tags ?? []).map((tag) => tag.name).join(", ")}</td>
                 </tr>
               ))}
@@ -58,6 +76,28 @@ export function PostsPage({ page, onPageChange, postHref }: PostsPageProps) {
       ) : null}
     </section>
   );
+}
+
+function postValue(post: Post, field: string): string {
+  if (field === "title") {
+    return post.title;
+  }
+  if (field === "slug") {
+    return post.slug;
+  }
+  if (field === "body") {
+    return post.body;
+  }
+  if (field === "published_at") {
+    return post.published_at ?? "";
+  }
+  if (field === "created_at") {
+    return post.created_at;
+  }
+  if (field === "updated_at") {
+    return post.updated_at;
+  }
+  return "";
 }
 
 type PagerProps = {

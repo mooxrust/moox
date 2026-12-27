@@ -38,6 +38,8 @@ pub async fn dispatch(
     for definition in &definitions {
         for endpoint in &definition.endpoints {
             if endpoint.path == path {
+                require_get(&request)?;
+                require_tenant(&admission)?;
                 return (endpoint.handler)(request).await;
             }
         }

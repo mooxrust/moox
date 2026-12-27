@@ -2,7 +2,7 @@
 
 This directory is generated and gitignored. Only this README is tracked.
 
-Blueprints in [`/blueprints`](../blueprints/README.md) describe each app. `xtask` creates the Laravel Rust skeleton with the current framework version, applies the blueprint, writes `herd.yml` from the blueprint `APP_URL`, and writes the local workspace lockfile.
+Blueprints in [`/blueprints`](../blueprints/README.md) describe each app. `xtask` creates the Laravel Rust skeleton, applies the blueprint including its `laravel-rust` version, writes `herd.yml` from the blueprint `APP_URL`, and updates the tracked workspace lockfile only when every app is generated.
 
 ```sh
 just generate

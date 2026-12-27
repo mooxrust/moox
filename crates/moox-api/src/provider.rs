@@ -17,9 +17,11 @@ impl ServiceProvider for ApiProvider {
         app.routing().web(|route| {
             route
                 .get("/api/admin/v1/{*path}", http::dispatch)
+                .middleware(crate::middleware::ExpectJson)
                 .middleware(Throttle::per_minute(60).bucket("moox-api"));
             route
                 .post("/api/admin/v1/{*path}", http::dispatch)
+                .middleware(crate::middleware::ExpectJson)
                 .middleware(Throttle::per_minute(60).bucket("moox-api"));
         });
     }

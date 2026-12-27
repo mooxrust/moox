@@ -1,6 +1,7 @@
 mod access;
 mod definition;
 mod http;
+mod middleware;
 pub mod openapi;
 mod project;
 mod provider;

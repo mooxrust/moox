@@ -167,6 +167,7 @@ pub struct Resource {
     pub default_order: &'static str,
     pub default_page_size: u64,
     pub max_page_size: u64,
+    pub preview: bool,
     pub list_ui: ListUi,
     pub list: ListHandler,
     pub show: ShowHandler,
@@ -186,6 +187,7 @@ impl Resource {
             default_order: "id",
             default_page_size: 15,
             max_page_size: 50,
+            preview: false,
             list_ui: ListUi {
                 title: name,
                 description: "",
@@ -202,7 +204,17 @@ impl Resource {
                 },
             },
             list: std::sync::Arc::new(|_| {
-                Box::pin(async { Ok(serde_json::json!({ "data": [] })) })
+                Box::pin(async {
+                    Ok(serde_json::json!({
+                        "data": [],
+                        "meta": {
+                            "current_page": 1,
+                            "last_page": 1,
+                            "per_page": 15,
+                            "total": 0
+                        }
+                    }))
+                })
             }),
             show: std::sync::Arc::new(|_, _| Box::pin(async { Err(laravel::abort(404)) })),
         }
@@ -253,6 +265,11 @@ impl Resource {
     pub fn handlers(mut self, list: ListHandler, show: ShowHandler) -> Self {
         self.list = list;
         self.show = show;
+        self
+    }
+
+    pub fn preview(mut self) -> Self {
+        self.preview = true;
         self
     }
 

@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
+export * from "./error";
 export * from "./getApiAdminV1TestPosts200";
 export * from "./getApiAdminV1TestPosts200DataItem";
 export * from "./getApiAdminV1TestPosts200DataItemPublishedAt";
@@ -34,8 +35,5 @@ export * from "./getApiAdminV1Ui200AreasItemResourcesItemList";
 export * from "./getApiAdminV1Ui200AreasItemResourcesItemListColumnsItem";
 export * from "./getApiAdminV1Ui200AreasItemResourcesItemListEmpty";
 export * from "./getApiAdminV1UiSchema200";
-export * from "./getApiAdminV1UiSchema200AreasItem";
-export * from "./getApiAdminV1UiSchema200AreasItemResourcesItem";
-export * from "./getApiAdminV1UiSchema200AreasItemResourcesItemList";
-export * from "./getApiAdminV1UiSchema200AreasItemResourcesItemListColumnsItem";
-export * from "./getApiAdminV1UiSchema200AreasItemResourcesItemListEmpty";
+export * from "./validationError";
+export * from "./validationErrorErrors";

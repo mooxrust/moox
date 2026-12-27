@@ -5,7 +5,7 @@ type: feature
 status: done
 priority: 2
 scope: [moox/moox-api]
-affects: [moox/moox-test, moox/moox-tenancy, moox/moox-user, repo/xtask, repo/npm, repo/docs]
+affects: [moox/moox-test, moox/moox-tenancy, moox/moox-user, moox/moox-core, moox/moox-jobs, moox/moox-schedule, moox/moox, moox/moox-central, moox/moox-cloud, moox/moox-build, moox/moox-devops, datio/datio-core, datio/datio-source-crates-io, datio/datio-source-go, datio/datio-source-npm, datio/datio-source-packagist, datio/datio-worker, datio/datio-web, datio/datio-central, datio/datio-api, laraverse/laraverse, alf/alf-mx, repo/xtask, repo/npm, repo/docs, repo/rust]
 parent: ucdz9
 blocked_by: []
 assignee: alf_grok_moox-api_contract-qil60
@@ -58,10 +58,6 @@ The maintainer decided the two roles, which are described in [access control](pe
 - Every app gets a login, including Datio. Until [admin login](admin_login_hrug9.md) provides it there, such an app rejects every request to the admin API.
 
 V1 can therefore be built and tested in `moox-test` without waiting for the issues on login, users and permissions.
-
-## Open
-
-Both earlier notes are resolved in this step. `spatie-laravel-query-builder` 0.1.3 runs with Laravel Rust 0.5, tenancy and typed models. The route test waiting list includes `/api/status` and `/api/version`.
 
 ## Done when
 

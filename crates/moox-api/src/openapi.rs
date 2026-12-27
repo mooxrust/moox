@@ -8,7 +8,7 @@ pub fn document_from(definitions: &[Definition]) -> Value {
     paths.insert(
         "/api/admin/v1/openapi.json".into(),
         json!({
-            "get": operation("Show the OpenAPI specification", "admin", "admin")
+            "get": operation("Show the OpenAPI specification", "admin", "admin", false)
         }),
     );
     paths.insert(
@@ -20,13 +20,13 @@ pub fn document_from(definitions: &[Definition]) -> Value {
     paths.insert(
         "/api/admin/v1/ui-schema".into(),
         json!({
-            "get": schema_operation("Show the UI specification schema", crate::ui_schema())
+            "get": schema_operation("Show the UI specification schema", json_schema_document())
         }),
     );
     paths.insert(
         "/api/admin/v1/docs".into(),
         json!({
-            "get": operation("Show the Scalar API documentation", "admin", "admin")
+            "get": operation("Show the Scalar API documentation", "admin", "admin", false)
         }),
     );
     for definition in definitions {
@@ -49,7 +49,12 @@ pub fn document_from(definitions: &[Definition]) -> Value {
             paths.insert(
                 endpoint.path.to_owned(),
                 json!({
-                    "get": operation(endpoint.name, endpoint.api.as_str(), endpoint.permission.as_str())
+                    "get": operation(
+                        endpoint.name,
+                        endpoint.api.as_str(),
+                        endpoint.permission.as_str(),
+                        endpoint.preview
+                    )
                 }),
             );
         }
@@ -60,21 +65,33 @@ pub fn document_from(definitions: &[Definition]) -> Value {
             "title": "Moox API",
             "version": "1.0.0"
         },
-        "paths": paths
+        "paths": paths,
+        "components": {
+            "schemas": {
+                "Error": error_schema(),
+                "ValidationError": validation_error_schema()
+            }
+        }
     })
 }
 
-fn operation(summary: &str, api: &str, permission: &str) -> Value {
-    json!({
+fn operation(summary: &str, api: &str, permission: &str, preview: bool) -> Value {
+    let mut operation = json!({
         "summary": summary,
         "x-moox-api": api,
         "x-moox-permission": permission,
         "responses": {
             "200": { "description": "OK" },
-            "401": { "description": "Unauthenticated" },
-            "403": { "description": "Forbidden" }
+            "401": error_response("Unauthenticated"),
+            "403": error_response("Forbidden"),
+            "405": error_response("Method not allowed"),
+            "429": error_response("Too many requests")
         }
-    })
+    });
+    if preview {
+        operation["x-moox-preview"] = json!(true);
+    }
+    operation
 }
 
 fn schema_operation(summary: &str, schema: Value) -> Value {
@@ -91,8 +108,67 @@ fn schema_operation(summary: &str, schema: Value) -> Value {
                     }
                 }
             },
-            "401": { "description": "Unauthenticated" },
-            "403": { "description": "Forbidden" }
+            "401": error_response("Unauthenticated"),
+            "403": error_response("Forbidden"),
+            "405": error_response("Method not allowed"),
+            "429": error_response("Too many requests")
+        }
+    })
+}
+
+fn json_schema_document() -> Value {
+    json!({
+        "type": "object",
+        "description": "JSON Schema document",
+        "additionalProperties": true
+    })
+}
+
+fn error_schema() -> Value {
+    json!({
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+            "message": { "type": "string" }
+        }
+    })
+}
+
+fn validation_error_schema() -> Value {
+    json!({
+        "type": "object",
+        "required": ["message", "errors"],
+        "properties": {
+            "message": { "type": "string" },
+            "errors": {
+                "type": "object",
+                "additionalProperties": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                }
+            }
+        }
+    })
+}
+
+fn error_response(description: &str) -> Value {
+    json!({
+        "description": description,
+        "content": {
+            "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+            }
+        }
+    })
+}
+
+fn validation_error_response() -> Value {
+    json!({
+        "description": "Invalid query",
+        "content": {
+            "application/json": {
+                "schema": { "$ref": "#/components/schemas/ValidationError" }
+            }
         }
     })
 }
@@ -102,7 +178,7 @@ fn list_operation(
     area: &str,
     resource: &crate::definition::Resource,
 ) -> Value {
-    json!({
+    let mut operation = json!({
         "summary": format!("List {area} {}", resource.name),
         "x-moox-api": resource.api.as_str(),
         "x-moox-permission": resource.permission.as_str(),
@@ -116,11 +192,17 @@ fn list_operation(
                     }
                 }
             },
-            "401": { "description": "Unauthenticated" },
-            "403": { "description": "Forbidden" },
-            "422": { "description": "Invalid query" }
+            "401": error_response("Unauthenticated"),
+            "403": error_response("Forbidden"),
+            "405": error_response("Method not allowed"),
+            "422": validation_error_response(),
+            "429": error_response("Too many requests")
         }
-    })
+    });
+    if resource.preview {
+        operation["x-moox-preview"] = json!(true);
+    }
+    operation
 }
 
 fn show_operation(
@@ -128,7 +210,7 @@ fn show_operation(
     area: &str,
     resource: &crate::definition::Resource,
 ) -> Value {
-    json!({
+    let mut operation = json!({
         "summary": format!("Show {area} {}", resource.name),
         "x-moox-api": resource.api.as_str(),
         "x-moox-permission": resource.permission.as_str(),
@@ -151,11 +233,18 @@ fn show_operation(
                     }
                 }
             },
-            "401": { "description": "Unauthenticated" },
-            "403": { "description": "Forbidden" },
-            "404": { "description": "Not found" }
+            "401": error_response("Unauthenticated"),
+            "403": error_response("Forbidden"),
+            "404": error_response("Not found"),
+            "405": error_response("Method not allowed"),
+            "422": validation_error_response(),
+            "429": error_response("Too many requests")
         }
-    })
+    });
+    if resource.preview {
+        operation["x-moox-preview"] = json!(true);
+    }
+    operation
 }
 
 fn list_schema(

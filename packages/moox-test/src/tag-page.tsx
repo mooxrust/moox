@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { requestErrorMessage, retryUnlessAuthError } from "./request";
 import { fetchTag } from "./tags";
 
 type TagPageProps = {
@@ -12,6 +13,7 @@ export function TagPage({ tagId, tagsHref, postHref }: TagPageProps) {
   const tag = useQuery({
     queryKey: ["tags", tagId],
     queryFn: () => fetchTag(tagId),
+    retry: retryUnlessAuthError,
   });
 
   return (
@@ -23,7 +25,7 @@ export function TagPage({ tagId, tagsHref, postHref }: TagPageProps) {
         Tags
       </a>
       {tag.isPending ? <p className="mt-4 text-sm">Loading tag…</p> : null}
-      {tag.isError ? <p className="mt-4 text-sm">{tag.error.message}</p> : null}
+      {tag.isError ? <p className="mt-4 text-sm">{requestErrorMessage(tag.error)}</p> : null}
       {tag.data ? (
         <div className="mt-4 flex flex-col gap-4">
           <div>

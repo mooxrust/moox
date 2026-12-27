@@ -12,6 +12,8 @@ The Super-Admin host comes from `MOOX_TENANCY_CENTRAL_HOST`. A Super-Admin sessi
 
 Tenant users carry an `admin` mark. The admin API admits Super-Admin and Admin. During impersonation it also requires the tenant host of the signed-in tenant user. Tests create an Admin with `users_create_admin_for_test`.
 
+Login uses Laravel Rust `attempt`, which allows five attempts per minute per login and client network. A throttled JSON client receives `429`. The counter is not tenant-aware: failed attempts for an email on one tenant also throttle that email on other tenants and the central host for clients in the same network.
+
 ## Isolation
 
 `MOOX_TENANCY_MODE` is `shared` or `database`. An installation keeps the mode it starts with. A later installation may add tenancy to an existing Laravel database. `migrate` upgrades the schema, including scoped email uniqueness, and `moox:install --only=tenancy` finishes the upgrade. Until that installer step finishes, normal serving fails closed. The completion mark lives in `moox_tenancy_settings` and survives a restart. An installation that already has a Super-Admin is treated as complete and receives that mark.

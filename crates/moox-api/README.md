@@ -11,7 +11,7 @@ Register `moox_api::ApiProvider` in the application `app.rs`. Crates call `moox_
 - Admin: `/api/admin/v1/<area>/<resource>`
 - A resource with the name of its area is not repeated: `/api/admin/v1/users/{id}`
 
-The admin API runs in the Laravel `web` group, so it has a session and CSRF protection. The Laravel `api` group has no session and is not used.
+The admin API runs in the Laravel `web` group, so it has a session and CSRF protection. The Laravel `api` group has no session and is not used. Admin requests are answered as JSON, including validation errors.
 
 Built-in endpoints, all closed to guests:
 
@@ -24,11 +24,11 @@ Built-in endpoints, all closed to guests:
 
 A definition carries format version `1`. Each resource and endpoint names its API (`admin`, `website` or `block`) and the permission it needs. `Resource::new` and `Permission::new` require those values, so a definition without them does not compile.
 
-A resource names fields, table columns, sorting, filters, search, includes, pagination, default order and empty state. A field may be marked nullable. Hidden fields stay out of filters, sorting and search. A locked field that remains visible may be used for sorting, filters and search when the definition allows it.
+A resource names fields, table columns, sorting, filters, search, includes, pagination, default order and empty state. A field may be marked nullable. Hidden fields stay out of filters, sorting and search. A locked field that remains visible may be used for sorting, filters and search when the definition allows it. A resource or endpoint may be marked as preview until it is promised as stable. OpenAPI then sets `x-moox-preview` to `true`.
 
 ## Query language
 
-Lists accept the Spatie Query Builder format: `filter[name]=…`, `sort=-created_at`, `include=tags`, plus `page` and `per_page`. OpenAPI names each allowed filter as its own query parameter, including `filter[search]`. `moox-api` uses `spatie-laravel-query-builder` 0.1.3 with Laravel Rust 0.5 and typed models. Only names allowed by the definition are accepted. Nested filters, unknown names, a page whose offset overflows and a page size above the resource maximum are rejected with `422`. Search keeps commas in the value. A single record accepts `include` only. Filters, sorts, `page` and `per_page` on a record are rejected. Resource reads accept `GET` only.
+Lists accept the Spatie Query Builder format: `filter[name]=…`, `sort=-created_at`, `include=tags`, plus `page` and `per_page`. OpenAPI names each allowed filter as its own query parameter, including `filter[search]`. `moox-api` uses `spatie-laravel-query-builder` 0.1.3 with Laravel Rust 0.6 and typed models. The crate enables `database-postgres` because the query builder requires a Laravel database driver. Only names allowed by the definition are accepted. Nested filters, unknown names, a page whose offset overflows and a page size above the resource maximum are rejected with `422`. Search keeps commas in the value. A single record accepts `include` only. Filters, sorts, `page` and `per_page` on a record are rejected. Resource reads and other endpoints accept `GET` only. Other endpoints also require a tenant when the admission requires one.
 
 ## Response format
 
@@ -46,7 +46,16 @@ Lists:
 }
 ```
 
-A single record is `{ "data": { … } }`. Errors use Laravel status codes: `401`, `403`, `404` and `422`.
+A single record is `{ "data": { … } }`. Client errors use Laravel JSON. `401`, `403`, `404`, `405` and `429` return `{ "message": "…" }`. Invalid query parameters return `422` in the Laravel validation shape:
+
+```json
+{
+  "message": "This filter is not allowed.",
+  "errors": {
+    "filter[tenant_id]": ["This filter is not allowed."]
+  }
+}
+```
 
 `moox-api` keeps only the visible fields and allowed includes of the definition. Hidden fields such as `tenant_id` are omitted even if a handler returns them.
 
@@ -60,4 +69,4 @@ Two crates that claim the same area or the same path stop application start with
 
 ## Specifications
 
-OpenAPI and the UI specification are generated from the same definition. The UI specification schema lives in `schema/admin-ui-v1.json`. Each crate commits `openapi.json` next to its definition. Tests fail when that file is stale. `just openapi-check` compares the committed file with `origin/main` and reports removed paths, removed fields, changed field types, fields that are no longer required, removed parameters and new required parameters. Nested include fields are compared as well. `just client-check` regenerates the admin client and fails when the committed files are stale.
+OpenAPI and the UI specification are generated from the same definition. The UI specification schema lives in `schema/admin-ui-v1.json`. `GET /api/admin/v1/ui` returns the UI specification. `GET /api/admin/v1/ui-schema` returns that JSON Schema document. Each crate commits `openapi.json` next to its definition. Tests fail when that file is stale. `just openapi-check` compares the committed file with `origin/main` and reports removed paths, removed fields, changed field types, fields that are no longer required, removed parameters and new required parameters. Nested include fields are compared as well. `just client-check` regenerates the admin client and fails when the committed files are stale. utoipa is not wired; OpenAPI is built from the definition.

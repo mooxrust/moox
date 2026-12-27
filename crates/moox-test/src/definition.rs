@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use laravel::http::Request;
 use moox_api::{
@@ -184,10 +184,13 @@ async fn show_tag(request: Request, id: u64) -> laravel::Result<Value> {
 }
 
 fn registered_resource(name: &str) -> laravel::Result<Resource> {
-    definition()
+    static DEFINITION: OnceLock<Definition> = OnceLock::new();
+    DEFINITION
+        .get_or_init(definition)
         .resources
-        .into_iter()
+        .iter()
         .find(|resource| resource.name == name)
+        .cloned()
         .ok_or_else(|| laravel::abort(404))
 }
 
