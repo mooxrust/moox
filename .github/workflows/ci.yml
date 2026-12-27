@@ -80,6 +80,10 @@ jobs:
           MOOX_SCOPE_BRANCH: ${{ github.head_ref }}
         run: just scope
 
+      - name: just components-check
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: just components-check
+
       # The tests embed work/README.md and work/scopes.md, so documentation changes can break them.
       - name: Test xtask
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
@@ -252,7 +256,7 @@ jobs:
           | Job | Result |
           | --- | --- |
           | Change selection | $CHANGES |
-          | \`just deps\`, \`just work-check\`, \`just scope\`, xtask tests | $REPOSITORY |
+          | \`just deps\`, \`just work-check\`, \`just scope\`, \`just components-check\`, xtask tests | $REPOSITORY |
           | Frontend check, test and lint | $FRONTEND |
           | Rust check, test and lint | $RUST |
 

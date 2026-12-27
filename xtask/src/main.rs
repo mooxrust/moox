@@ -2,6 +2,8 @@
 
 mod build;
 mod clean;
+mod components;
+mod components_diff;
 mod deps;
 mod design;
 mod dev;
@@ -70,6 +72,13 @@ enum Command {
     Deps,
     /// Compare committed OpenAPI specifications with the version on the base branch.
     OpenapiCheck,
+    /// Report packages that build their own central UI component.
+    ComponentsCheck,
+    /// Compare admin and web component previews and check regression baselines.
+    ComponentsDiff {
+        #[arg(long)]
+        update: bool,
+    },
     /// Create an open issue, sign the commit and publish it on the current branch.
     IssueCreate(work::write::Create),
     /// Claim a ready issue, publish the signed commit and recheck other branches.
@@ -130,6 +139,8 @@ fn main() -> Result<()> {
         Command::Scope => work::scope::check(),
         Command::Deps => deps::check(),
         Command::OpenapiCheck => openapi::check(),
+        Command::ComponentsCheck => components::check(),
+        Command::ComponentsDiff { update } => components_diff::run(update),
         Command::Issues { scope } => {
             work::overview::show(scope.as_deref().filter(|s| !s.is_empty()), false)
         }

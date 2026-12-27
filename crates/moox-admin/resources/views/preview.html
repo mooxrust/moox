@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"{% if dark %} class="dark"{% endif %}>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Moox admin preview</title>
+        <link rel="stylesheet" href="{{ variables_css }}">
+        <link rel="stylesheet" href="{{ asset_css }}">
+        <link rel="stylesheet" href="{{ theme_css }}">
+        <style>
+            html, body { margin: 0; width: 480px; height: 320px; overflow: hidden; }
+        </style>
+        <script type="importmap">
+            {
+                "imports": {
+                    "react": "{{ react_js }}",
+                    "react-dom": "{{ react_dom_js }}",
+                    "react-dom/client": "{{ react_dom_client_js }}",
+                    "react/jsx-runtime": "{{ jsx_runtime_js }}",
+                    "moox-admin": "{{ asset_js }}"
+                }
+            }
+        </script>
+    </head>
+    <body>
+        <div id="root"></div>
+        <script type="module">
+            import { mountPreview } from "moox-admin";
+            const root = document.getElementById("root");
+            if (root) {
+                mountPreview(root);
+            }
+        </script>
+    </body>
+</html>

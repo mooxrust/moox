@@ -38,10 +38,10 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-components` | Moox Components | Shared UI foundation: shadcn/ui for the admin, Basecoat for the web | planned |
 | `moox/moox-admin` | Moox Admin | Admin shell, navigation, layouts, admin themes | planned |
 | `moox/moox-api` | Moox API | Contract between crates and the central API: admin, website and block | planned |
-| `moox/moox-components` | Moox Components | Defines admin and web components, shared variables and an optional alignment contract | planned |
+| `moox/moox-components` | Moox Components | Defines admin and web components, shared variables and an optional alignment contract | exists |
 | `moox/moox-fonts` | Moox Fonts | Self-hosted fonts, selectable without a font API | planned |
 | `moox/moox-icons` | Moox Icons | Switchable icon sets, each set its own package | planned |
-| `moox/moox-admin` | Moox Admin | Admin UI delivery, shell, navigation, layouts, admin themes | planned |
+| `moox/moox-admin` | Moox Admin | Admin UI delivery, shell, navigation, layouts, admin themes | exists |
 | `moox/moox-ai` | Moox AI | Shared AI features and integrations for Moox applications | planned |
 | `moox/moox-connect` | Moox Connect | Fetch data from external APIs | planned |
 | `moox/moox-transform` | Moox Transform | Map source records to target schemas | planned |
@@ -50,7 +50,7 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-taxonomies` | Moox Taxonomies | Taxonomies | planned |
 | `moox/moox-pages` | Moox Pages | CMS | planned |
 | `moox/moox-blocks` | Moox Blocks | Gutenberg | planned |
-| `moox/moox-web` | Moox Web | Connects themes, the website API and routing, including multisite, multi-domain and localization; delivers the web UI | planned |
+| `moox/moox-web` | Moox Web | Connects themes, the website API and routing, including multisite, multi-domain and localization; delivers the web UI | exists |
 | `moox/moox-theme` | Moox Theme | Design, layouts and partials of a website theme | planned |
 | `moox/moox-cookie` | Moox Cookie | Cookies | planned |
 | `moox/moox-commerce` | Moox Commerce | Shop, cart | planned |
@@ -148,4 +148,6 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-jobs` | tenancy-capable |
 | `moox/moox-schedule` | tenancy-capable |
 | `moox/moox-test` | tenancy-capable |
+| `moox/moox-admin` | `none` |
+| `moox/moox-web` | `none` |
 | `moox/moox-webshell` | `none` |

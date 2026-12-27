@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"{% if dark %} class="dark"{% endif %}>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Moox component compare</title>
+        <link rel="stylesheet" href="{{ variables_css }}">
+        <link rel="stylesheet" href="{{ asset_css }}">
+        <link rel="stylesheet" href="{{ theme_css }}">
+        <style>
+            :root { color-scheme: light; }
+            html.dark { color-scheme: dark; }
+            body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+            main { margin: 0 auto; max-width: 72rem; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+            header, .toolbar, .modes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+            h1 { margin: 0; font-size: 1rem; font-weight: 500; }
+            p { margin: 0.25rem 0 0; color: var(--muted-foreground); font-size: 0.875rem; }
+            .row { display: grid; grid-template-columns: 8rem 1fr 1fr 1fr; gap: 0.75rem; align-items: start; }
+            .label { font-size: 0.75rem; color: var(--muted-foreground); padding-top: 0.5rem; }
+            .pane { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--background); min-height: 320px; }
+            .pane h2 { margin: 0; padding: 0.5rem 0.75rem; font-size: 0.75rem; font-weight: 500; border-bottom: 1px solid var(--border); }
+            iframe { display: block; width: 480px; height: 320px; border: 0; background: var(--background); }
+            .overlay { position: relative; width: 480px; height: 320px; }
+            .overlay iframe { position: absolute; inset: 0; }
+            .overlay iframe.top { opacity: 0.5; }
+            .overlay.difference iframe.top { opacity: 1; mix-blend-mode: difference; }
+            .missing { display: flex; align-items: center; justify-content: center; width: 480px; height: 320px; color: var(--muted-foreground); font-size: 0.875rem; }
+            button, a.mode { font: inherit; }
+        </style>
+    </head>
+    <body>
+        <main>
+            <header>
+                <div>
+                    <h1>Admin and web components</h1>
+                    <p>Shared names and variants, isolated CSS, light and dark.</p>
+                </div>
+                <div class="toolbar">
+                    <a class="mode" href="{{ theme_href }}">{{ theme_label }}</a>
+                    <a class="mode" href="{{ overlay_href }}">{{ overlay_label }}</a>
+                </div>
+            </header>
+            {% for cell in cells %}
+            <section class="row">
+                <div class="label">{{ cell.label }}</div>
+                <div class="pane">
+                    <h2>Admin</h2>
+                    <iframe title="Admin {{ cell.label }}" src="{{ cell.admin_src }}"></iframe>
+                </div>
+                <div class="pane">
+                    <h2>Web</h2>
+                    {% if cell.web_src %}
+                    <iframe title="Web {{ cell.label }}" src="{{ cell.web_src }}"></iframe>
+                    {% else %}
+                    <div class="missing">No web counterpart</div>
+                    {% endif %}
+                </div>
+                <div class="pane">
+                    <h2>Overlay</h2>
+                    {% if cell.web_src %}
+                    <div class="overlay{% if difference %} difference{% endif %}">
+                        <iframe title="Admin overlay {{ cell.label }}" src="{{ cell.admin_src }}"></iframe>
+                        <iframe class="top" title="Web overlay {{ cell.label }}" src="{{ cell.web_src }}"></iframe>
+                    </div>
+                    {% else %}
+                    <div class="missing">Admin only</div>
+                    {% endif %}
+                </div>
+            </section>
+            {% endfor %}
+        </main>
+    </body>
+</html>

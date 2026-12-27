@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@source "../../../crates/moox-web/resources/views";
+@import "basecoat-css/nova.css";
+@import "../../../crates/moox-components/assets/variables.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+}

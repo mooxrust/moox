@@ -1,6 +1,6 @@
 # moox-test
 
-Throwaway crate for the first fullstack test run. The folder is `moox-test`; the Cargo package is `moox-test-crate` so it does not collide with the generated app. It exposes `GET /api/status`, serves posts and tags through [`moox-api`](../moox-api/README.md) at `/api/admin/v1/test/posts` and `/api/admin/v1/test/tags`, and serves the [`moox-webshell`](../../packages/moox-webshell/package.json) host from `shell/dist`. The shell loads the [`moox-test`](../../packages/moox-test/package.json) admin package.
+Throwaway crate for the first fullstack test run. The folder is `moox-test`; the Cargo package is `moox-test-crate` so it does not collide with the generated app. It exposes `GET /api/status`, serves posts and tags through [`moox-api`](../moox-api/README.md) at `/api/admin/v1/test/posts` and `/api/admin/v1/test/tags`, and serves the [`moox-webshell`](../../packages/moox-webshell/package.json) host from `shell/dist`. The shell loads the [`moox-test`](../../packages/moox-test/package.json) admin package and the shared admin components once from [`moox-admin`](../moox-admin/README.md). The website proof page is served by [`moox-web`](../moox-web/README.md) at `/site`. The admin/web compare page is `/admin/components/compare`.
 
 The admin API requires a session. An Admin of the current tenant is admitted. A Super-Admin is admitted while impersonating a tenant user on that tenant host. Guests and other signed-in users are rejected. The old `/api/posts` and `/api/tags` routes are gone.
 

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Moox web components</title>
+        <link rel="stylesheet" href="{{ variables_css }}">
+        <link rel="stylesheet" href="{{ asset_css }}">
+        <link rel="stylesheet" href="{{ theme_css }}">
+    </head>
+    <body>
+        <main class="mx-auto flex max-w-xl flex-col gap-4 p-6">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h1>Web components</h1>
+                    <p>Server-rendered without React.</p>
+                </div>
+                <button type="button" class="btn" data-variant="outline" id="theme-toggle">Dark</button>
+            </div>
+            <div class="card">
+                <header>
+                    <h2>First set</h2>
+                    <p>Button, input and card share the admin variables.</p>
+                </header>
+                <div class="flex flex-col gap-3">
+                    <input class="input" type="text" placeholder="Name" aria-label="Name">
+                    <button type="button" class="btn">Continue</button>
+                    <button type="button" class="btn" data-variant="outline">Cancel</button>
+                    <button type="button" class="btn" data-variant="secondary">Secondary</button>
+                    <button type="button" class="btn" disabled>Disabled</button>
+                </div>
+            </div>
+        </main>
+        <script type="module" src="{{ asset_js }}"></script>
+        <script type="module">
+            const toggle = document.getElementById("theme-toggle");
+            if (toggle) {
+                toggle.addEventListener("click", () => {
+                    const dark = document.documentElement.classList.toggle("dark");
+                    toggle.textContent = dark ? "Light" : "Dark";
+                });
+            }
+        </script>
+    </body>
+</html>

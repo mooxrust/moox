@@ -1,4 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
+import {
+  Button,
+  Empty,
+  ErrorState,
+  Loading,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "moox-admin";
 
 import { formatTimestamp } from "./format";
 import { fetchPosts, type Post } from "./posts";
@@ -32,27 +44,26 @@ export function PostsPage({ page, onPageChange, postHref }: PostsPageProps) {
         <p className="mt-1 text-sm text-muted-foreground">{list?.description ?? ""}</p>
       </div>
       {specification.isPending || posts.isPending ? (
-        <p className="text-sm">Loading /api/admin/v1/test/posts…</p>
+        <Loading>Loading /api/admin/v1/test/posts…</Loading>
       ) : null}
-      {error ? <p className="text-sm">{requestErrorMessage(error)}</p> : null}
-      {posts.data && list ? (
+      {error ? <ErrorState>{requestErrorMessage(error)}</ErrorState> : null}
+      {posts.data && list && posts.data.data.length === 0 ? <Empty>No posts yet.</Empty> : null}
+      {posts.data && list && posts.data.data.length > 0 ? (
         <>
-          <table className="w-full text-left text-sm">
-            <thead className="text-muted-foreground">
-              <tr className="border-b">
+          <Table>
+            <TableHeader>
+              <TableRow>
                 {list.columns.map((column) => (
-                  <th key={column.field} className="py-2 pr-4 font-medium">
-                    {column.label}
-                  </th>
+                  <TableHead key={column.field}>{column.label}</TableHead>
                 ))}
-                <th className="py-2 font-medium">Tags</th>
-              </tr>
-            </thead>
-            <tbody>
+                <TableHead>Tags</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {posts.data.data.map((post) => (
-                <tr key={post.id} className="border-b">
+                <TableRow key={post.id}>
                   {list.columns.map((column) => (
-                    <td key={column.field} className="py-2 pr-4">
+                    <TableCell key={column.field}>
                       {column.field === "title" ? (
                         <a className="underline-offset-4 hover:underline" href={postHref(post.id)}>
                           {post.title}
@@ -60,13 +71,13 @@ export function PostsPage({ page, onPageChange, postHref }: PostsPageProps) {
                       ) : (
                         postValue(post, column.field)
                       )}
-                    </td>
+                    </TableCell>
                   ))}
-                  <td className="py-2">{(post.tags ?? []).map((tag) => tag.name).join(", ")}</td>
-                </tr>
+                  <TableCell>{(post.tags ?? []).map((tag) => tag.name).join(", ")}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <Pager
             page={posts.data.meta.current_page}
             lastPage={posts.data.meta.last_page}
@@ -111,25 +122,23 @@ type PagerProps = {
 function Pager({ page, lastPage, total, onPageChange }: PagerProps) {
   return (
     <div className="flex items-center gap-3 text-sm">
-      <button
-        type="button"
-        className="rounded-lg border px-2.5 py-1 disabled:opacity-50"
+      <Button
+        variant="outline"
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
         Previous
-      </button>
+      </Button>
       <span className="text-muted-foreground">
         Page {page} of {lastPage} · {total} posts
       </span>
-      <button
-        type="button"
-        className="rounded-lg border px-2.5 py-1 disabled:opacity-50"
+      <Button
+        variant="outline"
         disabled={page >= lastPage}
         onClick={() => onPageChange(page + 1)}
       >
         Next
-      </button>
+      </Button>
     </div>
   );
 }

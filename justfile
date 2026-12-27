@@ -153,6 +153,15 @@ status:
 work-check:
     @just _xtask work-check
 
+# Report packages that build their own central UI component.
+components-check:
+    cargo run --quiet -p xtask -- components-check
+
+# Compare admin and web component previews. Pass --update to write baselines.
+[positional-arguments]
+components-diff *args:
+    cargo run --quiet -p xtask -- components-diff "$@"
+
 # Create and publish an open issue. See just issue-create --help.
 [positional-arguments]
 issue-create +args:

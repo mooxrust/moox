@@ -12,12 +12,14 @@ name = "app"
 [dependencies]
 laravel-rust = { workspace = true, features = ["database-postgres", "redis", "sqs"] }
 mimalloc = "0.1"
+moox-admin = { path = "../../crates/moox-admin" }
 moox-api = { path = "../../crates/moox-api" }
 moox-core = { path = "../../crates/moox-core" }
 moox-jobs = { path = "../../crates/moox-jobs" }
 moox-schedule = { path = "../../crates/moox-schedule" }
 moox-tenancy = { path = "../../crates/moox-tenancy" }
 moox-test-crate = { path = "../../crates/moox-test" }
+moox-web = { path = "../../crates/moox-web" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
