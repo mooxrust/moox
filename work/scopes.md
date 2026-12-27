@@ -36,6 +36,8 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-schedule` | Moox Schedule | Scheduled tasks | exists |
 | `moox/moox-api` | Moox API | Contract between crates and the central API: admin, website and block | planned |
 | `moox/moox-components` | Moox Components | Defines admin and web components, shared variables and an optional alignment contract | planned |
+| `moox/moox-fonts` | Moox Fonts | Self-hosted fonts, selectable without a font API | planned |
+| `moox/moox-icons` | Moox Icons | Switchable icon sets, each set its own package | planned |
 | `moox/moox-admin` | Moox Admin | Admin UI delivery, shell, navigation, layouts, admin themes | planned |
 | `moox/moox-ai` | Moox AI | Shared AI features and integrations for Moox applications | planned |
 | `moox/moox-connect` | Moox Connect | Fetch data from external APIs | planned |
