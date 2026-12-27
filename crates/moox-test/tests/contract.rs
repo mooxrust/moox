@@ -168,6 +168,32 @@ async fn guests_and_plain_users_are_rejected(app: Application) -> laravel::Resul
         .with_cookies_from(&session)
         .await
         .assert_forbidden();
+    let guest_write = app
+        .post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .json(json!({
+            "data": {
+                "title": "Hello",
+                "slug": "hello-guest",
+                "body": "Body"
+            }
+        }))
+        .await;
+    assert!(
+        guest_write.status() == 401 || guest_write.status() == 403,
+        "guest write answered {}",
+        guest_write.status()
+    );
+    app.post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .json(json!({
+            "data": {
+                "title": "Hello",
+                "slug": "hello-user",
+                "body": "Body"
+            }
+        }))
+        .await
+        .assert_forbidden();
     Ok(())
 }
 
@@ -772,6 +798,15 @@ async fn an_admin_writes_posts_and_tags_in_the_own_tenant(app: Application) -> l
     .assert_ok()
     .assert_json_path("data.title", "Updated")
     .assert_json_path("data.slug", "hello");
+    app.put(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}"
+    ))
+    .with_cookies_from(&session)
+    .json(json!({ "data": { "title": "Replaced" } }))
+    .await
+    .assert_ok()
+    .assert_json_path("data.title", "Replaced")
+    .assert_json_path("data.slug", "hello");
     let tag = app
         .post("https://acme.moox-test.test/api/admin/v1/test/tags")
         .with_cookies_from(&session)
@@ -855,6 +890,53 @@ async fn writes_reject_locked_fields_invalid_values_and_other_tenants(
         .await
         .assert_status(422)
         .assert_json_path("errors.title.0", "This field must be a string.");
+    app.post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .json(json!({
+            "title": "Bare",
+            "slug": "hello-bare",
+            "body": "Body"
+        }))
+        .await
+        .assert_status(422)
+        .assert_json_path(
+            "errors.data.0",
+            "The write body must contain only the data object.",
+        );
+    app.post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .json(json!({
+            "data": {
+                "title": "Hello",
+                "slug": "hello-time",
+                "body": "Body",
+                "published_at": "tomorrow"
+            }
+        }))
+        .await
+        .assert_status(422)
+        .assert_json_path("errors.published_at.0", "This field must be a timestamp.");
+    let long_title = "a".repeat(256);
+    app.post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .json(json!({
+            "data": {
+                "title": long_title,
+                "slug": "hello-long",
+                "body": "Body"
+            }
+        }))
+        .await
+        .assert_status(422)
+        .assert_json_path("errors.title.0", "This field is too long.");
+    app.patch(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}"
+    ))
+    .with_cookies_from(&session)
+    .json(json!({ "data": { "created_at": "2026-01-01T00:00:00Z" } }))
+    .await
+    .assert_status(422)
+    .assert_json_path("errors.created_at.0", "This field is not writable.");
     let existing = within_tenant(TenantId::parse("acme")?, async {
         Post::factory().create().await
     })
@@ -871,6 +953,14 @@ async fn writes_reject_locked_fields_invalid_values_and_other_tenants(
         .await
         .assert_status(422)
         .assert_json_path("errors.slug.0", "This slug is already taken.");
+    app.patch(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}"
+    ))
+    .with_cookies_from(&session)
+    .json(json!({ "data": { "slug": existing.slug } }))
+    .await
+    .assert_status(422)
+    .assert_json_path("errors.slug.0", "This slug is already taken.");
     let other = login(&app, "https://globex.moox-test.test", "admin@globex.test").await;
     app.patch(format!(
         "https://globex.moox-test.test/api/admin/v1/test/posts/{post_id}"

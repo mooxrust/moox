@@ -295,6 +295,16 @@ pub type DeleteHandler = std::sync::Arc<
         + Sync,
 >;
 
+pub type UniqueHandler = std::sync::Arc<
+    dyn Fn(
+            Option<u64>,
+            serde_json::Map<String, serde_json::Value>,
+        )
+            -> std::pin::Pin<Box<dyn std::future::Future<Output = laravel::Result<()>> + Send>>
+        + Send
+        + Sync,
+>;
+
 #[derive(Clone)]
 pub struct Resource {
     pub name: &'static str,
@@ -316,6 +326,7 @@ pub struct Resource {
     pub create: CreateHandler,
     pub update: UpdateHandler,
     pub delete: DeleteHandler,
+    pub unique: Option<UniqueHandler>,
 }
 
 impl Resource {
@@ -366,6 +377,7 @@ impl Resource {
             create: std::sync::Arc::new(|_, _| Box::pin(async { Err(laravel::abort(405)) })),
             update: std::sync::Arc::new(|_, _, _| Box::pin(async { Err(laravel::abort(405)) })),
             delete: std::sync::Arc::new(|_, _| Box::pin(async { Err(laravel::abort(405)) })),
+            unique: None,
         }
     }
 
@@ -432,6 +444,18 @@ impl Resource {
         self.update = update;
         self.delete = delete;
         self
+    }
+
+    pub fn unique(mut self, unique: UniqueHandler) -> Self {
+        self.unique = Some(unique);
+        self
+    }
+
+    pub fn has_unique_rules(&self) -> bool {
+        self.form.as_ref().is_some_and(|form| {
+            form.fields()
+                .any(|field| field.rules.iter().any(|rule| matches!(rule, Rule::Unique)))
+        })
     }
 
     pub fn preview(mut self) -> Self {
@@ -557,11 +581,33 @@ impl Resource {
                     self.name
                 )));
             }
+            let mut placed = Vec::new();
             for field in form.fields() {
                 if !self.allows_write(field.field) {
                     return Err(laravel::Error::msg(format!(
                         "resource {} cannot place field {} on the form",
                         self.name, field.field
+                    )));
+                }
+                if placed.contains(&field.field) {
+                    return Err(laravel::Error::msg(format!(
+                        "resource {} places field {} on the form twice",
+                        self.name, field.field
+                    )));
+                }
+                placed.push(field.field);
+                let Some(resource_field) = self.field_named(field.field) else {
+                    return Err(laravel::Error::msg(format!(
+                        "resource {} cannot place field {} on the form",
+                        self.name, field.field
+                    )));
+                };
+                if !form_type_matches(resource_field.kind, field.kind) {
+                    return Err(laravel::Error::msg(format!(
+                        "resource {} cannot use form type {} for field {}",
+                        self.name,
+                        field.kind.as_str(),
+                        field.field
                     )));
                 }
             }
@@ -573,6 +619,12 @@ impl Resource {
                     )));
                 }
             }
+            if self.has_unique_rules() && self.unique.is_none() {
+                return Err(laravel::Error::msg(format!(
+                    "resource {} has unique rules without a unique handler",
+                    self.name
+                )));
+            }
         } else if self.writable_fields().next().is_some() {
             return Err(laravel::Error::msg(format!(
                 "resource {} has writable fields without a form",
@@ -580,6 +632,16 @@ impl Resource {
             )));
         }
         Ok(())
+    }
+}
+
+fn form_type_matches(kind: FieldKind, form: FormFieldType) -> bool {
+    match (kind, form) {
+        (FieldKind::String, FormFieldType::Text | FormFieldType::Textarea) => true,
+        (FieldKind::Timestamp, FormFieldType::DateTime) => true,
+        (FieldKind::Integer, _)
+        | (FieldKind::String, FormFieldType::DateTime)
+        | (FieldKind::Timestamp, FormFieldType::Text | FormFieldType::Textarea) => false,
     }
 }
 

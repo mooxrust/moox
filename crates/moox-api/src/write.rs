@@ -1,4 +1,5 @@
 use laravel::http::Request;
+use laravel::time::Timestamp;
 use laravel::validation::InvalidInput;
 use serde_json::{Map, Value};
 
@@ -25,18 +26,16 @@ fn write_object(body: &Value) -> laravel::Result<&Map<String, Value>> {
     let Some(object) = body.as_object() else {
         return Err(invalid("data", "The write body must be an object."));
     };
-    if let Some(data) = object.get("data") {
-        if object.len() != 1 {
-            return Err(invalid(
-                "data",
-                "The write body may contain only the data object.",
-            ));
-        }
-        return data
-            .as_object()
-            .ok_or_else(|| invalid("data", "The data value must be an object."));
+    if object.len() != 1 || !object.contains_key("data") {
+        return Err(invalid(
+            "data",
+            "The write body must contain only the data object.",
+        ));
     }
-    Ok(object)
+    object
+        .get("data")
+        .and_then(Value::as_object)
+        .ok_or_else(|| invalid("data", "The data value must be an object."))
 }
 
 fn reject_unknown(resource: &Resource, object: &Map<String, Value>) -> laravel::Result<()> {
@@ -126,7 +125,10 @@ fn is_required(field: Option<&FormField>) -> bool {
 fn matches_kind(kind: FieldKind, value: &Value) -> bool {
     match kind {
         FieldKind::Integer => value.as_i64().is_some() || value.as_u64().is_some(),
-        FieldKind::String | FieldKind::Timestamp => value.as_str().is_some(),
+        FieldKind::String => value.as_str().is_some(),
+        FieldKind::Timestamp => value
+            .as_str()
+            .is_some_and(|text| text.parse::<Timestamp>().is_ok()),
     }
 }
 

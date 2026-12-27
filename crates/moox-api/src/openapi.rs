@@ -168,7 +168,7 @@ fn error_response(description: &str) -> Value {
 
 fn validation_error_response() -> Value {
     json!({
-        "description": "Invalid query",
+        "description": "Invalid input",
         "content": {
             "application/json": {
                 "schema": { "$ref": "#/components/schemas/ValidationError" }

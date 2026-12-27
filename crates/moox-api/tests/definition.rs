@@ -1,4 +1,7 @@
-use moox_api::{ApiKind, Definition, Endpoint, Field, FieldKind, Permission, Registry, Resource};
+use moox_api::{
+    ApiKind, Definition, Endpoint, Field, FieldKind, FormField, FormFieldType, FormGroup, FormUi,
+    Permission, Registry, Resource, Rule,
+};
 
 fn resource(name: &'static str) -> Resource {
     Resource::new(name, ApiKind::Admin, Permission::new("admin"))
@@ -101,6 +104,27 @@ fn writable_fields_need_a_form_and_locked_fields_stay_closed() {
     let locked_write = resource("posts")
         .field(moox_api::Field::locked("created_at", moox_api::FieldKind::Timestamp).writable());
     assert!(locked_write.validate().is_err());
+    let unique_without_handler = resource("posts")
+        .field(Field::visible("slug", FieldKind::String).writable())
+        .form(form("slug", FormFieldType::Text, Rule::Unique));
+    assert!(unique_without_handler.validate().is_err());
+    let mismatched_type = resource("posts")
+        .field(Field::visible("published_at", FieldKind::Timestamp).writable())
+        .form(form("published_at", FormFieldType::Text, Rule::Required));
+    assert!(mismatched_type.validate().is_err());
+}
+
+fn form(field: &'static str, kind: FormFieldType, rule: Rule) -> FormUi {
+    FormUi {
+        title: "Post",
+        back: "Posts",
+        groups: vec![FormGroup {
+            title: "Content",
+            fields: vec![FormField::new(field, kind, "Field").rule(rule)],
+        }],
+        save: "Save",
+        cancel: "Cancel",
+    }
 }
 
 #[test]

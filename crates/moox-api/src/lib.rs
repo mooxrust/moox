@@ -14,7 +14,7 @@ pub use access::{Access, Admission, ClosedAccess};
 pub use definition::{
     ApiKind, Column, CreateHandler, Definition, DeleteHandler, EmptyState, Endpoint,
     FORMAT_VERSION, Field, FieldKind, Filter, FormDefault, FormField, FormFieldType, FormGroup,
-    FormUi, Include, ListUi, Permission, Resource, Rule, Search, UpdateHandler,
+    FormUi, Include, ListUi, Permission, Resource, Rule, Search, UniqueHandler, UpdateHandler,
 };
 pub use openapi::{breaking_changes, document_from as openapi_document};
 pub use provider::ApiProvider;

@@ -102,6 +102,7 @@ fn posts() -> Resource {
             Arc::new(|request, id, input| Box::pin(update_post(request, id, input))),
             Arc::new(|request, id| Box::pin(delete_post(request, id))),
         )
+        .unique(Arc::new(|id, input| Box::pin(unique_post(id, input))))
 }
 
 fn tags() -> Resource {
@@ -172,6 +173,7 @@ fn tags() -> Resource {
             Arc::new(|request, id, input| Box::pin(update_tag(request, id, input))),
             Arc::new(|request, id| Box::pin(delete_tag(request, id))),
         )
+        .unique(Arc::new(|id, input| Box::pin(unique_tag(id, input))))
 }
 
 async fn list_posts(request: Request) -> laravel::Result<Value> {
@@ -213,7 +215,6 @@ async fn create_post(_request: Request, input: Map<String, Value>) -> laravel::R
     let slug = required_string(&input, "slug")?;
     let body = required_string(&input, "body")?;
     let published_at = optional_timestamp(&input, "published_at")?;
-    reject_taken_post_slug(&slug, None).await?;
     let post = create!(Post {
         title,
         slug,
@@ -230,9 +231,6 @@ async fn update_post(
     input: Map<String, Value>,
 ) -> laravel::Result<Value> {
     let mut post = Post::find_or_fail(id).await?;
-    if let Some(slug) = optional_string(&input, "slug")? {
-        reject_taken_post_slug(&slug, Some(id)).await?;
-    }
     let title = optional_string(&input, "title")?;
     let slug = optional_string(&input, "slug")?;
     let body = optional_string(&input, "body")?;
@@ -294,7 +292,6 @@ async fn show_tag(request: Request, id: u64) -> laravel::Result<Value> {
 async fn create_tag(_request: Request, input: Map<String, Value>) -> laravel::Result<Value> {
     let name = required_string(&input, "name")?;
     let slug = required_string(&input, "slug")?;
-    reject_taken_tag_slug(&slug, None).await?;
     let tag = create!(Tag { name, slug }).await?;
     Ok(json!({ "data": tag_json(&tag) }))
 }
@@ -305,9 +302,6 @@ async fn update_tag(
     input: Map<String, Value>,
 ) -> laravel::Result<Value> {
     let mut tag = Tag::find_or_fail(id).await?;
-    if let Some(slug) = optional_string(&input, "slug")? {
-        reject_taken_tag_slug(&slug, Some(id)).await?;
-    }
     let name = optional_string(&input, "name")?;
     let slug = optional_string(&input, "slug")?;
     update!(tag {
@@ -321,6 +315,20 @@ async fn update_tag(
 async fn delete_tag(_request: Request, id: u64) -> laravel::Result<()> {
     let tag = Tag::find_or_fail(id).await?;
     tag.delete().await?;
+    Ok(())
+}
+
+async fn unique_post(id: Option<u64>, input: Map<String, Value>) -> laravel::Result<()> {
+    if let Some(slug) = optional_string(&input, "slug")? {
+        reject_taken_post_slug(&slug, id).await?;
+    }
+    Ok(())
+}
+
+async fn unique_tag(id: Option<u64>, input: Map<String, Value>) -> laravel::Result<()> {
+    if let Some(slug) = optional_string(&input, "slug")? {
+        reject_taken_tag_slug(&slug, id).await?;
+    }
     Ok(())
 }
 

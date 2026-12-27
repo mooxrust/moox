@@ -58,6 +58,7 @@ pub async fn dispatch(
                     }
                     method if method == Method::POST => {
                         let input = parse_write(resource, &request, true)?;
+                        check_unique(resource, None, &input).await?;
                         let body = (resource.create)(request, input).await?;
                         let projected =
                             project_show(&definitions, definition.area, resource, body)?;
@@ -81,6 +82,7 @@ pub async fn dispatch(
                     }
                     method if method == Method::PUT || method == Method::PATCH => {
                         let input = parse_write(resource, &request, false)?;
+                        check_unique(resource, Some(id), &input).await?;
                         let body = (resource.update)(request, id, input).await?;
                         let projected =
                             project_show(&definitions, definition.area, resource, body)?;
@@ -104,6 +106,17 @@ fn require_method(request: &Request, method: Method) -> laravel::Result<()> {
     } else {
         Err(laravel::abort(405))
     }
+}
+
+async fn check_unique(
+    resource: &crate::definition::Resource,
+    id: Option<u64>,
+    input: &serde_json::Map<String, serde_json::Value>,
+) -> laravel::Result<()> {
+    if let Some(unique) = &resource.unique {
+        unique(id, input.clone()).await?;
+    }
+    Ok(())
 }
 
 fn require_tenant(admission: &crate::access::Admission) -> laravel::Result<()> {

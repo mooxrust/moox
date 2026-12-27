@@ -26,7 +26,7 @@ A definition carries format version `1`. Each resource and endpoint names its AP
 
 A resource names fields, table columns, sorting, filters, search, includes, pagination, default order and empty state. A field may be marked nullable. Hidden fields stay out of filters, sorting and search. A locked field that remains visible may be used for sorting, filters and search when the definition allows it. Reading and writing are separate: a field is writable only when the definition marks it so. Hidden and locked fields cannot be writable. A resource or endpoint may be marked as preview until it is promised as stable. OpenAPI then sets `x-moox-preview` to `true`.
 
-A writable resource also carries a form. The form names its title, way back, field groups, field types, order, defaults, help texts, save, cancel and validation rules. The UI specification carries the rules a browser can check. The server always checks every rule, including rules that need stored data such as uniqueness.
+A writable resource also carries a form. The form names its title, way back, field groups, field types, order, defaults, help texts, save, cancel and validation rules. Form types must match the field: `text` and `textarea` for strings, `datetime` for timestamps. The UI specification carries the rules a browser can check. The server always checks every rule. Rules that need stored data, such as uniqueness, run through the resource unique handler after the field checks.
 
 ## Query language
 
@@ -34,7 +34,7 @@ Lists accept the Spatie Query Builder format: `filter[name]=…`, `sort=-created
 
 ## Writing
 
-A writable resource accepts `POST` on the collection and `PUT`, `PATCH` and `DELETE` on a record. The write body is `{ "data": { … } }` or the field object itself. Only writable fields are accepted. Create applies form defaults for omitted fields. `PATCH` and `PUT` update the fields that are present. A successful create returns `201` with `{ "data": { … } }`. A successful update returns `200` with the same shape. A successful delete returns `204`. Resources without a form reject writes with `405`.
+A writable resource accepts `POST` on the collection and `PUT`, `PATCH` and `DELETE` on a record. The write body is `{ "data": { … } }`. Only writable fields are accepted. Create applies form defaults for omitted fields. `PATCH` and `PUT` update the fields that are present. Timestamp fields must parse as timestamps. A successful create returns `201` with `{ "data": { … } }`. A successful update returns `200` with the same shape. A successful delete returns `204`. Resources without a form reject writes with `405`.
 
 ## Response format
 
