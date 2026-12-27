@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { formatTimestamp } from "./format";
 import { fetchPosts, type Post } from "./posts";
 import { requestErrorMessage, retryUnlessAuthError } from "./request";
 import { fetchUiSpecification, listUi } from "./ui";
@@ -89,13 +90,13 @@ function postValue(post: Post, field: string): string {
     return post.body;
   }
   if (field === "published_at") {
-    return post.published_at ?? "";
+    return formatTimestamp(post.published_at);
   }
   if (field === "created_at") {
-    return post.created_at;
+    return formatTimestamp(post.created_at);
   }
   if (field === "updated_at") {
-    return post.updated_at;
+    return formatTimestamp(post.updated_at);
   }
   return "";
 }

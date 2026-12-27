@@ -39,11 +39,20 @@ pub fn parse_list(resource: &Resource, request: &Request) -> laravel::Result<Lis
 pub fn parse_show(resource: &Resource, request: &Request) -> laravel::Result<()> {
     let builder = QueryBuilderRequest::from_request(request).map_err(query_error)?;
     let config = spatie_query_builder::Config::default();
-    if !builder.filters(&config).is_empty() || !builder.sorts(&config).is_empty() {
-        return Err(invalid("include", "A record accepts include only."));
+    if let Some(name) = builder.filters(&config).keys().next() {
+        return Err(invalid(
+            &format!("filter[{name}]"),
+            "A record accepts include only.",
+        ));
     }
-    if query_present(request, "page") || query_present(request, "per_page") {
-        return Err(invalid("include", "A record accepts include only."));
+    if !builder.sorts(&config).is_empty() {
+        return Err(invalid("sort", "A record accepts include only."));
+    }
+    if query_present(request, "page") {
+        return Err(invalid("page", "A record accepts include only."));
+    }
+    if query_present(request, "per_page") {
+        return Err(invalid("per_page", "A record accepts include only."));
     }
     for name in builder.includes(&config) {
         if !resource.allows_include(&name) {

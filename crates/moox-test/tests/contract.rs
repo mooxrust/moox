@@ -379,18 +379,7 @@ async fn api_routes_require_login_unless_listed(app: Application) -> laravel::Re
     let _release = ReleaseApp;
     install(&app).await;
     let open = ["/up", "/tenancy/login"];
-    let waiting = [
-        "/api/status",
-        "/api/version",
-        "/api/tenancy",
-        "/api/jobs",
-        "/api/jobs/snapshot",
-        "/api/jobs/stream",
-        "/api/jobs/history",
-        "/api/jobs/metrics",
-        "/api/jobs/failed",
-        "/api/jobs/settings",
-    ];
+    let waiting = INITIAL_WAITING;
     let mut paths = Vec::new();
     for route in app.routes().iter() {
         if !route.methods.iter().any(|method| method == "GET") {
@@ -427,11 +416,30 @@ async fn api_routes_require_login_unless_listed(app: Application) -> laravel::Re
             "{path} answered {status} without a login"
         );
     }
-    assert_waiting_list_only_shrinks(&waiting);
+    assert_waiting_list_only_shrinks(waiting);
     Ok(())
 }
 
+const INITIAL_WAITING: &[&str] = &[
+    "/api/status",
+    "/api/version",
+    "/api/tenancy",
+    "/api/jobs",
+    "/api/jobs/snapshot",
+    "/api/jobs/stream",
+    "/api/jobs/history",
+    "/api/jobs/metrics",
+    "/api/jobs/failed",
+    "/api/jobs/settings",
+];
+
 fn assert_waiting_list_only_shrinks(waiting: &[&str]) {
+    for path in waiting {
+        assert!(
+            INITIAL_WAITING.iter().any(|item| item == path),
+            "waiting list grew with {path}"
+        );
+    }
     let output = std::process::Command::new("git")
         .args(["show", "origin/main:crates/moox-test/tests/contract.rs"])
         .output();
@@ -521,12 +529,33 @@ async fn query_details_and_hidden_includes_are_enforced(app: Application) -> lar
         .await
         .assert_status(422);
     app.get(format!(
-        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}?filter[tenant_id]=acme"
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}?filter[title]=News"
     ))
     .with_cookies_from(&session)
     .await
     .assert_status(422)
-    .assert_json_path("errors.include.0", "A record accepts include only.");
+    .assert_json_path("errors.filter[title].0", "A record accepts include only.");
+    app.get(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}?sort=title"
+    ))
+    .with_cookies_from(&session)
+    .await
+    .assert_status(422)
+    .assert_json_path("errors.sort.0", "A record accepts include only.");
+    app.get(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}?page=1"
+    ))
+    .with_cookies_from(&session)
+    .await
+    .assert_status(422)
+    .assert_json_path("errors.page.0", "A record accepts include only.");
+    app.get(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}?per_page=15"
+    ))
+    .with_cookies_from(&session)
+    .await
+    .assert_status(422)
+    .assert_json_path("errors.per_page.0", "A record accepts include only.");
     app.get(format!(
         "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}?include=missing"
     ))
