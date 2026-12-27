@@ -2,7 +2,7 @@
 id: yw50o
 title: Upgrade to Laravel Rust 0.7 and pin main dependencies
 type: task
-status: open
+status: active
 priority: 2
 scope:
 - repo/*
@@ -13,7 +13,7 @@ affects:
 - alf/alf-mx
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_grok-2_repo_pin-laravel-rust
 github: null
 ---
 
