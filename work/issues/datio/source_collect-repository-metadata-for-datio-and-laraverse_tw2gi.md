@@ -101,14 +101,6 @@ Open questions:
 ## Done when
 
 - The source inventory in this issue stays current enough to choose a fetch path.
-- A human has registered the repository-source scope, or confirmed that `datio/datio-source-*` remains the scope.
-- The open approach is decided and recorded here or in child issues.
-- Repository metadata needed for later sorting is stored as fetched values, without computed maintenance, development or popularity scores.
-- Coverage goals 1 to 4 have an agreed identification method, including the chicken-and-egg cases and discovery outside the registries.
-
-## Done when
-
-- The source inventory in this issue stays current enough to choose a fetch path.
 - A human has registered the repository-source scope, or confirmed that datio/datio-source-* remains the scope.
 - The open approach is decided and recorded here or in child issues.
 - Repository metadata needed for later sorting is stored as fetched values, without computed maintenance, development or popularity scores.
