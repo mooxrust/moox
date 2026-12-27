@@ -14,7 +14,7 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
-| [Collect repository metadata for Datio and Laraverse](work/issues/datio/source-repositories_collect-repository-metadata-for-datio-and-laraverse_tw2gi.md) | feature | `datio/datio-source-repositories`, `datio/datio-source-github` | no |
+| [Collect repository metadata for Datio and Laraverse](work/issues/datio/source-repositories_collect-repository-metadata-for-datio-and-laraverse_tw2gi.md) | feature | `datio/datio-source-repositories`, `datio/datio-source-github` | yes |
 | [Provide an admin panel with login and logout](work/issues/moox/admin_login_hrug9.md) | feature | `moox/moox-admin` | no |
 | [Add actions, reactive components and TOML overrides](work/issues/moox/api_actions_hl88f.md) | feature | `moox/moox-api` | no |
 | [Describe forms, validation and writing in the admin definition](work/issues/moox/api_forms_iyosq.md) | feature | `moox/moox-api` | no |

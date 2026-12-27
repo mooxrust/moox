@@ -2,7 +2,7 @@
 id: tw2gi
 title: Collect repository metadata for Datio and Laraverse
 type: feature
-status: open
+status: active
 priority: 2
 scope:
 - datio/datio-source-repositories
@@ -17,7 +17,7 @@ affects:
 - laraverse/laraverse
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_grok_datio_repo-metadata
 github: null
 ---
 
