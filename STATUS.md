@@ -31,7 +31,6 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
-| [Strip NUL bytes from npm packuments before writing them to Postgres](work/issues/datio/source-npm_strip-nul-bytes-from-npm-packuments-before-writing-them-to-postg_vu3ee.md) | bug | `datio/datio-source-npm` | yes |
 | [Build the admin shell and layouts](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
 
 ### P4 — Important

@@ -2,7 +2,7 @@
 id: vu3ee
 title: Strip NUL bytes from npm packuments before writing them to Postgres
 type: bug
-status: active
+status: done
 priority: 3
 scope:
 - datio/datio-source-npm
