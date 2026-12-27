@@ -32,7 +32,7 @@ Every tenant can have its own admin theme. It holds only the differences from th
 
 The later transition needs no rebuild if three things are fixed from the start: every stored theme carries a scope of validity, exactly one place determines the current tenant, and packages know nothing about tenants.
 
-Storage, inheritance and delivery of themes live in `moox-admin`, together with the [admin shell and layouts](admin_shared-ui_karc4.md). The variables and the components that use them belong to the [shared UI foundation](components_ui-foundation_y9huf.md). Where this proposal says that components come from `moox-admin`, that decision takes precedence.
+Storage, inheritance and delivery of themes live in `moox-admin`, together with the [admin shell and layouts](admin_shared-ui_karc4.md). The variables are defined by the [shared UI foundation](components_ui-foundation_y9huf.md). The components that use them are implemented in the `moox-admin` package and delivered by `moox-admin`.
 
 This design is a draft. Implementation is not approved. What is decided and what is only proposed is listed under [Decisions](#decisions).
 

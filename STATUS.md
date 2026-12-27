@@ -41,15 +41,18 @@ None.
 | --- | --- | --- | --- |
 | [Verify the crates.io recovery after an index squash in live operation](work/issues/datio/source-crates-io_squash-recovery_tuay3.md) | task | `datio/datio-source-crates-io` | no |
 | [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |
+| [Convert the Datio dashboard to the shared admin components and layouts](work/issues/datio/worker_convert-the-datio-dashboard-to-the-shared-admin-components-and-l_bbdyk.md) | feature | `datio/datio-worker` | no |
 | [Provide a shared SSE layer for admin packages](work/issues/moox/admin_shared-sse_vjjq1.md) | feature | `moox/moox-admin` | no |
 | [Support platform and tenant admin themes](work/issues/moox/admin_themes_ftxjg.md) | feature | `moox/moox-admin` | no |
 | [Add the website definition and headless mode to Moox API](work/issues/moox/api_website_eswoq.md) | feature | `moox/moox-api` | no |
 | [Register Moox Jobs as an area of the shared admin](work/issues/moox/jobs_admin-area_brac1.md) | feature | `moox/moox-jobs` | no |
+| [Convert the Jobs UI to the shared admin components and layouts](work/issues/moox/jobs_convert-the-jobs-ui-to-the-shared-admin-components-and-layouts_dc7k0.md) | feature | `moox/moox-jobs` | no |
 | [Complete dialogs, messages and toasts in the Jobs UI](work/issues/moox/jobs_dialogs_dwxf1.md) | feature | `moox/moox-jobs` | no |
 | [Notify operators about failures and stale workers](work/issues/moox/jobs_notifications_c60ww.md) | feature | `moox/moox-jobs` | no |
 | [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
 | [Finish tenancy work that waits on later crates and open decisions](work/issues/moox/tenancy_follow-up_jn8nj.md) | feature | `moox/moox-tenancy` | no |
 | [Build website templates and content pages](work/issues/moox/theme_website-pages_k4k1j.md) | feature | `moox/moox-theme` | no |
+| [Route website requests through Moox Web](work/issues/moox/web_route-website-requests-through-moox-web_mew9a.md) | feature | `moox/moox-web` | no |
 | [Define test coverage targets and quality gates](work/issues/repo/all_quality-gates_d3d4f.md) | task | `repo/*` | no |
 | [Ensure reproducible builds and pin dependency versions](work/issues/repo/all_reproducible-builds_xxs7l.md) | task | `repo/*` | no |
 | [Introduce supply chain security, dependency auditing and license checks](work/issues/repo/all_supply-chain_ta1lg.md) | task | `repo/*` | no |
@@ -80,6 +83,9 @@ None.
 | [Reduce the cost of the status collectors](work/issues/datio/source_collector-cost_p65c7.md) | task | `datio/datio-source-*` | no |
 | [Support Laravel Cloud managed queues as a queue mode](work/issues/moox/jobs_cloud_cga12.md) | feature | `moox/moox-jobs` | no |
 | [Support Amazon SQS as a queue mode](work/issues/moox/jobs_sqs_j6kbi.md) | feature | `moox/moox-jobs` | no |
+| [Localize Moox website routes and pages](work/issues/moox/web_localize-moox-website-routes-and-pages_vgbcy.md) | feature | `moox/moox-web` | no |
+| [Serve Moox websites on several domains](work/issues/moox/web_serve-moox-websites-on-several-domains_hplx0.md) | feature | `moox/moox-web` | no |
+| [Support multiple websites in one Moox app](work/issues/moox/web_support-multiple-websites-in-one-moox-app_odlvc.md) | feature | `moox/moox-web` | no |
 
 ### P7 — Unknown (triage)
 
