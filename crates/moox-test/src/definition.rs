@@ -1,10 +1,14 @@
 use std::sync::{Arc, OnceLock};
 
 use laravel::http::Request;
+use laravel::model::{create, update};
+use laravel::time::Timestamp;
+use laravel::validation::InvalidInput;
 use moox_api::{
-    ApiKind, Column, Definition, EmptyState, Field, FieldKind, ListUi, Permission, Resource,
+    ApiKind, Column, Definition, EmptyState, Field, FieldKind, FormDefault, FormField,
+    FormFieldType, FormGroup, FormUi, ListUi, Permission, Resource, Rule,
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use spatie_query_builder::{AllowedFilter, AllowedInclude, QueryBuilder, QueryBuilderRequest};
 
 use crate::models::{Post, Tag};
@@ -16,12 +20,16 @@ pub fn definition() -> Definition {
 fn posts() -> Resource {
     Resource::new("posts", ApiKind::Admin, Permission::new("admin"))
         .field(Field::locked("id", FieldKind::Integer))
-        .field(Field::visible("title", FieldKind::String))
-        .field(Field::visible("slug", FieldKind::String))
-        .field(Field::visible("body", FieldKind::String))
-        .field(Field::visible("published_at", FieldKind::Timestamp).nullable())
-        .field(Field::visible("created_at", FieldKind::Timestamp))
-        .field(Field::visible("updated_at", FieldKind::Timestamp))
+        .field(Field::visible("title", FieldKind::String).writable())
+        .field(Field::visible("slug", FieldKind::String).writable())
+        .field(Field::visible("body", FieldKind::String).writable())
+        .field(
+            Field::visible("published_at", FieldKind::Timestamp)
+                .nullable()
+                .writable(),
+        )
+        .field(Field::locked("created_at", FieldKind::Timestamp))
+        .field(Field::locked("updated_at", FieldKind::Timestamp))
         .field(Field::hidden("tenant_id", FieldKind::String))
         .sort("id")
         .sort("title")
@@ -62,19 +70,47 @@ fn posts() -> Resource {
                 description: "Create a post to fill this list.",
             },
         })
+        .form(FormUi {
+            title: "Post",
+            back: "Posts",
+            groups: vec![FormGroup {
+                title: "Content",
+                fields: vec![
+                    FormField::new("title", FormFieldType::Text, "Title")
+                        .help("Shown in the posts list.")
+                        .rule(Rule::Required)
+                        .rule(Rule::MaxLength(255)),
+                    FormField::new("slug", FormFieldType::Text, "Slug")
+                        .help("Unique within the tenant.")
+                        .rule(Rule::Required)
+                        .rule(Rule::MaxLength(255))
+                        .rule(Rule::Unique),
+                    FormField::new("body", FormFieldType::Textarea, "Body").rule(Rule::Required),
+                    FormField::new("published_at", FormFieldType::DateTime, "Published")
+                        .default(FormDefault::Null),
+                ],
+            }],
+            save: "Save",
+            cancel: "Cancel",
+        })
         .handlers(
             Arc::new(|request| Box::pin(list_posts(request))),
             Arc::new(|request, id| Box::pin(show_post(request, id))),
+        )
+        .writes(
+            Arc::new(|request, input| Box::pin(create_post(request, input))),
+            Arc::new(|request, id, input| Box::pin(update_post(request, id, input))),
+            Arc::new(|request, id| Box::pin(delete_post(request, id))),
         )
 }
 
 fn tags() -> Resource {
     Resource::new("tags", ApiKind::Admin, Permission::new("admin"))
         .field(Field::locked("id", FieldKind::Integer))
-        .field(Field::visible("name", FieldKind::String))
-        .field(Field::visible("slug", FieldKind::String))
-        .field(Field::visible("created_at", FieldKind::Timestamp))
-        .field(Field::visible("updated_at", FieldKind::Timestamp))
+        .field(Field::visible("name", FieldKind::String).writable())
+        .field(Field::visible("slug", FieldKind::String).writable())
+        .field(Field::locked("created_at", FieldKind::Timestamp))
+        .field(Field::locked("updated_at", FieldKind::Timestamp))
         .field(Field::hidden("tenant_id", FieldKind::String))
         .sort("id")
         .sort("name")
@@ -109,9 +145,32 @@ fn tags() -> Resource {
                 description: "Create a tag to fill this list.",
             },
         })
+        .form(FormUi {
+            title: "Tag",
+            back: "Tags",
+            groups: vec![FormGroup {
+                title: "Details",
+                fields: vec![
+                    FormField::new("name", FormFieldType::Text, "Name")
+                        .rule(Rule::Required)
+                        .rule(Rule::MaxLength(255)),
+                    FormField::new("slug", FormFieldType::Text, "Slug")
+                        .rule(Rule::Required)
+                        .rule(Rule::MaxLength(255))
+                        .rule(Rule::Unique),
+                ],
+            }],
+            save: "Save",
+            cancel: "Cancel",
+        })
         .handlers(
             Arc::new(|request| Box::pin(list_tags(request))),
             Arc::new(|request, id| Box::pin(show_tag(request, id))),
+        )
+        .writes(
+            Arc::new(|request, input| Box::pin(create_tag(request, input))),
+            Arc::new(|request, id, input| Box::pin(update_tag(request, id, input))),
+            Arc::new(|request, id| Box::pin(delete_tag(request, id))),
         )
 }
 
@@ -149,6 +208,55 @@ async fn show_post(request: Request, id: u64) -> laravel::Result<Value> {
     Ok(json!({ "data": post_json(&post) }))
 }
 
+async fn create_post(_request: Request, input: Map<String, Value>) -> laravel::Result<Value> {
+    let title = required_string(&input, "title")?;
+    let slug = required_string(&input, "slug")?;
+    let body = required_string(&input, "body")?;
+    let published_at = optional_timestamp(&input, "published_at")?;
+    reject_taken_post_slug(&slug, None).await?;
+    let post = create!(Post {
+        title,
+        slug,
+        body,
+        published_at,
+    })
+    .await?;
+    Ok(json!({ "data": post_json(&post) }))
+}
+
+async fn update_post(
+    _request: Request,
+    id: u64,
+    input: Map<String, Value>,
+) -> laravel::Result<Value> {
+    let mut post = Post::find_or_fail(id).await?;
+    if let Some(slug) = optional_string(&input, "slug")? {
+        reject_taken_post_slug(&slug, Some(id)).await?;
+    }
+    let title = optional_string(&input, "title")?;
+    let slug = optional_string(&input, "slug")?;
+    let body = optional_string(&input, "body")?;
+    let published_at = if input.contains_key("published_at") {
+        Some(optional_timestamp(&input, "published_at")?)
+    } else {
+        None
+    };
+    update!(post {
+        title: title.unwrap_or(post.title.clone()),
+        slug: slug.unwrap_or(post.slug.clone()),
+        body: body.unwrap_or(post.body.clone()),
+        published_at: published_at.unwrap_or(post.published_at),
+    })
+    .await?;
+    Ok(json!({ "data": post_json(&post) }))
+}
+
+async fn delete_post(_request: Request, id: u64) -> laravel::Result<()> {
+    let post = Post::find_or_fail(id).await?;
+    post.delete().await?;
+    Ok(())
+}
+
 async fn list_tags(request: Request) -> laravel::Result<Value> {
     let resource = registered_resource("tags")?;
     let query = moox_api::parse_list(&resource, &request)?;
@@ -181,6 +289,100 @@ async fn show_tag(request: Request, id: u64) -> laravel::Result<Value> {
         .map_err(query_error)?
         .ok_or_else(|| laravel::abort(404))?;
     Ok(json!({ "data": tag_json(&tag) }))
+}
+
+async fn create_tag(_request: Request, input: Map<String, Value>) -> laravel::Result<Value> {
+    let name = required_string(&input, "name")?;
+    let slug = required_string(&input, "slug")?;
+    reject_taken_tag_slug(&slug, None).await?;
+    let tag = create!(Tag { name, slug }).await?;
+    Ok(json!({ "data": tag_json(&tag) }))
+}
+
+async fn update_tag(
+    _request: Request,
+    id: u64,
+    input: Map<String, Value>,
+) -> laravel::Result<Value> {
+    let mut tag = Tag::find_or_fail(id).await?;
+    if let Some(slug) = optional_string(&input, "slug")? {
+        reject_taken_tag_slug(&slug, Some(id)).await?;
+    }
+    let name = optional_string(&input, "name")?;
+    let slug = optional_string(&input, "slug")?;
+    update!(tag {
+        name: name.unwrap_or(tag.name.clone()),
+        slug: slug.unwrap_or(tag.slug.clone()),
+    })
+    .await?;
+    Ok(json!({ "data": tag_json(&tag) }))
+}
+
+async fn delete_tag(_request: Request, id: u64) -> laravel::Result<()> {
+    let tag = Tag::find_or_fail(id).await?;
+    tag.delete().await?;
+    Ok(())
+}
+
+async fn reject_taken_post_slug(slug: &str, ignore: Option<u64>) -> laravel::Result<()> {
+    let mut query = Post::query().filter(Post::slug.eq(slug));
+    if let Some(id) = ignore {
+        query = query.filter(Post::id.ne(id));
+    }
+    if query.first().await?.is_some() {
+        return Err(InvalidInput::new()
+            .with("slug", "This slug is already taken.")
+            .into());
+    }
+    Ok(())
+}
+
+async fn reject_taken_tag_slug(slug: &str, ignore: Option<u64>) -> laravel::Result<()> {
+    let mut query = Tag::query().filter(Tag::slug.eq(slug));
+    if let Some(id) = ignore {
+        query = query.filter(Tag::id.ne(id));
+    }
+    if query.first().await?.is_some() {
+        return Err(InvalidInput::new()
+            .with("slug", "This slug is already taken.")
+            .into());
+    }
+    Ok(())
+}
+
+fn required_string(input: &Map<String, Value>, name: &str) -> laravel::Result<String> {
+    optional_string(input, name)?.ok_or_else(|| {
+        InvalidInput::new()
+            .with(name, "This field is required.")
+            .into()
+    })
+}
+
+fn optional_string(input: &Map<String, Value>, name: &str) -> laravel::Result<Option<String>> {
+    match input.get(name) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(value)) => Ok(Some(value.clone())),
+        Some(_) => Err(InvalidInput::new()
+            .with(name, "This field must be a string.")
+            .into()),
+    }
+}
+
+fn optional_timestamp(
+    input: &Map<String, Value>,
+    name: &str,
+) -> laravel::Result<Option<Timestamp>> {
+    match input.get(name) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(value)) => value.parse().map(Some).map_err(|_| {
+            InvalidInput::new()
+                .with(name, "This field must be a timestamp.")
+                .into()
+        }),
+        Some(_) => Err(InvalidInput::new()
+            .with(name, "This field must be a timestamp.")
+            .into()),
+    }
 }
 
 fn registered_resource(name: &str) -> laravel::Result<Resource> {

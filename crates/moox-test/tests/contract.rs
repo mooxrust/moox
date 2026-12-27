@@ -573,8 +573,9 @@ async fn query_details_and_hidden_includes_are_enforced(app: Application) -> lar
     .assert_json_missing_path("data.tags.0.tenant_id");
     app.post("https://acme.moox-test.test/api/admin/v1/test/posts")
         .with_cookies_from(&session)
+        .json(json!({ "data": {} }))
         .await
-        .assert_status(405);
+        .assert_status(422);
     Ok(())
 }
 
@@ -732,6 +733,158 @@ async fn a_session_without_a_bound_host_can_sign_in_again(app: Application) -> l
         .with_cookies_from(&again)
         .await
         .assert_ok();
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn an_admin_writes_posts_and_tags_in_the_own_tenant(app: Application) -> laravel::Result<()> {
+    let _release = ReleaseApp;
+    install(&app).await;
+    seed_tenant("acme", "acme.moox-test.test").await?;
+    within_tenant(TenantId::parse("acme")?, async {
+        moox_tenancy::users_create_admin_for_test("acme", "admin@acme.test").await
+    })
+    .await?;
+    let session = login(&app, "https://acme.moox-test.test", "admin@acme.test").await;
+    let created = app
+        .post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .json(json!({
+            "data": {
+                "title": "Hello",
+                "slug": "hello",
+                "body": "Body"
+            }
+        }))
+        .await;
+    created
+        .assert_created()
+        .assert_json_path("data.title", "Hello")
+        .assert_json_path("data.slug", "hello")
+        .assert_json_missing_path("data.tenant_id");
+    let post_id = created.json()["data"]["id"].as_u64().expect("post id");
+    app.patch(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}"
+    ))
+    .with_cookies_from(&session)
+    .json(json!({ "data": { "title": "Updated" } }))
+    .await
+    .assert_ok()
+    .assert_json_path("data.title", "Updated")
+    .assert_json_path("data.slug", "hello");
+    let tag = app
+        .post("https://acme.moox-test.test/api/admin/v1/test/tags")
+        .with_cookies_from(&session)
+        .json(json!({ "data": { "name": "News", "slug": "news" } }))
+        .await;
+    tag.assert_created().assert_json_path("data.name", "News");
+    let tag_id = tag.json()["data"]["id"].as_u64().expect("tag id");
+    app.delete(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}"
+    ))
+    .with_cookies_from(&session)
+    .await
+    .assert_no_content();
+    app.get(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/posts/{post_id}"
+    ))
+    .with_cookies_from(&session)
+    .await
+    .assert_not_found();
+    app.delete(format!(
+        "https://acme.moox-test.test/api/admin/v1/test/tags/{tag_id}"
+    ))
+    .with_cookies_from(&session)
+    .await
+    .assert_no_content();
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn writes_reject_locked_fields_invalid_values_and_other_tenants(
+    app: Application,
+) -> laravel::Result<()> {
+    let _release = ReleaseApp;
+    install(&app).await;
+    seed_tenant("acme", "acme.moox-test.test").await?;
+    seed_tenant("globex", "globex.moox-test.test").await?;
+    let post_id = within_tenant(TenantId::parse("acme")?, async {
+        moox_tenancy::users_create_admin_for_test("acme", "admin@acme.test").await?;
+        Ok::<_, laravel::Error>(Post::factory().create().await?.id)
+    })
+    .await?;
+    within_tenant(TenantId::parse("globex")?, async {
+        moox_tenancy::users_create_admin_for_test("globex", "admin@globex.test").await
+    })
+    .await?;
+    let session = login(&app, "https://acme.moox-test.test", "admin@acme.test").await;
+    app.post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .json(json!({
+            "data": {
+                "title": "Hello",
+                "slug": "hello-lock",
+                "body": "Body",
+                "tenant_id": "acme"
+            }
+        }))
+        .await
+        .assert_status(422)
+        .assert_json_path("errors.tenant_id.0", "This field is not writable.");
+    app.post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .json(json!({
+            "data": {
+                "title": "",
+                "slug": "hello-empty",
+                "body": "Body"
+            }
+        }))
+        .await
+        .assert_status(422)
+        .assert_json_path("errors.title.0", "This field is required.");
+    app.post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .json(json!({
+            "data": {
+                "title": 12,
+                "slug": "hello-type",
+                "body": "Body"
+            }
+        }))
+        .await
+        .assert_status(422)
+        .assert_json_path("errors.title.0", "This field must be a string.");
+    let existing = within_tenant(TenantId::parse("acme")?, async {
+        Post::factory().create().await
+    })
+    .await?;
+    app.post("https://acme.moox-test.test/api/admin/v1/test/posts")
+        .with_cookies_from(&session)
+        .json(json!({
+            "data": {
+                "title": "Copy",
+                "slug": existing.slug,
+                "body": "Body"
+            }
+        }))
+        .await
+        .assert_status(422)
+        .assert_json_path("errors.slug.0", "This slug is already taken.");
+    let other = login(&app, "https://globex.moox-test.test", "admin@globex.test").await;
+    app.patch(format!(
+        "https://globex.moox-test.test/api/admin/v1/test/posts/{post_id}"
+    ))
+    .with_cookies_from(&other)
+    .json(json!({ "data": { "title": "Stolen" } }))
+    .await
+    .assert_not_found();
+    app.delete(format!(
+        "https://globex.moox-test.test/api/admin/v1/test/posts/{post_id}"
+    ))
+    .with_cookies_from(&other)
+    .await
+    .assert_not_found();
     Ok(())
 }
 

@@ -94,6 +94,16 @@ fn two_definitions_cannot_claim_the_same_area() {
 }
 
 #[test]
+fn writable_fields_need_a_form_and_locked_fields_stay_closed() {
+    let writable_without_form = resource("posts")
+        .field(moox_api::Field::visible("body", moox_api::FieldKind::String).writable());
+    assert!(writable_without_form.validate().is_err());
+    let locked_write = resource("posts")
+        .field(moox_api::Field::locked("created_at", moox_api::FieldKind::Timestamp).writable());
+    assert!(locked_write.validate().is_err());
+}
+
+#[test]
 fn preview_resources_and_endpoints_are_marked_in_openapi() {
     let definition = Definition::new("test")
         .resource(resource("posts").preview())

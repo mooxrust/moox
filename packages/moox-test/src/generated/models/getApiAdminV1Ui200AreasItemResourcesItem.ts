@@ -4,10 +4,12 @@
  * Moox API
  * OpenAPI spec version: 1.0.0
  */
+import type { GetApiAdminV1Ui200AreasItemResourcesItemForm } from "./getApiAdminV1Ui200AreasItemResourcesItemForm";
 import type { GetApiAdminV1Ui200AreasItemResourcesItemList } from "./getApiAdminV1Ui200AreasItemResourcesItemList";
 
 export type GetApiAdminV1Ui200AreasItemResourcesItem = {
   name: string;
+  form?: GetApiAdminV1Ui200AreasItemResourcesItemForm;
   list: GetApiAdminV1Ui200AreasItemResourcesItemList;
   [key: string]: unknown;
 };

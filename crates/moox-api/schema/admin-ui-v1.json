@@ -23,6 +23,53 @@
               "additionalProperties": true,
               "properties": {
                 "name": { "type": "string" },
+                "form": {
+                  "type": "object",
+                  "required": ["title", "back", "groups", "save", "cancel"],
+                  "additionalProperties": true,
+                  "properties": {
+                    "title": { "type": "string" },
+                    "back": { "type": "string" },
+                    "save": { "type": "string" },
+                    "cancel": { "type": "string" },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["title", "fields"],
+                        "additionalProperties": true,
+                        "properties": {
+                          "title": { "type": "string" },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": ["field", "type", "label", "help", "rules"],
+                              "additionalProperties": true,
+                              "properties": {
+                                "field": { "type": "string" },
+                                "type": { "type": "string" },
+                                "label": { "type": "string" },
+                                "help": { "type": "string" },
+                                "rules": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": ["name"],
+                                    "additionalProperties": true,
+                                    "properties": {
+                                      "name": { "type": "string" }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
                 "list": {
                   "type": "object",
                   "required": [

@@ -32,18 +32,22 @@ pub fn document_from(definitions: &[Definition]) -> Value {
     for definition in definitions {
         for resource in &definition.resources {
             let path = resource_path(resource.api, definition.area, resource.name);
-            paths.insert(
-                path.clone(),
-                json!({
-                    "get": list_operation(definitions, definition.area, resource)
-                }),
-            );
-            paths.insert(
-                format!("{path}/{{id}}"),
-                json!({
-                    "get": show_operation(definitions, definition.area, resource)
-                }),
-            );
+            let mut collection = json!({
+                "get": list_operation(definitions, definition.area, resource)
+            });
+            if resource.can_write() {
+                collection["post"] = create_operation(definitions, definition.area, resource);
+            }
+            paths.insert(path.clone(), collection);
+            let mut record = json!({
+                "get": show_operation(definitions, definition.area, resource)
+            });
+            if resource.can_write() {
+                record["patch"] = update_operation(definitions, definition.area, resource);
+                record["put"] = update_operation(definitions, definition.area, resource);
+                record["delete"] = delete_operation(resource);
+            }
+            paths.insert(format!("{path}/{{id}}"), record);
         }
         for endpoint in &definition.endpoints {
             paths.insert(
@@ -203,6 +207,154 @@ fn list_operation(
         operation["x-moox-preview"] = json!(true);
     }
     operation
+}
+
+fn create_operation(
+    definitions: &[Definition],
+    area: &str,
+    resource: &crate::definition::Resource,
+) -> Value {
+    let mut operation = json!({
+        "summary": format!("Create {area} {}", resource.name),
+        "x-moox-api": resource.api.as_str(),
+        "x-moox-permission": resource.permission.as_str(),
+        "requestBody": write_body(resource, true),
+        "responses": {
+            "201": {
+                "description": "Created",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["data"],
+                            "properties": {
+                                "data": record_schema(definitions, area, resource)
+                            }
+                        }
+                    }
+                }
+            },
+            "401": error_response("Unauthenticated"),
+            "403": error_response("Forbidden"),
+            "405": error_response("Method not allowed"),
+            "422": validation_error_response(),
+            "429": error_response("Too many requests")
+        }
+    });
+    if resource.preview {
+        operation["x-moox-preview"] = json!(true);
+    }
+    operation
+}
+
+fn update_operation(
+    definitions: &[Definition],
+    area: &str,
+    resource: &crate::definition::Resource,
+) -> Value {
+    let mut operation = json!({
+        "summary": format!("Update {area} {}", resource.name),
+        "x-moox-api": resource.api.as_str(),
+        "x-moox-permission": resource.permission.as_str(),
+        "parameters": [
+            { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": write_body(resource, false),
+        "responses": {
+            "200": {
+                "description": "OK",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["data"],
+                            "properties": {
+                                "data": record_schema(definitions, area, resource)
+                            }
+                        }
+                    }
+                }
+            },
+            "401": error_response("Unauthenticated"),
+            "403": error_response("Forbidden"),
+            "404": error_response("Not found"),
+            "405": error_response("Method not allowed"),
+            "422": validation_error_response(),
+            "429": error_response("Too many requests")
+        }
+    });
+    if resource.preview {
+        operation["x-moox-preview"] = json!(true);
+    }
+    operation
+}
+
+fn delete_operation(resource: &crate::definition::Resource) -> Value {
+    let mut operation = json!({
+        "summary": format!("Delete {}", resource.name),
+        "x-moox-api": resource.api.as_str(),
+        "x-moox-permission": resource.permission.as_str(),
+        "parameters": [
+            { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+            "204": { "description": "No content" },
+            "401": error_response("Unauthenticated"),
+            "403": error_response("Forbidden"),
+            "404": error_response("Not found"),
+            "405": error_response("Method not allowed"),
+            "429": error_response("Too many requests")
+        }
+    });
+    if resource.preview {
+        operation["x-moox-preview"] = json!(true);
+    }
+    operation
+}
+
+fn write_body(resource: &crate::definition::Resource, creating: bool) -> Value {
+    json!({
+        "required": true,
+        "content": {
+            "application/json": {
+                "schema": {
+                    "type": "object",
+                    "required": ["data"],
+                    "properties": {
+                        "data": write_schema(resource, creating)
+                    }
+                }
+            }
+        }
+    })
+}
+
+fn write_schema(resource: &crate::definition::Resource, creating: bool) -> Value {
+    let mut properties = serde_json::Map::new();
+    let mut required = Vec::new();
+    for field in resource.writable_fields() {
+        properties.insert(field.name.to_owned(), field_schema(field));
+        if creating && is_required_write(resource, field.name) {
+            required.push(field.name);
+        }
+    }
+    json!({
+        "type": "object",
+        "required": required,
+        "properties": properties,
+        "additionalProperties": false
+    })
+}
+
+fn is_required_write(resource: &crate::definition::Resource, name: &str) -> bool {
+    resource.form.as_ref().is_some_and(|form| {
+        form.field_named(name).is_some_and(|field| {
+            field
+                .rules
+                .iter()
+                .any(|rule| matches!(rule, crate::definition::Rule::Required))
+        })
+    })
 }
 
 fn show_operation(
