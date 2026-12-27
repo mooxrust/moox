@@ -4,9 +4,38 @@ set windows-shell := ["cmd.exe", "/c"]
 default:
     @just --list
 
+[private]
+[positional-arguments]
+_xtask +args:
+    #!/usr/bin/env sh
+    set -eu
+    restore=0
+    snapshot=
+    if [ -f Cargo.lock ]; then
+      for manifest in blueprints/*/Cargo.toml; do
+        app=${manifest#blueprints/}
+        app=${app%/Cargo.toml}
+        if [ ! -f "apps/$app/Cargo.toml" ]; then
+          restore=1
+          break
+        fi
+      done
+    fi
+    if [ "$restore" -eq 1 ]; then
+      snapshot=$(mktemp)
+      cp Cargo.lock "$snapshot"
+    fi
+    status=0
+    cargo run --quiet -p xtask -- "$@" || status=$?
+    if [ "$restore" -eq 1 ]; then
+      cp "$snapshot" Cargo.lock
+      rm -f "$snapshot"
+    fi
+    exit "$status"
+
 # Check pinned main dependencies and report newer releases.
 deps:
-    cargo run --quiet -p xtask -- deps
+    @just _xtask deps
 
 # Display installed tool versions.
 tools:
@@ -122,7 +151,7 @@ status:
 
 # Validate work/ and check that STATUS.md is up to date.
 work-check:
-    cargo run --quiet -p xtask -- work-check
+    @just _xtask work-check
 
 # Create and publish an open issue. See just issue-create --help.
 [positional-arguments]
@@ -149,7 +178,7 @@ context scope:
 
 # Validate branch changes against declared issue scopes.
 scope:
-    cargo run --quiet -p xtask -- scope
+    @just _xtask scope
 
 # Compare committed OpenAPI specifications with origin/main.
 openapi-check:
