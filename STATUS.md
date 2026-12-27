@@ -26,6 +26,7 @@ None.
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
 | [Manage users in the admin panel](work/issues/moox/user_management_x0jb5.md) | feature | `moox/moox-user` | no |
+| [Upgrade to Laravel Rust 0.7 and pin main dependencies](work/issues/repo/all_upgrade-to-laravel-rust-0-7-and-pin-main-dependencies_yw50o.md) | task | `repo/*` | no |
 | [Rename scopes to parts and list them by app](work/issues/repo/xtask_rename-scopes-to-parts_iwdoa.md) | task | `repo/xtask` | no |
 
 ### P3 — Major bug
