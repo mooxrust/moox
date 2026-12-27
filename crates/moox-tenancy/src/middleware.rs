@@ -77,6 +77,24 @@ async fn run_request_inner(next: Next, request: Request) -> laravel::Result<Resp
     context::bind_current(async { Ok(next.run(request).await) }).await
 }
 
+pub struct BindSessionHost;
+
+impl Middleware for BindSessionHost {
+    async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
+        if let Ok(session) = request.session()
+            && session.get::<serde_json::Value>("_auth.web").is_some()
+        {
+            let host = request.host().to_ascii_lowercase();
+            match session.get::<String>(crate::SESSION_HOST) {
+                Some(bound) if bound == host => {}
+                Some(_) => return Err(laravel::abort(401)),
+                None => session.invalidate()?,
+            }
+        }
+        Ok(next.run(request).await)
+    }
+}
+
 pub struct EnforceImpersonation;
 
 impl Middleware for EnforceImpersonation {

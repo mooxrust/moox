@@ -22,7 +22,7 @@ Open work lives as files in [`work/`](work/README.md). [`STATUS.md`](STATUS.md) 
 - [`moox-test`](crates/moox-test/README.md) is the first fullstack slice, [`datio-worker`](blueprints/datio-worker/README.md) the first real product. The other generated apps are Laravel Rust skeletons with their providers registered.
 - [`moox-jobs`](crates/moox-jobs/README.md) and [`moox-schedule`](crates/moox-schedule/README.md) run on every platform.
 
-> **Do not expose the apps.** Their APIs are open. [Authentication, session hardening and CSRF protection](work/issues/moox/user_api-protection_nvp9s.md) are not in place.
+> **Do not expose the apps.** The admin API of [`moox-test`](crates/moox-test/README.md) requires a login. Other APIs remain open until [API protection](work/issues/moox/user_api-protection_nvp9s.md).
 
 ## Working agreements
 
@@ -161,13 +161,13 @@ Public websites follow:
 
 > HTML First. Progressive Enhancement. Islands where needed.
 
-The agreed admin routing target is `/admin` as the common namespace. Administrative areas use `/admin/<area>`, for example `/admin/jobs`, `/admin/schedule` and `/admin/users`. A component must still be usable independently where its contract requires it; a standalone UI does not imply a separate admin namespace in a composed platform. The current standalone Jobs UI remains at `/jobs` until its [admin registration issue](work/issues/moox/jobs_admin-area_brac1.md) is implemented. Datio's shell links to the standalone `/jobs`; the [shared admin migration](work/issues/datio/webshell_shared-shell_xxau2.md) then switches that link to `/admin/jobs`. These are target contracts, not claims that the routes have already changed.
+The agreed admin routing target is `/admin` as the common namespace. Administrative areas use `/admin/<area>`, for example `/admin/jobs`, `/admin/schedule` and `/admin/users`. The admin API uses `/api/admin/v1/<area>/…`, for example `/api/admin/v1/test/posts`. A component must still be usable independently where its contract requires it; a standalone UI does not imply a separate admin namespace in a composed platform. The current standalone Jobs UI remains at `/jobs` until its [admin registration issue](work/issues/moox/jobs_admin-area_brac1.md) is implemented. Datio's shell links to the standalone `/jobs`; the [shared admin migration](work/issues/datio/webshell_shared-shell_xxau2.md) then switches that link to `/admin/jobs`. These are target contracts, not claims that the routes have already changed.
 
 Admin and AI use React, TanStack Router, Vite+, REST and SSE. Laravel serves the admin shell as a static SPA. Websites use MiniJinja, Tailwind CSS, Unpoly, server-rendered HTML, a static file cache, on-demand rendering and automatic prewarming, with optional interactive islands. The website asset toolchain remains open.
 
 ## Tech Stack
 
-This is the target. Not wired yet are utoipa, Scalar, Query Builder and the other Spatie crates, Laravel Search, pgvector, Meilisearch, Laravel OpenTelemetry, TanStack Form, Table, Virtual, Store and DB, Orval, Lucide, Recharts, Gutenberg, Unpoly, Motion, React islands on websites, `@shadcn/lint` and everything under [Unsorted](#unsorted). MiniJinja currently serves only the admin shell. The [frontend packages](packages/README.md) use the local Vite+ CLI through pnpm scripts. SSE is used only by Moox Jobs.
+This is the target. Wired in [`moox-api`](crates/moox-api/README.md) are Scalar, Query Builder and Orval. OpenAPI is generated from the admin definition. Not wired yet are utoipa, the other Spatie crates, Laravel Search, pgvector, Meilisearch, Laravel OpenTelemetry, TanStack Form, Table, Virtual, Store and DB, Lucide, Recharts, Gutenberg, Unpoly, Motion, React islands on websites, `@shadcn/lint` and everything under [Unsorted](#unsorted). MiniJinja currently serves only the admin shell. The [frontend packages](packages/README.md) use the local Vite+ CLI through pnpm scripts. SSE is used only by Moox Jobs.
 
 ### Core Backend
 
@@ -313,6 +313,7 @@ Core crates ship with every Moox platform and stay independently usable. Nested 
 | --- | --- |
 | [`moox-jobs`](crates/moox-jobs/README.md) | Queues, workers, jobs, status and control. Database and Redis are implemented. The standalone Jobs UI is at `/jobs`. SQS and Cloud are not yet |
 | [`moox-schedule`](crates/moox-schedule/README.md) | Scheduled tasks from the UI and from the database |
+| [`moox-api`](crates/moox-api/README.md) | Admin API contract: definitions, authentication, OpenAPI and the UI specification |
 
 ## Repository
 
@@ -323,6 +324,7 @@ mooxrust/
 ├── README.md
 ├── STATUS.md             # generated index of work/
 ├── Cargo.toml
+├── Cargo.lock
 ├── justfile
 ├── package.json
 ├── pnpm-workspace.yaml
@@ -337,7 +339,7 @@ mooxrust/
 └── apps/                 # generated, gitignored except README.md
 ```
 
-Tracked sources of truth are blueprints, crates, packages, `work`, `xtask` and the root tooling files. `Cargo.lock` is local and gitignored. `pnpm-lock.yaml` is committed.
+Tracked sources of truth are blueprints, crates, packages, `work`, `xtask` and the root tooling files. `Cargo.lock` and `pnpm-lock.yaml` are committed.
 
 Screens in `design/` are mirrored from Paraframe and never edited here. See [`design/README.md`](design/README.md).
 
@@ -379,7 +381,7 @@ rustup component add rustfmt clippy
 brew install node pnpm just git postgresql
 ```
 
-Install the Laravel Rust CLI for the version used by the generated skeletons, currently `laravel-rust` 0.5. Then confirm the toolchain:
+Install the Laravel Rust CLI. Generate currently uses CLI 0.5.5 and then applies the blueprint `laravel-rust` 0.6 requirement. Then confirm the toolchain:
 
 ```bash
 just tools
@@ -421,7 +423,7 @@ just tools
 just setup
 ```
 
-On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes a local `Cargo.lock`, generates every missing app and runs `pnpm install`. Generate needs the Laravel CLI, a running PostgreSQL server and `psql`. Details: [`apps/README.md`](apps/README.md).
+On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` generates every missing app against the tracked `Cargo.lock` and runs `pnpm install`. Generate needs the Laravel CLI, a running PostgreSQL server and `psql`. Details: [`apps/README.md`](apps/README.md).
 
 ## Commands
 
@@ -429,7 +431,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | --- | --- |
 | `just` | List commands |
 | `just tools` | Show installed tool versions |
-| `just setup` | Generate lockfile, apps and pnpm dependencies |
+| `just setup` | Generate apps and pnpm dependencies |
 | `just generate [target]` | Create missing apps and refresh overlays |
 | `just rebuild [target]` | Recreate generated apps from the current skeleton |
 | `just build [target]` | Build frontend assets and compile the selected apps in release mode |
@@ -447,6 +449,8 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` writes 
 | `just issues [scope]` | [List open work and competing claims across branches](work/README.md#branch-overview) |
 | `just context <scope>` | Show relevant issue paths, parents, blockers and component READMEs |
 | `just scope` | [Check branch changes against declared scopes](work/README.md#checking-changed-paths) |
+| `just openapi-check` | Compare committed OpenAPI specifications with `origin/main` and report breaking changes |
+| `just client-check` | Regenerate the admin client and fail when the committed files are stale |
 | `just work-check` | Validate `work/` and check that `STATUS.md` is up to date |
 | `just design-pull [board]` | [Mirror Paraframe boards into `design/` and show them in the browser](design/README.md) |
 | `just migrate [app]` | Run migrations in one generated app |

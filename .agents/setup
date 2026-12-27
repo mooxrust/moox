@@ -65,8 +65,11 @@ laravel_cli() {
 }
 
 cargo_lockfile() {
-  # Cargo.lock is local and gitignored; keep the snapshot's resolution once it exists.
-  [ -f Cargo.lock ] || cargo generate-lockfile
+  if [ -f Cargo.lock ]; then
+    cargo update --workspace
+  else
+    cargo generate-lockfile
+  fi
 }
 
 warm_tests() {

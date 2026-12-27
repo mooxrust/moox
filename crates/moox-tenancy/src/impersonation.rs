@@ -109,6 +109,7 @@ pub async fn consume(
     auth: Auth<User>,
     session: Session,
     Query(query): Query<ConsumeQuery>,
+    request: Request,
 ) -> laravel::Result<Redirect> {
     if context::state() != State::Tenant {
         return Err(laravel::abort(404));
@@ -150,6 +151,7 @@ pub async fn consume(
     session.put(ACTOR, actor_id);
     session.put(FLAG, true);
     session.put(EXPIRES, expires_at);
+    session.put(crate::SESSION_HOST, request.host().to_ascii_lowercase());
     Ok(Redirect::to("/tenancy/me"))
 }
 
@@ -180,6 +182,7 @@ pub async fn stop(
     session.forget(FLAG);
     session.forget(ACTOR);
     session.forget(EXPIRES);
+    session.forget(crate::SESSION_HOST);
     auth.logout().await?;
     let host = settings().central_host;
     let scheme = if request.is_secure() { "https" } else { "http" };

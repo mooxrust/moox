@@ -43,7 +43,7 @@ Edit tracked sources only:
 
 `herd.yml` is generated from the blueprint `APP_URL`. Do not commit it.
 
-`Cargo.lock` is local. `pnpm-lock.yaml` is committed.
+`Cargo.lock` is tracked. `pnpm-lock.yaml` is committed.
 
 ## Commands
 
@@ -68,7 +68,7 @@ Never edit it by hand. When work closes or opens a gap, update or add the issue 
 
 ## Do not
 
-- Commit generated apps, `herd.yml`, `Cargo.lock`, `.env`, persistent app data or build output
+- Commit generated apps, `herd.yml`, `.env`, persistent app data or build output
 - Edit `apps/<app>/src` as the lasting fix
 - Document a second architecture beside `README.md`. Issues in `work/` hold intent and reasoning, never the operating contract
 - Edit [`STATUS.md`](STATUS.md) by hand or leave it stale

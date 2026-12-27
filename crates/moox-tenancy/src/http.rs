@@ -55,22 +55,30 @@ pub async fn tenants(auth: Auth<User>) -> laravel::Result<Json<Vec<serde_json::V
     ))
 }
 
-pub async fn login(auth: Auth<User>, request: Request) -> laravel::Result<Redirect> {
+pub async fn login(
+    auth: Auth<User>,
+    session: Session,
+    request: Request,
+) -> laravel::Result<Redirect> {
     let input: LoginInput = request.parse()?;
     let password = laravel::hash::Password::from(input.password);
     let user = auth.attempt(&input.email, &password).await?;
     if user.disabled {
         auth.logout().await?;
+        session.forget(crate::SESSION_HOST);
         return Err(laravel::abort(403));
     }
     if context::state() == State::Central && !user.super_admin {
         auth.logout().await?;
+        session.forget(crate::SESSION_HOST);
         return Err(laravel::abort(403));
     }
     if context::state() == State::Tenant && user.super_admin {
         auth.logout().await?;
+        session.forget(crate::SESSION_HOST);
         return Err(laravel::abort(403));
     }
+    session.put(crate::SESSION_HOST, request.host().to_ascii_lowercase());
     Ok(Redirect::to("/tenancy/me"))
 }
 
@@ -83,6 +91,7 @@ pub async fn logout(
         return impersonation::stop(auth, session, request).await;
     }
     auth.logout().await?;
+    session.forget(crate::SESSION_HOST);
     Ok(Redirect::to("/tenancy/login"))
 }
 
@@ -115,8 +124,9 @@ pub async fn consume_impersonation(
     auth: Auth<User>,
     session: Session,
     query: laravel::http::Query<impersonation::ConsumeQuery>,
+    request: Request,
 ) -> laravel::Result<Redirect> {
-    impersonation::consume(auth, session, query).await
+    impersonation::consume(auth, session, query, request).await
 }
 
 pub async fn stop_impersonation(

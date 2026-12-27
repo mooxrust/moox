@@ -12,7 +12,8 @@
     "declarations": "tsc --noEmit && node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
     "lint": "vp lint .",
     "test": "vp test run",
-    "format": "vp fmt ."
+    "format": "vp fmt .",
+    "generate": "orval --config orval.config.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
+    "orval": "^7.13.2",
     "typescript": "^5.9.3",
     "vite-plus": "catalog:"
   }
