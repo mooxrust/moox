@@ -2,13 +2,13 @@
 id: iyosq
 title: Describe forms, validation and writing in the admin definition
 type: feature
-status: open
+status: active
 priority: 2
 scope: [moox/moox-api]
 affects: [moox/moox-test, moox/moox-tenancy, repo/docs]
 parent: ucdz9
 blocked_by: [qil60]
-assignee:
+assignee: alf_grok_moox-api_forms-iyosq
 github:
 ---
 
