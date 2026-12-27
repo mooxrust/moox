@@ -79,6 +79,7 @@ None.
 | [Reduce the cost of the status collectors](work/issues/datio/source_collector-cost_p65c7.md) | task | `datio/datio-source-*` | no |
 | [Support Laravel Cloud managed queues as a queue mode](work/issues/moox/jobs_cloud_cga12.md) | feature | `moox/moox-jobs` | no |
 | [Support Amazon SQS as a queue mode](work/issues/moox/jobs_sqs_j6kbi.md) | feature | `moox/moox-jobs` | no |
+| [Serve Moox websites on several domains](work/issues/moox/web_serve-moox-websites-on-several-domains_hplx0.md) | feature | `moox/moox-web` | no |
 | [Support multiple websites in one Moox app](work/issues/moox/web_support-multiple-websites-in-one-moox-app_odlvc.md) | feature | `moox/moox-web` | no |
 
 ### P7 — Unknown (triage)
