@@ -2,13 +2,13 @@
 id: y9huf
 title: Build the shared UI foundation for admin and web
 type: feature
-status: open
+status: active
 priority: 2
 scope: [moox/moox-components]
 affects: [moox/moox-admin, moox/moox-web, moox/moox-test, moox/moox-webshell, repo/xtask, repo/npm, repo/docs]
 parent:
 blocked_by: []
-assignee:
+assignee: alf_grok_moox-components_ui-foundation
 github:
 ---
 
