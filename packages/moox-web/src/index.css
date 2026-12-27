@@ -11,4 +11,11 @@
     color: var(--foreground);
     font-family: var(--font-sans);
   }
+
+}
+
+.input,
+.input:is(.dark *),
+html.dark .input {
+  background-color: transparent;
 }

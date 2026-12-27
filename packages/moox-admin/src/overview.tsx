@@ -2,13 +2,7 @@ import { useEffect, useState } from "react";
 
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "./components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { Checkbox } from "./components/ui/checkbox";
 import {
   Dialog,
@@ -51,9 +45,7 @@ export function Overview() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-base font-medium">Moox admin components</h1>
-            <p className="text-sm text-muted-foreground">
-              First set with variants and states.
-            </p>
+            <p className="text-sm text-muted-foreground">First set with variants and states.</p>
           </div>
           <Button variant="outline" onClick={() => setDark((value) => !value)}>
             {dark ? "Light" : "Dark"}

@@ -4,11 +4,7 @@ import { cn } from "../../lib/utils";
 
 function Empty({ className, ...props }: ComponentProps<"p">) {
   return (
-    <p
-      data-slot="empty"
-      className={cn("text-sm text-muted-foreground", className)}
-      {...props}
-    />
+    <p data-slot="empty" className={cn("text-sm text-muted-foreground", className)} {...props} />
   );
 }
 

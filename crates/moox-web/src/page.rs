@@ -1,6 +1,9 @@
 use laravel::prelude::*;
-use laravel::view::View;
-use moox_components::{Side, preview_cell};
+use laravel::url;
+use moox_components::{
+    FONT_MEDIUM, FONT_REGULAR, Side, encode_query, preview_cell, relative_vendor_asset, theme_css,
+    variables_css_for,
+};
 
 #[laravel::query]
 pub struct ThemeQuery {
@@ -16,20 +19,26 @@ pub struct PreviewQuery {
     pub primary: Option<String>,
 }
 
-pub async fn show(Query(query): Query<ThemeQuery>) -> View {
+pub async fn show(Query(query): Query<ThemeQuery>) -> impl IntoResponse {
+    if !catalog_open() {
+        return laravel::abort(404).into_response();
+    }
     let primary = query.primary.unwrap_or_default();
     view(
         "moox-web::page",
         data! {
-            asset_css => "/vendor/moox-web/style.css",
-            asset_js => "/vendor/moox-web/app.js",
+            asset_css => relative_vendor_asset(&url::vendor_asset("moox-web", "style.css")),
             variables_css => "/site/variables.css",
             theme_css => theme_href("/site/theme.css", &primary),
         },
     )
+    .into_response()
 }
 
 pub async fn preview(Query(query): Query<PreviewQuery>) -> impl IntoResponse {
+    if !catalog_open() {
+        return laravel::abort(404).into_response();
+    }
     let name = query.name.unwrap_or_default();
     let variant = query.variant.unwrap_or_else(|| "default".to_owned());
     let state = query.state.unwrap_or_else(|| "default".to_owned());
@@ -48,7 +57,7 @@ pub async fn preview(Query(query): Query<PreviewQuery>) -> impl IntoResponse {
     view(
         "moox-web::preview",
         data! {
-            asset_css => "/vendor/moox-web/style.css",
+            asset_css => relative_vendor_asset(&url::vendor_asset("moox-web", "style.css")),
             variables_css => "/site/variables.css",
             theme_css => theme_href("/site/theme.css", &primary),
             dark => theme == "dark",
@@ -62,18 +71,44 @@ pub async fn preview(Query(query): Query<PreviewQuery>) -> impl IntoResponse {
 }
 
 pub async fn variables() -> impl IntoResponse {
-    (
-        [("content-type", "text/css; charset=utf-8")],
-        moox_components::VARIABLES_CSS,
-    )
+    css_response(variables_css_for("/site"))
 }
 
 pub async fn theme(Query(query): Query<ThemeQuery>) -> impl IntoResponse {
-    let body = match query.primary.as_deref().and_then(safe_color) {
-        Some(primary) => format!(":root,.dark{{--primary:{primary};}}\n"),
-        None => String::from(":root,.dark{}\n"),
-    };
-    ([("content-type", "text/css; charset=utf-8")], body)
+    css_response(theme_css(query.primary.as_deref()))
+}
+
+pub async fn font_regular() -> impl IntoResponse {
+    font_response(FONT_REGULAR)
+}
+
+pub async fn font_medium() -> impl IntoResponse {
+    font_response(FONT_MEDIUM)
+}
+
+fn catalog_open() -> bool {
+    let env = &laravel::config().app.env;
+    env.is_local() || *env == laravel::config::app::Environment::Testing
+}
+
+fn css_response(body: String) -> impl IntoResponse {
+    (
+        [
+            ("content-type", "text/css; charset=utf-8"),
+            ("cache-control", "no-store"),
+        ],
+        body,
+    )
+}
+
+fn font_response(body: &'static [u8]) -> impl IntoResponse {
+    (
+        [
+            ("content-type", "font/woff2"),
+            ("cache-control", "no-cache"),
+        ],
+        body,
+    )
 }
 
 fn theme_href(path: &str, primary: &str) -> String {
@@ -82,27 +117,4 @@ fn theme_href(path: &str, primary: &str) -> String {
     } else {
         format!("{path}?primary={}", encode_query(primary))
     }
-}
-
-fn encode_query(value: &str) -> String {
-    let mut encoded = String::new();
-    for byte in value.bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                encoded.push(byte as char);
-            }
-            _ => encoded.push_str(&format!("%{byte:02X}")),
-        }
-    }
-    encoded
-}
-
-fn safe_color(value: &str) -> Option<&str> {
-    let valid = !value.is_empty()
-        && value.len() <= 64
-        && value.chars().all(|ch| {
-            ch.is_ascii_alphanumeric()
-                || matches!(ch, '#' | '(' | ')' | '.' | '%' | ',' | ' ' | '-')
-        });
-    valid.then_some(value)
 }

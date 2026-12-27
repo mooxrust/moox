@@ -17,6 +17,8 @@ impl ServiceProvider for WebProvider {
             route.get("/site/preview", page::preview);
             route.get("/site/theme.css", page::theme);
             route.get("/site/variables.css", page::variables);
+            route.get("/site/fonts/ibm-plex-sans-400.woff2", page::font_regular);
+            route.get("/site/fonts/ibm-plex-sans-500.woff2", page::font_medium);
         });
     }
 

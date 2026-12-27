@@ -92,8 +92,10 @@ These results come from experiments outside the repository, described in the [ea
 - The website package builds CSS with the existing Vite+ and Tailwind workspace. Basecoat `nova` supplies the web components.
 - The admin overview is `/admin/components`. The website proof page is `/site`.
 - Isolated preview cells are `/admin/components/preview` and `/site/preview`.
-- `?primary=` overrides `--primary` on both pages without rebuilding the component sources.
-- `just components-diff` captures the preview cells, writes the admin/web overlay and checks each side against its baseline.
+- `/admin/components/variables.css` and `/site/variables.css` serve the shared variables. In the local workspace they read the source file, so changing one variable updates both sides without a rebuild.
+- `?primary=` overrides `--primary` and a contrasting `--primary-foreground` on both pages without rebuilding the component sources.
+- Catalog and proof pages are available in the local and testing environments. The variable and theme stylesheets stay available for app pages.
+- `just components-diff` captures the preview cells, writes the admin/web overlay and checks each side against its baseline. It runs locally against a started `moox-test` and Chrome.
 
 ## Done when
 

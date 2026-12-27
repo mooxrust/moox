@@ -35,8 +35,6 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | `moox/moox-jobs` | Moox Jobs | Queues, workers, jobs, status and control | exists |
 | `moox/moox-schedule` | Moox Schedule | Scheduled tasks | exists |
 | `moox/moox-api` | Moox API | Contract between crates and the central API: admin, website and block | exists |
-| `moox/moox-components` | Moox Components | Shared UI foundation: shadcn/ui for the admin, Basecoat for the web | planned |
-| `moox/moox-admin` | Moox Admin | Admin shell, navigation, layouts, admin themes | planned |
 | `moox/moox-api` | Moox API | Contract between crates and the central API: admin, website and block | planned |
 | `moox/moox-components` | Moox Components | Defines admin and web components, shared variables and an optional alignment contract | exists |
 | `moox/moox-fonts` | Moox Fonts | Self-hosted fonts, selectable without a font API | planned |

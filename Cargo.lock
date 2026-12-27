@@ -3624,6 +3624,7 @@ dependencies = [
  "jsonschema",
  "laravel-rust",
  "moox-api",
+ "moox-components",
  "moox-core",
  "moox-jobs",
  "moox-tenancy",

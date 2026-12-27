@@ -49,9 +49,7 @@ function TableHead({ className, ...props }: ComponentProps<"th">) {
 }
 
 function TableCell({ className, ...props }: ComponentProps<"td">) {
-  return (
-    <td data-slot="table-cell" className={cn("p-2 align-middle", className)} {...props} />
-  );
+  return <td data-slot="table-cell" className={cn("p-2 align-middle", className)} {...props} />;
 }
 
 export { Table, TableHeader, TableBody, TableRow, TableHead, TableCell };

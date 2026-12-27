@@ -26,7 +26,7 @@ The first set is:
 
 ## Shared variables
 
-[`assets/variables.css`](assets/variables.css) holds colors, font, radii, spacing and shadows, including `--success` and `--warning`. `--muted` is a background. Light and dark values live in the same file. Both packages import these variables. Changing one variable changes both sides without rebuilding the component sources.
+[`assets/variables.css`](assets/variables.css) holds colors, font, radii, spacing and shadows, including `--success` and `--warning`. `--muted` is a background. Light and dark values live in the same file. Both packages import these variables as a fallback. The running app serves the same file at `/admin/components/variables.css` and `/site/variables.css`. In the local workspace that response reads the source file, so changing one variable changes both sides without a rebuild. The pages also load IBM Plex Sans from the same routes.
 
 ## Alignment contract
 
@@ -42,10 +42,12 @@ Add a later component to the catalog first, then implement it in `moox-admin` or
 
 ## Compare
 
-`/admin/components/compare` shows admin and web cells side by side, with an overlay. Isolated cells are `/admin/components/preview` and `/site/preview`. The website preview does not load React.
+`/admin/components`, `/admin/components/compare`, `/admin/components/preview`, `/site` and `/site/preview` are available in the local and testing environments. `/admin/components/variables.css`, `/admin/components/theme.css`, `/site/variables.css` and `/site/theme.css` stay available so apps can load the shared tokens.
 
-`just components-diff` captures those cells. The admin/web pixel diff reports visible differences and does not fail the check. The regression diff compares each side with `visual/baselines` and fails when more than one percent of the pixels change. Write new baselines with `just components-diff --update`.
+`/admin/components/compare` shows admin and web cells side by side, with an overlay. Isolated cells are `/admin/components/preview` and `/site/preview`. The website preview does not load React. Focus cells keep a visible focus style even when the compare page cannot focus every iframe.
+
+`just components-diff` captures those cells against a running `moox-test` and Chrome. It is a local check; CI does not run it. The admin/web pixel diff reports visible differences and does not fail the check. The regression diff compares each side with `visual/baselines` and fails when more than one percent of the pixels change. Write new baselines with `just components-diff --update`. Preview cells use the bundled IBM Plex Sans files so the baselines do not depend on the host fonts.
 
 ## Check
 
-`scan_packages` reports packages that still define a first-set component outside `moox-admin` and `moox-web`. `just components-check` prints those findings.
+`scan_packages` reports packages and crate views that still define a first-set component outside `moox-admin` and `moox-web`. `just components-check` prints those findings.

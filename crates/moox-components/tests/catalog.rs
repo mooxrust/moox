@@ -1,6 +1,6 @@
 use moox_components::{
     COMPONENTS, Side, VARIABLES_CSS, component, contract, preview_cell, preview_cells,
-    scan_packages,
+    scan_packages, theme_css,
 };
 use std::path::Path;
 
@@ -15,6 +15,8 @@ fn first_set_covers_admin_and_web() {
     assert!(VARIABLES_CSS.contains("--success"));
     assert!(VARIABLES_CSS.contains("--warning"));
     assert!(VARIABLES_CSS.contains("--spacing"));
+    assert!(VARIABLES_CSS.contains("IBM Plex Sans"));
+    assert!(theme_css(Some("#ff00aa")).contains("--primary-foreground"));
 }
 
 #[test]

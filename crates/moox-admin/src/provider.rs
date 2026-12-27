@@ -18,6 +18,14 @@ impl ServiceProvider for AdminProvider {
             route.get("/admin/components/preview", page::preview);
             route.get("/admin/components/theme.css", page::theme);
             route.get("/admin/components/variables.css", page::variables);
+            route.get(
+                "/admin/components/fonts/ibm-plex-sans-400.woff2",
+                page::font_regular,
+            );
+            route.get(
+                "/admin/components/fonts/ibm-plex-sans-500.woff2",
+                page::font_medium,
+            );
         });
     }
 

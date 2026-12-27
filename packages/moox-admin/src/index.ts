@@ -2,13 +2,7 @@ import "./index.css";
 
 export { Badge, badgeVariants } from "./components/ui/badge";
 export { Button, buttonVariants } from "./components/ui/button";
-export {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "./components/ui/card";
+export { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 export { Checkbox } from "./components/ui/checkbox";
 export {
   Dialog,

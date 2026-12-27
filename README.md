@@ -456,7 +456,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` generat
 | `just client-check` | Regenerate the admin client and fail when the committed files are stale |
 | `just work-check` | Validate `work/` and check that `STATUS.md` is up to date |
 | `just components-check` | Report packages that build their own central UI component |
-| `just components-diff` | Compare admin and web component previews and check regression baselines |
+| `just components-diff` | Compare admin and web component previews and check regression baselines locally |
 | `just design-pull [board]` | [Mirror Paraframe boards into `design/` and show them in the browser](design/README.md) |
 | `just migrate [app]` | Run migrations in one generated app |
 | `just queue-worker [app]` | Local start of one platform queue worker through `moox-jobs:work`. The operating contract is [`moox-jobs`](crates/moox-jobs/README.md) |

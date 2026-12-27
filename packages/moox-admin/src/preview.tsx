@@ -1,12 +1,6 @@
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "./components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { Checkbox } from "./components/ui/checkbox";
 import {
   Dialog,
@@ -62,9 +56,7 @@ function buttonVariant(
   }
 }
 
-function badgeVariant(
-  variant: string,
-): "default" | "secondary" | "outline" | "destructive" {
+function badgeVariant(variant: string): "default" | "secondary" | "outline" | "destructive" {
   switch (variant) {
     case "secondary":
     case "outline":
@@ -75,9 +67,7 @@ function badgeVariant(
   }
 }
 
-function toastVariant(
-  variant: string,
-): "default" | "success" | "warning" | "destructive" {
+function toastVariant(variant: string): "default" | "success" | "warning" | "destructive" {
   switch (variant) {
     case "success":
     case "warning":
@@ -108,6 +98,7 @@ function renderCell(query: PreviewQuery, disabled: boolean, focused: boolean) {
           variant={buttonVariant(query.variant)}
           disabled={disabled}
           autoFocus={focused}
+          className={focused ? "preview-focus" : undefined}
         >
           Continue
         </Button>
@@ -119,6 +110,7 @@ function renderCell(query: PreviewQuery, disabled: boolean, focused: boolean) {
           placeholder="Name"
           disabled={disabled}
           autoFocus={focused}
+          className={focused ? "preview-focus w-64" : "w-64"}
         />
       );
     case "select":
@@ -128,6 +120,7 @@ function renderCell(query: PreviewQuery, disabled: boolean, focused: boolean) {
           defaultValue="draft"
           disabled={disabled}
           autoFocus={focused}
+          className={focused ? "preview-focus" : undefined}
         >
           <option value="draft">Draft</option>
           <option value="published">Published</option>
@@ -140,6 +133,7 @@ function renderCell(query: PreviewQuery, disabled: boolean, focused: boolean) {
             defaultChecked
             disabled={disabled}
             autoFocus={focused}
+            className={focused ? "preview-focus" : undefined}
           />
           Published
         </label>

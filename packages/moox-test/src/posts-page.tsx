@@ -122,21 +122,13 @@ type PagerProps = {
 function Pager({ page, lastPage, total, onPageChange }: PagerProps) {
   return (
     <div className="flex items-center gap-3 text-sm">
-      <Button
-        variant="outline"
-        disabled={page <= 1}
-        onClick={() => onPageChange(page - 1)}
-      >
+      <Button variant="outline" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
         Previous
       </Button>
       <span className="text-muted-foreground">
         Page {page} of {lastPage} · {total} posts
       </span>
-      <Button
-        variant="outline"
-        disabled={page >= lastPage}
-        onClick={() => onPageChange(page + 1)}
-      >
+      <Button variant="outline" disabled={page >= lastPage} onClick={() => onPageChange(page + 1)}>
         Next
       </Button>
     </div>
