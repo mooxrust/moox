@@ -2,7 +2,7 @@
 id: oj155
 title: Store all data received from crates.io and Go
 type: bug
-status: open
+status: active
 priority: 4
 scope:
 - datio/datio-source-crates-io
@@ -10,7 +10,7 @@ scope:
 affects: []
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_claude_datio-sources_store-all-received-data
 github: null
 ---
 
