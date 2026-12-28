@@ -222,6 +222,74 @@ async fn a_rate_limited_download_run_ends_without_failing(app: Application) -> l
 }
 
 #[laravel::test(app=create)]
+async fn a_renamed_package_defers_without_discarding_the_rest_of_the_batch(
+    app: Application,
+) -> laravel::Result<()> {
+    db::query!(
+        "INSERT INTO npm_registry.packages (name, sequence)
+         VALUES ('renamed-old-name', 1), ('healthy-sibling', 2)"
+    )
+    .statement()
+    .await?;
+    let _http = client::fake()
+        .prevent_stray_requests()
+        .with(
+            "registry.npmjs.org/renamed-old-name",
+            json!({
+                "_id":"renamed-old-name","name":"renamed-new-name",
+                "versions":{"1.0.0":{"name":"renamed-new-name","version":"1.0.0"}},
+                "time":{"1.0.0":"2026-01-02T03:04:05.000Z"}
+            }),
+        )
+        .with(
+            "registry.npmjs.org/healthy-sibling",
+            json!({
+                "name":"healthy-sibling","description":"A healthy sibling",
+                "dist-tags":{"latest":"1.0.0"},
+                "versions":{"1.0.0":{"name":"healthy-sibling","version":"1.0.0"}},
+                "time":{"1.0.0":"2026-01-02T03:04:05.000Z"}
+            }),
+        );
+
+    // The renamed package keeps the batch running: the healthy sibling is
+    // saved, the renamed one is deferred, and the job reports the failure.
+    app.job(FetchPackages).await.assert_failed();
+    assert_eq!(
+        db::query!(
+            "SELECT details_pending FROM npm_registry.packages WHERE name='healthy-sibling'"
+        )
+        .scalar::<bool>()
+        .await?,
+        Some(false)
+    );
+    assert_eq!(
+        db::query!(
+            "SELECT refreshed_at IS NOT NULL FROM npm_registry.packages WHERE name='healthy-sibling'"
+        )
+        .scalar::<bool>()
+        .await?,
+        Some(true)
+    );
+    assert_eq!(
+        db::query!(
+            "SELECT details_pending FROM npm_registry.packages WHERE name='renamed-old-name'"
+        )
+        .scalar::<bool>()
+        .await?,
+        Some(true)
+    );
+    assert_eq!(
+        db::query!(
+            "SELECT details_after > now() FROM npm_registry.packages WHERE name='renamed-old-name'"
+        )
+        .scalar::<bool>()
+        .await?,
+        Some(true)
+    );
+    Ok(())
+}
+
+#[laravel::test(app=create)]
 async fn downloads_are_read_daily_for_busy_packages_and_rarely_for_the_tail(
     app: Application,
 ) -> laravel::Result<()> {

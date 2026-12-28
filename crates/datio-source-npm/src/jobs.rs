@@ -181,9 +181,10 @@ impl FetchPackages {
         .select_as()
         .await?;
         // Requests are kept in flight individually rather than in waves, so one
-        // slow packument does not hold up the rest. A packument that fails is
-        // deferred, but the ones already fetched are stored before the error is
-        // raised.
+        // slow packument does not hold up the rest. A packument whose fetch or
+        // save fails is deferred, but the ones already fetched are stored
+        // before the error is raised. Save failures include npm renames where
+        // the payload carries a different name than the one requested.
         let mut failure = None;
         let mut documents = stream::iter(packages.into_iter().map(|package| async move {
             let mut registry = Registry::new();
@@ -192,16 +193,15 @@ impl FetchPackages {
         }))
         .buffer_unordered(settings.concurrency.max(1) as usize);
         while let Some((package, result)) = documents.next().await {
-            match result {
-                Ok(Some(document)) if document.unpublished() => {
-                    store::mark_deleted(&package).await?
-                }
-                Ok(Some(document)) => store::save_package(&package, document).await?,
-                Ok(None) => store::mark_deleted(&package).await?,
-                Err(error) => {
-                    store::defer_details(&package).await?;
-                    failure = failure.or(Some(error));
-                }
+            let outcome = match result {
+                Ok(Some(document)) if document.unpublished() => store::mark_deleted(&package).await,
+                Ok(Some(document)) => store::save_package(&package, document).await,
+                Ok(None) => store::mark_deleted(&package).await,
+                Err(error) => Err(error),
+            };
+            if let Err(error) = outcome {
+                store::defer_details(&package).await?;
+                failure = failure.or(Some(error));
             }
         }
         match failure {
