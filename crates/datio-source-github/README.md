@@ -28,7 +28,7 @@ GitHub rows are keyed by `github_id`. Each order keeps its own link, so a rename
 
 The client honours `Retry-After`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. A rate limit pauses dispatch and leaves the order without a result, so it is tried again. A shorter wait never ends a longer pause. A 403 whose body mentions a rate limit is treated as a secondary limit and pauses for at least one minute. HTTP 401 pauses dispatch for one hour. Permanent 4xx responses mark the order `failed`. HTTP 404 marks it `skipped`. Without `GITHUB_TOKEN` the dispatcher queues one order per run.
 
-The `data` column holds an allowlist of repository fields. Owner, organization, parent and contributor objects are not stored. The owner name remains visible as part of the repository name and URL.
+The `data` column holds the whole response, following the [Datio storage rule](../datio-core/README.md#stored-data). The owner login, account ID and type (`User` or `Organization`) are also columns. They come from the same response, so no further request is made for the owner. Contributors are not part of that response and are not fetched.
 
 ## Configuration
 

@@ -86,8 +86,8 @@ fn split_path(path: &str) -> Result<(&str, &str)> {
         .ok_or_else(|| Error::msg("GitHub order path must be owner/name"))
 }
 
-async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result<()> {
-    let payload = repository_fields(payload);
+async fn store(order_id: i64, owner: &str, name: &str, mut payload: Value) -> Result<()> {
+    strip_nuls(&mut payload);
     let github_id = payload
         .get("id")
         .and_then(Value::as_i64)
@@ -100,6 +100,8 @@ async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result
     let (owner, name) = split_path(&full_name)?;
     let owner = owner.to_owned();
     let name = name.to_owned();
+    let owner_id = payload["owner"]["id"].as_i64();
+    let owner_type = payload.get("owner").and_then(|owner| text(owner, "type"));
     let html_url = text(&payload, "html_url");
     let description = text(&payload, "description");
     let homepage = text(&payload, "homepage");
@@ -122,16 +124,18 @@ async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result
     let source_updated_at = text(&payload, "updated_at");
     let repository_id = db::query!(
         "INSERT INTO github.repositories (
-             github_id, owner, name, full_name, html_url, description, homepage, language,
+             github_id, owner, owner_id, owner_type, name, full_name, html_url, description, homepage, language,
              license_spdx, default_branch, stars, forks, watchers, open_issues, archived, disabled, fork,
              pushed_at, source_created_at, source_updated_at, fetched_at, data
          ) VALUES (
-             {github_id}, {owner}, {name}, {full_name}, {html_url}, {description}, {homepage}, {language},
+             {github_id}, {owner}, {owner_id}, {owner_type}, {name}, {full_name}, {html_url}, {description}, {homepage}, {language},
              {license_spdx}, {default_branch}, {stars}, {forks}, {watchers}, {open_issues}, {archived}, {disabled}, {fork},
              {pushed_at}::timestamptz, {source_created_at}::timestamptz, {source_updated_at}::timestamptz, now(), {payload}::jsonb
          )
          ON CONFLICT (github_id) DO UPDATE SET
              owner = excluded.owner,
+             owner_id = excluded.owner_id,
+             owner_type = excluded.owner_type,
              name = excluded.name,
              full_name = excluded.full_name,
              html_url = excluded.html_url,
@@ -166,50 +170,6 @@ async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result
     .statement()
     .await?;
     datio_source_repositories::mark_fetched(order_id).await
-}
-
-/// The repository fields that are stored. Everything else is dropped, above all the owner,
-/// organization and parent objects that describe accounts.
-const STORED_FIELDS: &[&str] = &[
-    "id",
-    "node_id",
-    "full_name",
-    "html_url",
-    "description",
-    "homepage",
-    "language",
-    "license",
-    "topics",
-    "default_branch",
-    "visibility",
-    "size",
-    "stargazers_count",
-    "forks_count",
-    "subscribers_count",
-    "network_count",
-    "open_issues_count",
-    "archived",
-    "disabled",
-    "fork",
-    "is_template",
-    "mirror_url",
-    "has_issues",
-    "has_projects",
-    "has_downloads",
-    "has_wiki",
-    "has_pages",
-    "has_discussions",
-    "pushed_at",
-    "created_at",
-    "updated_at",
-];
-
-fn repository_fields(mut payload: Value) -> Value {
-    if let Value::Object(fields) = &mut payload {
-        fields.retain(|key, _| STORED_FIELDS.contains(&key.as_str()));
-    }
-    strip_nuls(&mut payload);
-    payload
 }
 
 // Postgres rejects NUL in TEXT and in JSONB.

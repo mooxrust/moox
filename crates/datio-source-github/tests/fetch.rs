@@ -254,14 +254,16 @@ async fn keeps_one_github_row_when_a_repository_was_renamed(app: Application) {
 }
 
 #[laravel::test(app = create)]
-async fn stores_repository_fields_without_nul_bytes_or_owner(app: Application) {
+async fn stores_the_whole_response_and_the_owner_without_nul_bytes(app: Application) {
     report("https://github.com/jane/sample", "npm")
         .await
         .unwrap();
     let mut payload = repository_payload("jane/sample", 7);
     payload["description"] = json!("A\u{0} sample");
     payload["topics"] = json!(["php\u{0}"]);
-    payload["owner"] = json!({"login": "jane", "id": 1, "avatar_url": "https://example.com/a"});
+    payload["owner"] =
+        json!({"login": "jane", "id": 1, "type": "User", "avatar_url": "https://example.com/a"});
+    payload["new_field"] = json!({"kept": true});
     payload["parent"] = json!({"full_name": "john/sample", "owner": {"login": "john"}});
     let _http = client::fake()
         .prevent_stray_requests()
@@ -269,7 +271,7 @@ async fn stores_repository_fields_without_nul_bytes_or_owner(app: Application) {
     QueueFetches.dispatch().await.unwrap();
     app.assert_database_has(
         "github.repositories",
-        json!({"full_name": "jane/sample", "description": "A sample"}),
+        json!({"full_name": "jane/sample", "description": "A sample", "owner": "jane", "owner_id": 1, "owner_type": "User"}),
     )
     .await;
     let data = db::query!("SELECT data FROM github.repositories")
@@ -279,8 +281,9 @@ async fn stores_repository_fields_without_nul_bytes_or_owner(app: Application) {
         .unwrap();
     assert_eq!(data["topics"], json!(["php"]));
     assert_eq!(data["stargazers_count"], 10);
-    assert!(data.get("owner").is_none());
-    assert!(data.get("parent").is_none());
+    assert_eq!(data["owner"]["avatar_url"], "https://example.com/a");
+    assert_eq!(data["parent"]["full_name"], "john/sample");
+    assert_eq!(data["new_field"], json!({"kept": true}));
 }
 
 #[laravel::test(app = create)]

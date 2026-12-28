@@ -61,6 +61,16 @@ stable; the `key` is globally unique. A newer definition revision replaces an
 older one, never the reverse. Old implementation code refuses to collect against
 a newer stored definition revision.
 
+## Stored data
+
+Every Datio source stores all data it receives, always. A source may add columns
+for the fields it needs, but it also keeps the rest of the response, including
+fields it does not know yet. Only bytes that Postgres cannot store, such as NUL,
+are removed. Credentials are never part of stored data.
+
+Before a source makes another request, it uses what a response it already
+fetched contains.
+
 ## Tables
 
 All Datio platforms migrate the same `datio` schema:
