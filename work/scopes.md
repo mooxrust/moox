@@ -79,6 +79,9 @@ Wildcards: `moox/*`, `datio/*` and `repo/*` cover a whole product, `datio/datio-
 | Scope | Name | Purpose | State |
 | --- | --- | --- | --- |
 | `moox/moox-test` | Moox Test | Fullstack reference | exists |
+| `moox/moox-dev` | Moox Dev | App that installs the development crates, never a production app | planned |
+| `moox/moox-packer` | Moox Packer | Development crate that generates packs | planned |
+| `moox/moox-storybook` | Moox Storybook | Development crate that shows the shared components | planned |
 | `moox/moox-webshell` | Moox Webshell | Current admin host, to be replaced by Moox Admin according to a [shared admin UI proposal](issues/moox/admin_shared-ui_karc4.md) | exists |
 
 ## Datio

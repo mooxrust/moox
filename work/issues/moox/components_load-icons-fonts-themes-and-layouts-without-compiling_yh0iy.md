@@ -69,6 +69,7 @@ The fonts and icons issues already record that the full catalogs are too large t
 - Layouts are checked so that no harmful code can be imported.
 - The pack contract covers trust: a signature from the Hub, a rule for unsigned uploads, protection against paths outside the pack, size limits when unpacking, and sanitizing of SVG and CSS.
 - Demo content is JSON, not SQL and not compiled Rust. An importer in `moox-plugins` checks for data that would be overwritten before it writes.
+- Moox Packer generates packs of every kind. It is a development crate and is not installed in production. See [Moox Packer](packer_generate-packs-with-moox-packer_e5kg4.md) and [development crates](dev_keep-development-crates-out-of-production_a6asq.md).
 - Packs do not need npm. npm stays the frontend build of the Vite packages.
 - The existing decisions on [icons](icons_provide-switchable-icon-sets-as-separate-packages_qf8l7.md), [fonts](fonts_provide-self-hosted-fonts-with-access-to-the-full-catalog_uw800.md), [admin themes](admin_themes_ftxjg.md) and [website pages](theme_website-pages_k4k1j.md) stay in force.
 
@@ -95,6 +96,7 @@ yh0iy  contract (this issue)
       syytf  use shipped theme packs               blocked_by wlhjb
       gz1si  use shipped layout packs              blocked_by wlhjb, mew9a
       pezsz  Hub lists packs on moox.org           blocked_by wlhjb
+    e5kg4  Moox Packer generates packs            blocked_by pcau7
     m1lxq  Plugins load and upload                 blocked_by pcau7
       tgh4n  Plugins fetch from Hub                blocked_by m1lxq, pezsz
   axvbh  activate demo packs                       blocked_by juxgf, f9d8f, syytf, gz1si, m1lxq
@@ -227,9 +229,9 @@ These questions stay on this contract until the concept review assigns or decide
 
 - Whether a separate crate such as `moox-packs` reads packs, or `moox-plugins` becomes mandatory.
 - Whether media assets are a pack kind of their own.
-- How Hub, Package Registry, Builder and Designer divide the work on packs, packages and crates.
+- How Hub, Package Registry, Builder, Designer and Packer divide the work on packs, packages and crates.
 - Media Library has no scope in [`work/scopes.md`](../../scopes.md) yet.
-- Pack, Layout and Demo pack are not yet in the README nomenclature. The entry for Theme still says "Website templates, styles and assets", while templates now belong to a layout.
+- Pack, Layout and Demo pack are not yet in the README nomenclature. The entry for Theme is corrected.
 - Whether the earlier icon decision that every set is its own package now means a pack. Proposal: yes.
 
 Moved to child issues:

@@ -33,6 +33,7 @@ None.
 | [Use shipped theme packs for admin and website](work/issues/moox/theme_use-shipped-theme-packs-for-admin-and-website_syytf.md) | feature | `moox/moox-theme` | no |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
 | [Manage users in the admin panel](work/issues/moox/user_management_x0jb5.md) | feature | `moox/moox-user` | no |
+| [Route website requests through Moox Web](work/issues/moox/web_route-website-requests-through-moox-web_mew9a.md) | feature | `moox/moox-web` | no |
 | [Use shipped layout packs for website pages](work/issues/moox/web_use-shipped-layout-packs-for-website-pages_gz1si.md) | feature | `moox/moox-web` | no |
 | [Rename scopes to parts and list them by app](work/issues/repo/xtask_rename-scopes-to-parts_iwdoa.md) | task | `repo/xtask` | no |
 
@@ -53,20 +54,20 @@ None.
 | [Support platform and tenant admin themes](work/issues/moox/admin_themes_ftxjg.md) | feature | `moox/moox-admin` | no |
 | [Add the website definition and headless mode to Moox API](work/issues/moox/api_website_eswoq.md) | feature | `moox/moox-api` | no |
 | [Activate demo packs as complete starter sites](work/issues/moox/demo_activate-demo-packs-as-complete-starter-sites_axvbh.md) | feature | `moox/moox-demo` | no |
+| [Keep development crates out of production](work/issues/moox/dev_keep-development-crates-out-of-production_a6asq.md) | feature | `moox/moox-dev` | no |
 | [Register Moox Jobs as an area of the shared admin](work/issues/moox/jobs_admin-area_brac1.md) | feature | `moox/moox-jobs` | no |
 | [Convert the Jobs UI to the shared admin components and layouts](work/issues/moox/jobs_convert-the-jobs-ui-to-the-shared-admin-components-and-layouts_dc7k0.md) | feature | `moox/moox-jobs` | no |
 | [Complete dialogs, messages and toasts in the Jobs UI](work/issues/moox/jobs_dialogs_dwxf1.md) | feature | `moox/moox-jobs` | no |
 | [Notify operators about failures and stale workers](work/issues/moox/jobs_notifications_c60ww.md) | feature | `moox/moox-jobs` | no |
+| [Generate packs with Moox Packer](work/issues/moox/packer_generate-packs-with-moox-packer_e5kg4.md) | feature | `moox/moox-packer` | no |
 | [Fetch packs from Moox Hub with Plugins](work/issues/moox/plugins_fetch-packs-from-moox-hub-with-plugins_tgh4n.md) | feature | `moox/moox-plugins` | no |
 | [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
 | [Finish tenancy work that waits on later crates and open decisions](work/issues/moox/tenancy_follow-up_jn8nj.md) | feature | `moox/moox-tenancy` | no |
 | [Build website templates and content pages](work/issues/moox/theme_website-pages_k4k1j.md) | feature | `moox/moox-theme` | no |
-| [Route website requests through Moox Web](work/issues/moox/web_route-website-requests-through-moox-web_mew9a.md) | feature | `moox/moox-web` | no |
 | [Define test coverage targets and quality gates](work/issues/repo/all_quality-gates_d3d4f.md) | task | `repo/*` | no |
 | [Ensure reproducible builds and pin dependency versions](work/issues/repo/all_reproducible-builds_xxs7l.md) | task | `repo/*` | no |
 | [Introduce supply chain security, dependency auditing and license checks](work/issues/repo/all_supply-chain_ta1lg.md) | task | `repo/*` | no |
 | [Reduce AI agent token consumption and operating costs](work/issues/repo/docs_agent-token-cost_n2048.md) | task | `repo/docs` | no |
-| [Separate theme and layout in the README nomenclature](work/issues/repo/docs_separate-theme-and-layout-in-the-nomenclature_vxhz4.md) | docs | `repo/docs` | yes |
 | [Compose features per app](work/issues/repo/xtask_app-composition_goio0.md) | feature | `repo/xtask` | no |
 | [Package and install apps outside the monorepo](work/issues/repo/xtask_packaging_hhj9g.md) | feature | `repo/xtask` | no |
 | [Automate component releases and changelogs](work/issues/repo/xtask_release_zfnzz.md) | feature | `repo/xtask` | no |

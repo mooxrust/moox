@@ -38,10 +38,13 @@ These names are proposals, not decided:
 - Themes: the current default token set, plus one named alternative such as Catppuccin or Tokyo Night.
 - Layouts: one default website layout, plus one or two variants.
 
+[Moox Packer](packer_generate-packs-with-moox-packer_e5kg4.md) later generates packs. Whether the first packs wait for it is open.
+
 Iconify and Fontsource may supply original files. The shipped pack is the Moox archive, not an npm package.
 
 ## Open
 
+- Whether the first packs are built by hand or with Moox Packer. Proposal: by hand, so the format is proven before a tool depends on it.
 - Which exact packs belong to the first preselection, and who maintains it.
 - How the preselection ships beside the binary.
 - Whether the first theme packs include a font and icon reference, or only CSS variables.

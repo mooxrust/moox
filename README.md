@@ -141,7 +141,7 @@ Under `0.x`, the public API is not yet stable. As the Moox development conventio
 | Suite | Apps that share a hyphen prefix, for example `datio-*` |
 | Resource | Migration, model, table, form and blocks |
 | Block | Editor block with a website representation |
-| Theme | Website templates, styles and assets |
+| Theme | Colors, fonts, radii, spacing and shadows as CSS variables, with optional extra CSS, for admin and website. It contains no templates |
 | Harness | The environment and tools through which an AI worker operates |
 | Model | The AI model used by a worker |
 | Worker | A concrete working instance identified by a user and worker label |

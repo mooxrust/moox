@@ -22,7 +22,7 @@ Layouts and theme tokens come from shipped packs, used first in [gz1si](web_use-
 
 The website stack from the [root README](../../../README.md#frontend-website) names Unpoly, Motion and optional React islands. None of them is wired. This issue replaces the earlier issue that covered only their wiring.
 
-- A theme owns design, layouts and partials.
+- A theme pack owns the design tokens. A layout pack owns the website templates and partials.
 - `moox-web` connects themes, the website API and routing, and supports several themes.
 - Layouts for typical pages, such as start page, content page, list and article, with header, footer and navigation.
 - Pages work without JavaScript. Unpoly improves them, and islands load only where they are used.

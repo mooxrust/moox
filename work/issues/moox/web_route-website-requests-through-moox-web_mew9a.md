@@ -3,7 +3,7 @@ id: mew9a
 title: Route website requests through Moox Web
 type: feature
 status: open
-priority: 4
+priority: 2
 scope: [moox/moox-web]
 affects: [moox/moox-theme, moox/moox-test, repo/docs]
 parent:
@@ -23,7 +23,7 @@ The [website templates](theme_website-pages_k4k1j.md) need a route that can rend
 ## Decided by the maintainer
 
 - `moox-web` owns the connection between theme, API and routing.
-- A theme owns design, layouts and partials.
+- A theme pack owns the design tokens. A layout pack owns the website templates and partials. The [pack contract](components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md) separates the two.
 
 ## Open
 

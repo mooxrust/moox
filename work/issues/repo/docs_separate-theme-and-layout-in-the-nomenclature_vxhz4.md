@@ -2,7 +2,7 @@
 id: vxhz4
 title: Separate theme and layout in the README nomenclature
 type: docs
-status: active
+status: done
 priority: 4
 scope: [repo/docs]
 affects: []
