@@ -3,6 +3,7 @@ pub mod archives;
 mod dump;
 mod index;
 pub mod jobs;
+mod nul;
 mod refresh;
 mod status;
 

@@ -46,7 +46,7 @@ pub(crate) async fn krate(api: &Api, name: &str) -> Result<()> {
         .await?;
         return Ok(());
     };
-    let lines = crate::index::sparse_versions(api.client(), name)
+    let index = crate::index::sparse_file(api.client(), name)
         .await?
         .ok_or_else(|| Error::msg(format!("Missing sparse index for existing crate {name}")))?;
     let owners: Owners = api.get(&format!("{path}/owners")).await?;
@@ -55,7 +55,7 @@ pub(crate) async fn krate(api: &Api, name: &str) -> Result<()> {
         let crate_id = store_crate(&details.krate).await?;
         let versions = Value::Array(details.versions);
         store_versions(crate_id, &versions).await?;
-        crate::index::store_sparse(crate_id, lines).await?;
+        crate::index::store(crate_id, index).await?;
         store_default_version(crate_id, &details.krate).await?;
         store_taxonomy(
             crate_id,

@@ -85,8 +85,13 @@ lag. There is no `GO_MODE`. The index runs in every mode.
 
 - Schema `go_registry`: `modules` (path, `details_checked_at`), `versions`
   (`indexed_at`, `manifest_status` `pending`/`parsed`/`unavailable`/`unparsed`,
-  `go_mod`, `go_version`, `toolchain`, `dependencies` as JSONB, `info`),
+  `go_mod`, `go_version`, `toolchain`, `dependencies` as JSONB, `info`,
+  `index_extra` for index fields the source does not know),
+  `vulnerabilities` (one row per module of the vulnerability index with its
+  whole entry; `removed_at` marks a module that left the index),
   `sync_state` (cursor, counters, `caught_up`, `finalized_at`).
+- All received data is stored. Only NUL bytes are removed, because Postgres
+  cannot store them.
 - The source does not provide REST routes.
 
 ## Configuration

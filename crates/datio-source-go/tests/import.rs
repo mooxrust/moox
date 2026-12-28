@@ -1,6 +1,6 @@
 use datio_source_go::{
     GoProvider, catalog,
-    jobs::{DiscoverModules, FetchManifests, FetchModuleDetails},
+    jobs::{DiscoverModules, FetchManifests, FetchModuleDetails, FetchVulnerabilities},
 };
 use laravel::{db, http::client, testing::prelude::*};
 use serde_json::json;
@@ -112,5 +112,78 @@ async fn go_import_replays_timestamp_boundaries_and_exposes_manifest_dependencie
         }),
     )
     .await;
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn received_go_data_is_stored_whole_without_nul_bytes(
+    app: Application,
+) -> laravel::Result<()> {
+    let _http = client::fake()
+        .prevent_stray_requests()
+        .with(
+            "*/index?limit=2000",
+            r#"{"Path":"example.com/a","Version":"v1.0.0","Timestamp":"2026-01-02T03:04:05Z","Unknown":{"kept":true}}
+{"Path":"example.com/b","Version":"v1.0.0","Timestamp":"2026-01-02T03:04:06Z"}"#,
+        )
+        .with(
+            "*/example.com/a/@v/v1.0.0.mod",
+            "module example.com/a\n\ngo 1.24.0 // a\u{0}b\n",
+        )
+        .with("*/example.com/b/@v/v1.0.0.mod", 410)
+        .with(
+            "*/example.com/a/@v/v1.0.0.info",
+            json!({"Version":"v1.0.0","Unknown":"a\u{0}b"}),
+        )
+        .with("*/example.com/b/@v/v1.0.0.info", 410);
+    app.job(DiscoverModules).await.assert_succeeded();
+    app.job(FetchManifests).await.assert_succeeded();
+    let stored = db::query!(
+        "SELECT jsonb_agg(jsonb_build_array(index_extra, go_mod, manifest_status, info) ORDER BY id)
+         FROM go_registry.versions"
+    )
+    .scalar::<serde_json::Value>()
+    .await?;
+    assert_eq!(
+        stored,
+        Some(json!([
+            [{"Unknown":{"kept":true}}, "module example.com/a\n\ngo 1.24.0 // ab\n", "parsed",
+             {"Version":"v1.0.0","Unknown":"ab"}],
+            [null, null, "unavailable", null]
+        ]))
+    );
+    let extra_is_null =
+        db::query!("SELECT count(*) FROM go_registry.versions WHERE index_extra IS NULL")
+            .scalar::<i64>()
+            .await?;
+    assert_eq!(extra_is_null, Some(1));
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn the_vulnerability_index_is_stored_and_keeps_removed_modules(
+    app: Application,
+) -> laravel::Result<()> {
+    let first =
+        json!({"path":"example.com/a","vulns":[{"id":"GO-2026-0001","fixed":"1.2.0"}],"unknown":1});
+    let second = json!({"path":"example.com/b","vulns":[{"id":"GO-2026-0002"}]});
+    let updated = json!({"path":"example.com/b","vulns":[]});
+    let _http = client::fake().prevent_stray_requests().with(
+        "https://vuln.go.dev/index/modules.json",
+        client::sequence()
+            .push(json!([first, second]))
+            .push(json!([updated]))
+            .push(json!([])),
+    );
+    app.job(FetchVulnerabilities).await.assert_succeeded();
+    app.job(FetchVulnerabilities).await.assert_succeeded();
+    app.job(FetchVulnerabilities).await.assert_failed();
+    let stored = db::query!(
+        "SELECT jsonb_agg(jsonb_build_array(data, removed_at IS NOT NULL) ORDER BY path)
+         FROM go_registry.vulnerabilities"
+    )
+    .scalar::<serde_json::Value>()
+    .await?;
+    assert_eq!(stored, Some(json!([[first, true], [updated, false]])));
     Ok(())
 }

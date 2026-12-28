@@ -2,7 +2,7 @@
 id: oj155
 title: Store all data received from crates.io and Go
 type: bug
-status: active
+status: done
 priority: 4
 scope:
 - datio/datio-source-crates-io

@@ -378,6 +378,7 @@ async fn refresh_versions_drains_more_than_a_handful_of_crates(
         .await?
         .unwrap_or_default();
     assert_eq!(pending, 0);
+    app.assert_database_count("crates_io.index_files", 12).await;
     Ok(())
 }
 
@@ -449,5 +450,50 @@ async fn snapshot_at(snapshot: &str) -> laravel::Result<()> {
     let metadata = json!({"timestamp": snapshot});
     db::query!("INSERT INTO crates_io.dump_import (snapshot_at, imported_at, metadata) VALUES ({snapshot}::timestamptz, now(), {metadata})")
         .statement().await?;
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn index_files_and_api_responses_are_stored_whole_without_nul_bytes(
+    app: Application,
+) -> laravel::Result<()> {
+    snapshot().await?;
+    db::query!(
+        "INSERT INTO crates_io.pending_crates (name, requested_at) VALUES ('good', '2026-01-01T00:01:00Z')"
+    )
+    .statement()
+    .await?;
+    let first = json!({"name":"good","vers":"1.0.0","deps":[],"yanked":false,"pubtime":"2026-01-02T00:00:00Z",
+                       "features2":{"extra":["dep:x"]},"v":2,"unknown":{"kept":true}});
+    let second = json!({"name":"good","vers":"1.1.0","deps":[],"yanked":true,"unknown":"a\u{0}b"});
+    let _http = client::fake()
+        .prevent_stray_requests()
+        .with("*/crates/good/owners", json!({"users":[]}))
+        .with(
+            "https://index.crates.io/go/od/good",
+            format!("{first}\n{second}\n"),
+        )
+        .with("*/crates/good", json!({
+            "crate":{"name":"good","description":"A\u{0} crate","created_at":"2025-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z",
+                     "downloads":42,"trustpub_only":false,"default_version":"1.0.0","num_versions":1},
+            "categories":[], "keywords":[],
+            "versions":[{"id":71,"num":"1.0.0","created_at":"2026-01-02T00:00:00Z","updated_at":"2026-01-02T00:00:00Z",
+                         "yanked":false,"features":{},"downloads":10,"crate_size":42,"checksum":"aa","published_by":null}]
+        }));
+    app.job(RefreshCrates).await.assert_succeeded();
+
+    let mut stored = second.clone();
+    stored["unknown"] = json!("ab");
+    assert_eq!(
+        db::query!("SELECT lines FROM crates_io.index_files WHERE path='go/od/good'")
+            .scalar::<serde_json::Value>()
+            .await?,
+        Some(json!([first, stored]))
+    );
+    app.assert_database_has(
+        "crates_io.crates",
+        json!({"name":"good","description":"A crate"}),
+    )
+    .await;
     Ok(())
 }

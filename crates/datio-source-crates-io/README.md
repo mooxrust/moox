@@ -84,8 +84,11 @@ per UTC day after 03:00, and only while the stored snapshot predates that day.
 | `HarvestRepositories` | Reports stored crate repository URLs to the shared order table | every minute | no |
 
 All API requests share one budget of 1 request per second, tracked in
-`crates_io.api_requests`. Every API response is stored unchanged in
-`crates_io.api_responses`. There is no catalog rotation.
+`crates_io.api_requests`. Every API response is stored whole in
+`crates_io.api_responses`, and every fetched sparse index file in
+`crates_io.index_files`, one row per crate with all lines and fields. Only NUL
+bytes are removed, because Postgres cannot store them. Index files appear as
+crates change; for all crates the table would take about 1.5 GB. There is no catalog rotation.
 
 ### Modes
 
@@ -275,7 +278,7 @@ new snapshot.
 | Dump tables | Replaced by the snapshot T |
 | `version_downloads` | Only the days inside the new dump's 90-day window are replaced; older rows stay |
 | Archive cursor in `sync_state` | Stays |
-| `api_responses`, `api_requests` | Stay; the dump does not contain them |
+| `api_responses`, `index_files`, `api_requests` | Stay; the dump does not contain them |
 | `pending_crates`, change cursor | Reset to T (cursor: last index commit at or before T); the catch-up fills them again |
 
 Crates are identified by their canonical name (lowercase, `-` and `_`
