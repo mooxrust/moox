@@ -71,6 +71,7 @@ impl FetchRepository {
                 observe(&limit).await?;
             }
             Fetch::Limited { limit } => pause(&limit).await?,
+            Fetch::Unauthorized => pause_unauthorized().await?,
             Fetch::Failed => {
                 datio_source_repositories::mark_failed(self.order_id).await?;
             }
@@ -181,7 +182,17 @@ async fn observe(limit: &Limit) -> Result<()> {
 }
 
 async fn pause(limit: &Limit) -> Result<()> {
-    let seconds = wait_seconds(limit);
+    pause_for(wait_seconds(limit)).await
+}
+
+async fn pause_unauthorized() -> Result<()> {
+    if !paused().await? {
+        tracing::warn!("GitHub authentication failed; pausing fetch dispatch");
+    }
+    pause_for(3600).await
+}
+
+async fn pause_for(seconds: i64) -> Result<()> {
     db::query!(
         "UPDATE github.sync_state
          SET paused_until = now() + ({seconds} * interval '1 second')"

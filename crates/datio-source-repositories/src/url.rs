@@ -102,7 +102,7 @@ fn normalize_input(raw: &str) -> Option<String> {
         if first.contains('.') {
             return Some(format!("https://{raw}"));
         }
-        if !first.is_empty() && !rest.is_empty() && !rest.contains('/') {
+        if !first.is_empty() && !first.starts_with('@') && !rest.is_empty() && !rest.contains('/') {
             return Some(format!("https://github.com/{raw}"));
         }
     }

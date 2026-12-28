@@ -149,6 +149,82 @@ async fn pauses_after_a_github_rate_limit(app: Application) {
 }
 
 #[laravel::test(app = create)]
+async fn pauses_after_a_secondary_github_rate_limit(app: Application) {
+    report("https://github.com/laravel/framework", "packagist")
+        .await
+        .unwrap();
+    let _http = client::fake().prevent_stray_requests().with(
+        "https://api.github.com/repos/laravel/framework",
+        client::response()
+            .status(403)
+            .header("X-RateLimit-Remaining", "42")
+            .json(json!({
+                "message": "You have exceeded a secondary rate limit"
+            })),
+    );
+    QueueFetches.dispatch().await.unwrap();
+    app.assert_database_has(
+        "repositories.orders",
+        json!({
+            "path": "laravel/framework",
+            "fetch_status": "pending"
+        }),
+    )
+    .await;
+    app.assert_database_count("github.repositories", 0).await;
+}
+
+#[laravel::test(app = create)]
+async fn marks_a_blocked_github_repository_failed(app: Application) {
+    report("https://github.com/laravel/blocked", "packagist")
+        .await
+        .unwrap();
+    let _http = client::fake().prevent_stray_requests().with(
+        "https://api.github.com/repos/laravel/blocked",
+        client::response()
+            .status(403)
+            .header("X-RateLimit-Remaining", "42")
+            .json(json!({
+                "message": "Repository access blocked"
+            })),
+    );
+    QueueFetches.dispatch().await.unwrap();
+    app.assert_database_has(
+        "repositories.orders",
+        json!({
+            "path": "laravel/blocked",
+            "fetch_status": "failed"
+        }),
+    )
+    .await;
+}
+
+#[laravel::test(app = create)]
+async fn pauses_after_github_authentication_fails(app: Application) {
+    report("https://github.com/laravel/framework", "packagist")
+        .await
+        .unwrap();
+    report("https://github.com/laravel/octane", "packagist")
+        .await
+        .unwrap();
+    let _http = client::fake().prevent_stray_requests().with(
+        "https://api.github.com/repos/laravel/framework",
+        client::response().status(401),
+    );
+    QueueFetches.dispatch().await.unwrap();
+    app.assert_database_has(
+        "repositories.orders",
+        json!({
+            "path": "laravel/framework",
+            "fetch_status": "pending"
+        }),
+    )
+    .await;
+    QueueFetches.dispatch().await.unwrap();
+    app.assert_database_count("github.repositories", 0).await;
+}
+
+#[laravel::test(app = create)]
 async fn keeps_one_github_row_when_a_repository_was_renamed(app: Application) {
     report("https://github.com/laravel/old-name", "packagist")
         .await

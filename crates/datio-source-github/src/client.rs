@@ -16,6 +16,7 @@ pub enum Fetch {
     Found { payload: Value, limit: Limit },
     Missing { limit: Limit },
     Limited { limit: Limit },
+    Unauthorized,
     Failed,
 }
 
@@ -62,8 +63,11 @@ impl Github {
                 .map(|payload| Fetch::Found { payload, limit })
                 .map_err(|_| Error::msg("Invalid GitHub JSON")),
             429 => Ok(Fetch::Limited { limit }),
-            403 if rate_limited(&limit) => Ok(Fetch::Limited { limit }),
-            401 | 500..=599 => Err(Error::msg(format!(
+            403 if forbidden_rate_limited(&limit, response.text().as_ref()) => {
+                Ok(Fetch::Limited { limit })
+            }
+            401 => Ok(Fetch::Unauthorized),
+            500..=599 => Err(Error::msg(format!(
                 "GitHub repository request failed with {}",
                 response.status().as_u16()
             ))),
@@ -76,6 +80,8 @@ fn header_i64(value: Option<&str>) -> Option<i64> {
     value.and_then(|value| value.trim().parse().ok())
 }
 
-fn rate_limited(limit: &Limit) -> bool {
-    limit.remaining == Some(0) || limit.retry_after.is_some()
+fn forbidden_rate_limited(limit: &Limit, body: &str) -> bool {
+    limit.remaining == Some(0)
+        || limit.retry_after.is_some()
+        || body.to_ascii_lowercase().contains("rate limit")
 }

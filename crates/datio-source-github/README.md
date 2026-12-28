@@ -26,7 +26,7 @@ This source fetches public GitHub repository records for pending orders whose ho
 
 GitHub rows are keyed by `github_id`. Each order keeps its own link, so a renamed repository can satisfy both the old and the new order.
 
-The client honours `Retry-After`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. A rate limit pauses dispatch and leaves the order pending. Permanent 4xx responses mark the order `failed`. HTTP 404 marks it `skipped`. Without `GITHUB_TOKEN` the dispatcher queues one order per run.
+The client honours `Retry-After`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. A rate limit pauses dispatch and leaves the order pending. A 403 whose body mentions a rate limit is treated as a secondary limit and pauses for at least one minute. HTTP 401 pauses dispatch for one hour. Permanent 4xx responses mark the order `failed`. HTTP 404 marks it `skipped`. Without `GITHUB_TOKEN` the dispatcher queues one order per run.
 
 Contributor identities are not stored.
 

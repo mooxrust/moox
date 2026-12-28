@@ -9,7 +9,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
              github_id bigint NOT NULL UNIQUE,
              owner text NOT NULL,
              name text NOT NULL,
-             full_name text NOT NULL UNIQUE,
+             full_name text NOT NULL,
              html_url text,
              description text,
              homepage text,

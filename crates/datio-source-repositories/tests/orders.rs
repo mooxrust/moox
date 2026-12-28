@@ -43,6 +43,7 @@ fn parses_common_github_repository_urls() {
     let shorthand = parse_repository_url("gitlab:group/sub/project").unwrap();
     assert_eq!(shorthand.path, "group/sub/project");
     assert!(parse_repository_url("https://example.com").is_none());
+    assert!(parse_repository_url("@scope/pkg").is_none());
 }
 
 #[laravel::test(app = create)]
