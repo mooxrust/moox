@@ -41,6 +41,7 @@ None.
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Build the admin shell and layouts](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
+| [Fetch packs from Moox Hub with Plugins](work/issues/moox/plugins_fetch-packs-from-moox-hub-with-plugins_tgh4n.md) | feature | `moox/moox-plugins` | no |
 
 ### P4 — Important
 
