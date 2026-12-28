@@ -53,6 +53,7 @@ None.
 | [Provide a shared SSE layer for admin packages](work/issues/moox/admin_shared-sse_vjjq1.md) | feature | `moox/moox-admin` | no |
 | [Support platform and tenant admin themes](work/issues/moox/admin_themes_ftxjg.md) | feature | `moox/moox-admin` | no |
 | [Add the website definition and headless mode to Moox API](work/issues/moox/api_website_eswoq.md) | feature | `moox/moox-api` | no |
+| [Activate demo packs as complete starter sites](work/issues/moox/demo_activate-demo-packs-as-complete-starter-sites_axvbh.md) | feature | `moox/moox-demo` | no |
 | [Register Moox Jobs as an area of the shared admin](work/issues/moox/jobs_admin-area_brac1.md) | feature | `moox/moox-jobs` | no |
 | [Convert the Jobs UI to the shared admin components and layouts](work/issues/moox/jobs_convert-the-jobs-ui-to-the-shared-admin-components-and-layouts_dc7k0.md) | feature | `moox/moox-jobs` | no |
 | [Complete dialogs, messages and toasts in the Jobs UI](work/issues/moox/jobs_dialogs_dwxf1.md) | feature | `moox/moox-jobs` | no |
