@@ -24,6 +24,7 @@ None.
 | [Load icons, fonts, themes and layouts without compiling](work/issues/moox/components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md) | feature | `moox/moox-components` | no |
 | [Provide self-hosted fonts with access to the full catalog](work/issues/moox/fonts_provide-self-hosted-fonts-with-access-to-the-full-catalog_uw800.md) | feature | `moox/moox-fonts` | no |
 | [Provide switchable icon sets as separate packages](work/issues/moox/icons_provide-switchable-icon-sets-as-separate-packages_qf8l7.md) | feature | `moox/moox-icons` | no |
+| [Use shipped icon packs in admin, web and mail](work/issues/moox/icons_use-shipped-icon-packs-in-admin-web-and-mail_juxgf.md) | feature | `moox/moox-icons` | no |
 | [Enforce roles and permissions across admin and REST](work/issues/moox/permission_access-control_ycloa.md) | feature | `moox/moox-permission` | no |
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
