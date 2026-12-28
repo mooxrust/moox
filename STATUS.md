@@ -28,6 +28,7 @@ None.
 | [Use shipped icon packs in admin, web and mail](work/issues/moox/icons_use-shipped-icon-packs-in-admin-web-and-mail_juxgf.md) | feature | `moox/moox-icons` | no |
 | [Enforce roles and permissions across admin and REST](work/issues/moox/permission_access-control_ycloa.md) | feature | `moox/moox-permission` | no |
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
+| [Use shipped theme packs for admin and website](work/issues/moox/theme_use-shipped-theme-packs-for-admin-and-website_syytf.md) | feature | `moox/moox-theme` | no |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
 | [Manage users in the admin panel](work/issues/moox/user_management_x0jb5.md) | feature | `moox/moox-user` | no |
 | [Rename scopes to parts and list them by app](work/issues/repo/xtask_rename-scopes-to-parts_iwdoa.md) | task | `repo/xtask` | no |
