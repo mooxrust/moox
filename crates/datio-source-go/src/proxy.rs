@@ -1,18 +1,21 @@
 use laravel::http::client;
 use laravel::time::ToSpan;
 use laravel::{Error, Result};
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde::Deserialize;
+use serde_json::{Map, Value};
 use tokio::sync::Semaphore;
 
 pub(crate) const PAGE_SIZE: usize = 2_000;
 
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all(deserialize = "PascalCase"))]
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub(crate) struct IndexEntry {
     pub(crate) path: String,
     pub(crate) version: String,
     pub(crate) timestamp: String,
+    /// Every field the index adds later.
+    #[serde(flatten)]
+    pub(crate) extra: Map<String, Value>,
 }
 
 pub(crate) struct Registry {

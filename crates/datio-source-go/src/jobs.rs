@@ -185,7 +185,16 @@ async fn save_page(
     entries: &[IndexEntry],
     caught_up: bool,
 ) -> Result<bool> {
-    let entries = serde_json::to_value(entries).map_err(|error| Error::msg(error.to_string()))?;
+    let mut entries: Value = entries
+        .iter()
+        .map(|entry| {
+            json!({
+                "path": entry.path, "version": entry.version, "timestamp": entry.timestamp,
+                "extra": (!entry.extra.is_empty()).then_some(&entry.extra),
+            })
+        })
+        .collect();
+    crate::nul::strip(&mut entries);
     let polled_at = laravel::now().timestamp();
     db::transaction(async |_| {
         let current = db::query!("SELECT cursor FROM go_registry.sync_state FOR UPDATE")
@@ -197,8 +206,8 @@ async fn save_page(
         }
         db::query!(
             "WITH entries AS (
-                 SELECT path, version, timestamp FROM jsonb_to_recordset({entries}::jsonb)
-                     AS r(path text, version text, timestamp timestamptz)
+                 SELECT path, version, timestamp, extra FROM jsonb_to_recordset({entries}::jsonb)
+                     AS r(path text, version text, timestamp timestamptz, extra jsonb)
              ), new_modules AS (
                  INSERT INTO go_registry.modules (path)
                  SELECT DISTINCT path FROM entries ORDER BY path
@@ -208,8 +217,8 @@ async fn save_page(
                  UNION ALL
                  SELECT id, path FROM go_registry.modules WHERE path IN (SELECT path FROM entries)
              ), new_versions AS (
-                 INSERT INTO go_registry.versions (module_id, version, indexed_at)
-                 SELECT modules.id, entries.version, entries.timestamp
+                 INSERT INTO go_registry.versions (module_id, version, indexed_at, index_extra)
+                 SELECT modules.id, entries.version, entries.timestamp, nullif(entries.extra, 'null'::jsonb)
                  FROM entries JOIN modules ON modules.path = entries.path
                  ORDER BY entries.timestamp, entries.path, entries.version
                  ON CONFLICT (module_id, version) DO NOTHING RETURNING id
@@ -311,7 +320,10 @@ async fn store_version(id: i64, fetched: &FetchedVersion) -> Result<()> {
         store_manifest(id, fetched.manifest.as_deref()).await?;
     }
     if fetched.info_wanted {
-        let info = fetched.info.clone();
+        let mut info = fetched.info.clone();
+        if let Some(info) = &mut info {
+            crate::nul::strip(info);
+        }
         let checked_at = laravel::now().timestamp();
         db::query!(
             "UPDATE go_registry.versions SET info={info}, info_checked_at={checked_at} WHERE id={id}"
@@ -416,8 +428,9 @@ impl FetchModuleDetails {
 }
 
 async fn store_manifest(id: i64, raw: Option<&str>) -> Result<()> {
-    let go_mod = raw.filter(|text| !text.contains('\0'));
+    let go_mod = raw.map(|text| text.replace('\0', ""));
     let parsed = go_mod
+        .as_deref()
         .and_then(|text| text.parse::<GoMod>().ok())
         .filter(|manifest| !manifest.module.is_empty());
     let (status, go_version, toolchain, dependencies) = match parsed {
@@ -472,13 +485,46 @@ impl FetchVulnerabilities {
         }
         let mut registry = Registry::new();
         let modules = registry.vulnerabilities().await?;
+        store_vulnerabilities(modules).await?;
         let fetched_at = laravel::now().timestamp();
         db::query!(
             "UPDATE go_registry.sync_state SET last_manifest_at = coalesce(last_manifest_at, {fetched_at})"
         )
         .statement()
         .await?;
-        let _ = modules;
         Ok(())
     }
+}
+
+/// Keeps one row per module with everything the index says about it. A module that leaves the
+/// index keeps its last data and is marked as removed.
+async fn store_vulnerabilities(mut modules: Value) -> Result<()> {
+    crate::nul::strip(&mut modules);
+    let complete = modules.as_array().is_some_and(|modules| {
+        !modules.is_empty() && modules.iter().all(|module| module["path"].is_string())
+    });
+    if !complete {
+        return Err(Error::msg("Invalid Go vulnerability index"));
+    }
+    db::transaction(async |_| {
+        db::query!(
+            "INSERT INTO go_registry.vulnerabilities (path, data)
+             SELECT DISTINCT ON (module->>'path') module->>'path', module
+             FROM jsonb_array_elements({modules}::jsonb) module
+             ON CONFLICT (path) DO UPDATE SET data = excluded.data, fetched_at = excluded.fetched_at,
+                 removed_at = NULL"
+        )
+        .statement()
+        .await?;
+        db::query!(
+            "UPDATE go_registry.vulnerabilities SET removed_at = now()
+             WHERE removed_at IS NULL AND path NOT IN (
+                 SELECT module->>'path' FROM jsonb_array_elements({modules}::jsonb) module
+             )"
+        )
+        .statement()
+        .await?;
+        Ok(())
+    })
+    .await
 }

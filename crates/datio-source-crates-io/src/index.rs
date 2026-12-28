@@ -24,6 +24,13 @@ struct IndexDep {
     package: Option<String>,
 }
 
+/// A sparse index file: the fields the catalog uses, and every line as it was received.
+pub(crate) struct IndexFile {
+    path: String,
+    lines: Vec<IndexLine>,
+    raw: Value,
+}
+
 pub(crate) fn sparse_path(name: &str) -> Result<String> {
     let name = name.to_ascii_lowercase();
     if name.is_empty()
@@ -42,10 +49,7 @@ pub(crate) fn sparse_path(name: &str) -> Result<String> {
     })
 }
 
-pub(crate) async fn sparse_versions(
-    client: &client::Client,
-    name: &str,
-) -> Result<Option<Vec<IndexLine>>> {
+pub(crate) async fn sparse_file(client: &client::Client, name: &str) -> Result<Option<IndexFile>> {
     let path = sparse_path(name)?;
     let response = client
         .get(format!("https://index.crates.io/{path}"))
@@ -55,17 +59,24 @@ pub(crate) async fn sparse_versions(
     }
     let response = response.ensure_successful()?;
     let body = response.text();
-    let mut versions = Vec::new();
+    let invalid = |error| Error::msg(format!("Invalid sparse index line for {name}: {error}"));
+    let mut lines = Vec::new();
+    let mut raw = Vec::new();
     for line in body.lines().filter(|line| !line.is_empty()) {
-        versions.push(serde_json::from_str(line).map_err(|error| {
-            Error::msg(format!("Invalid sparse index line for {name}: {error}"))
-        })?);
+        let mut line: Value = serde_json::from_str(line).map_err(invalid)?;
+        crate::nul::strip(&mut line);
+        lines.push(IndexLine::deserialize(&line).map_err(invalid)?);
+        raw.push(line);
     }
-    Ok(Some(versions))
+    Ok(Some(IndexFile {
+        path,
+        lines,
+        raw: Value::Array(raw),
+    }))
 }
 
 pub(crate) async fn apply_sparse(client: &client::Client, name: &str) -> Result<bool> {
-    let Some(lines) = sparse_versions(client, name).await? else {
+    let Some(file) = sparse_file(client, name).await? else {
         let now = laravel::now().timestamp();
         db::query!(
             "UPDATE crates_io.crates SET removed_at = coalesce(removed_at, {now})
@@ -80,13 +91,35 @@ pub(crate) async fn apply_sparse(client: &client::Client, name: &str) -> Result<
     )
     .scalar()
     .await?;
-    if let Some(crate_id) = crate_id {
-        db::transaction(async |_| store_sparse(crate_id, lines).await).await?;
-    }
+    db::transaction(async |_| {
+        store_file(&file).await?;
+        if let Some(crate_id) = crate_id {
+            store_sparse(crate_id, file.lines).await?;
+        }
+        Ok(())
+    })
+    .await?;
     Ok(true)
 }
 
-pub(crate) async fn store_sparse(crate_id: i32, lines: Vec<IndexLine>) -> Result<()> {
+pub(crate) async fn store(crate_id: i32, file: IndexFile) -> Result<()> {
+    store_file(&file).await?;
+    store_sparse(crate_id, file.lines).await
+}
+
+/// Keeps every index file whole, so fields the catalog does not model are never lost.
+async fn store_file(file: &IndexFile) -> Result<()> {
+    let IndexFile { path, raw, .. } = file;
+    db::query!(
+        "INSERT INTO crates_io.index_files (path, lines) VALUES ({path}, {raw})
+         ON CONFLICT (path) DO UPDATE SET lines = excluded.lines, fetched_at = excluded.fetched_at"
+    )
+    .statement()
+    .await?;
+    Ok(())
+}
+
+async fn store_sparse(crate_id: i32, lines: Vec<IndexLine>) -> Result<()> {
     for line in lines {
         let version_id: Option<i32> = db::query!(
             "UPDATE crates_io.versions SET yanked={line.yanked}, pending_details=false

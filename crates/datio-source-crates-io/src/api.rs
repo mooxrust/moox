@@ -37,7 +37,8 @@ impl Api {
     }
 
     pub(crate) async fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
-        let body: Value = self.fetch(path).await?.ensure_successful()?.json()?;
+        let mut body: Value = self.fetch(path).await?.ensure_successful()?.json()?;
+        crate::nul::strip(&mut body);
         archive(path, &body).await?;
         serde_json::from_value(body)
             .map_err(|error| Error::msg(format!("Invalid crates.io response for {path}: {error}")))
@@ -48,7 +49,8 @@ impl Api {
         if response.status().as_u16() == 404 {
             return Ok(None);
         }
-        let body: Value = response.ensure_successful()?.json()?;
+        let mut body: Value = response.ensure_successful()?.json()?;
+        crate::nul::strip(&mut body);
         archive(path, &body).await?;
         serde_json::from_value(body)
             .map(Some)
@@ -92,7 +94,7 @@ impl Api {
     }
 }
 
-/// Keeps every API response unchanged, so fields the typed tables do not model are never lost.
+/// Keeps every API response whole, so fields the typed tables do not model are never lost.
 async fn archive(path: &str, body: &Value) -> Result<()> {
     db::query!(
         "INSERT INTO crates_io.api_responses (path, response, fetched_at) VALUES ({path}, {body}, now())
