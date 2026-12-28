@@ -38,17 +38,21 @@ pub async fn report(raw: &str, reported_from: &str) -> Result<Option<i64>> {
 /// hours. An order that keeps failing therefore cannot hold up the others.
 pub async fn take_due(host: &str, limit: i64) -> Result<Vec<Order>> {
     db::query!(
-        "UPDATE repositories.orders
-         SET due_at = now() + interval '1 hour' * power(2, least(attempts, 8)),
-             attempts = attempts + 1
-         WHERE id IN (
-             SELECT id FROM repositories.orders
+        "WITH due AS (
+             SELECT id, due_at FROM repositories.orders
              WHERE host = {host} AND due_at <= now()
              ORDER BY due_at, id
              LIMIT {limit}
              FOR UPDATE SKIP LOCKED
+         ), taken AS (
+             UPDATE repositories.orders AS orders
+             SET due_at = now() + interval '1 hour' * power(2, least(orders.attempts, 8)),
+                 attempts = orders.attempts + 1
+             FROM due
+             WHERE orders.id = due.id
+             RETURNING orders.id, orders.host, orders.path, orders.url, due.due_at AS was_due_at
          )
-         RETURNING id, host, path, url"
+         SELECT id, host, path, url FROM taken ORDER BY was_due_at, id"
     )
     .select_as()
     .await

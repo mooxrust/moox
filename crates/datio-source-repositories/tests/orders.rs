@@ -120,3 +120,25 @@ async fn every_result_becomes_due_again_after_thirty_days(app: Application) {
     shift_due(2 * 24).await;
     assert_eq!(take_due("github.com", 10).await.unwrap().len(), 3);
 }
+
+#[laravel::test(app = create)]
+async fn takes_orders_in_the_sequence_they_became_due(app: Application) {
+    let _ = &app;
+    for number in 0..20 {
+        report(&format!("https://github.com/a/r{number}"), "npm")
+            .await
+            .unwrap();
+    }
+    db::query!("UPDATE repositories.orders SET due_at = now() - id * interval '1 minute'")
+        .statement()
+        .await
+        .unwrap();
+    let paths: Vec<String> = take_due("github.com", 20)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|order| order.path)
+        .collect();
+    let expected: Vec<String> = (0..20).rev().map(|number| format!("a/r{number}")).collect();
+    assert_eq!(paths, expected);
+}
