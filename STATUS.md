@@ -19,12 +19,22 @@ None.
 | [Add actions, reactive components and TOML overrides](work/issues/moox/api_actions_hl88f.md) | feature | `moox/moox-api` | no |
 | [Support relations and relation managers in the admin definition](work/issues/moox/api_relations_g8bmf.md) | feature | `moox/moox-api` | no |
 | [Deliver Moox API V1 with the admin definition](work/issues/moox/api_v1_ucdz9.md) | feature | `moox/moox-api` | no |
+| [Create the first icon, font, theme and layout packs](work/issues/moox/components_create-the-first-icon-font-theme-and-layout-packs_wlhjb.md) | feature | `moox/moox-components` | no |
+| [Define the pack format](work/issues/moox/components_define-the-pack-format_pcau7.md) | feature | `moox/moox-components` | no |
+| [Load icons, fonts, themes and layouts without compiling](work/issues/moox/components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md) | feature | `moox/moox-components` | no |
 | [Provide self-hosted fonts with access to the full catalog](work/issues/moox/fonts_provide-self-hosted-fonts-with-access-to-the-full-catalog_uw800.md) | feature | `moox/moox-fonts` | no |
+| [Use shipped font packs in admin and web](work/issues/moox/fonts_use-shipped-font-packs-in-admin-and-web_f9d8f.md) | feature | `moox/moox-fonts` | no |
+| [Provide packs on moox.org with Moox Hub](work/issues/moox/hub_provide-packs-on-moox-org-with-moox-hub_pezsz.md) | feature | `moox/moox-hub` | no |
 | [Provide switchable icon sets as separate packages](work/issues/moox/icons_provide-switchable-icon-sets-as-separate-packages_qf8l7.md) | feature | `moox/moox-icons` | no |
+| [Use shipped icon packs in admin, web and mail](work/issues/moox/icons_use-shipped-icon-packs-in-admin-web-and-mail_juxgf.md) | feature | `moox/moox-icons` | no |
 | [Enforce roles and permissions across admin and REST](work/issues/moox/permission_access-control_ycloa.md) | feature | `moox/moox-permission` | no |
+| [Load and upload packs with Moox Plugins](work/issues/moox/plugins_load-and-upload-packs-with-moox-plugins_m1lxq.md) | feature | `moox/moox-plugins` | no |
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
+| [Use shipped theme packs for admin and website](work/issues/moox/theme_use-shipped-theme-packs-for-admin-and-website_syytf.md) | feature | `moox/moox-theme` | no |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
 | [Manage users in the admin panel](work/issues/moox/user_management_x0jb5.md) | feature | `moox/moox-user` | no |
+| [Route website requests through Moox Web](work/issues/moox/web_route-website-requests-through-moox-web_mew9a.md) | feature | `moox/moox-web` | no |
+| [Use shipped layout packs for website pages](work/issues/moox/web_use-shipped-layout-packs-for-website-pages_gz1si.md) | feature | `moox/moox-web` | no |
 | [Rename scopes to parts and list them by app](work/issues/repo/xtask_rename-scopes-to-parts_iwdoa.md) | task | `repo/xtask` | no |
 
 ### P3 — Major bug
@@ -41,17 +51,20 @@ None.
 | [Keep the longest GitHub fetch pause](work/issues/datio/source-github_keep-the-longest-github-fetch-pause_c7cpo.md) | bug | `datio/datio-source-github` | no |
 | [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |
 | [Convert the Datio dashboard to the shared admin components and layouts](work/issues/datio/worker_convert-the-datio-dashboard-to-the-shared-admin-components-and-l_bbdyk.md) | feature | `datio/datio-worker` | no |
+| [Generate packs with Moox Packer](work/issues/inbox/generate-packs-with-moox-packer_e5kg4.md) | feature |  | no |
+| [Keep development crates out of production](work/issues/inbox/keep-development-crates-out-of-production_a6asq.md) | feature |  | no |
 | [Provide a shared SSE layer for admin packages](work/issues/moox/admin_shared-sse_vjjq1.md) | feature | `moox/moox-admin` | no |
 | [Support platform and tenant admin themes](work/issues/moox/admin_themes_ftxjg.md) | feature | `moox/moox-admin` | no |
 | [Add the website definition and headless mode to Moox API](work/issues/moox/api_website_eswoq.md) | feature | `moox/moox-api` | no |
+| [Activate demo packs as complete starter sites](work/issues/moox/demo_activate-demo-packs-as-complete-starter-sites_axvbh.md) | feature | `moox/moox-demo` | no |
 | [Register Moox Jobs as an area of the shared admin](work/issues/moox/jobs_admin-area_brac1.md) | feature | `moox/moox-jobs` | no |
 | [Convert the Jobs UI to the shared admin components and layouts](work/issues/moox/jobs_convert-the-jobs-ui-to-the-shared-admin-components-and-layouts_dc7k0.md) | feature | `moox/moox-jobs` | no |
 | [Complete dialogs, messages and toasts in the Jobs UI](work/issues/moox/jobs_dialogs_dwxf1.md) | feature | `moox/moox-jobs` | no |
 | [Notify operators about failures and stale workers](work/issues/moox/jobs_notifications_c60ww.md) | feature | `moox/moox-jobs` | no |
+| [Fetch packs from Moox Hub with Plugins](work/issues/moox/plugins_fetch-packs-from-moox-hub-with-plugins_tgh4n.md) | feature | `moox/moox-plugins` | no |
 | [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
 | [Finish tenancy work that waits on later crates and open decisions](work/issues/moox/tenancy_follow-up_jn8nj.md) | feature | `moox/moox-tenancy` | no |
 | [Build website templates and content pages](work/issues/moox/theme_website-pages_k4k1j.md) | feature | `moox/moox-theme` | no |
-| [Route website requests through Moox Web](work/issues/moox/web_route-website-requests-through-moox-web_mew9a.md) | feature | `moox/moox-web` | no |
 | [Define test coverage targets and quality gates](work/issues/repo/all_quality-gates_d3d4f.md) | task | `repo/*` | no |
 | [Ensure reproducible builds and pin dependency versions](work/issues/repo/all_reproducible-builds_xxs7l.md) | task | `repo/*` | no |
 | [Introduce supply chain security, dependency auditing and license checks](work/issues/repo/all_supply-chain_ta1lg.md) | task | `repo/*` | no |

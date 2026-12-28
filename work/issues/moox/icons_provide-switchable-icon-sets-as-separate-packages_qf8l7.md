@@ -11,8 +11,9 @@ affects:
 - moox/moox-test
 - repo/npm
 - repo/docs
-parent: null
-blocked_by: []
+parent: yh0iy
+blocked_by:
+- juxgf
 assignee: null
 github: null
 ---
@@ -22,6 +23,8 @@ github: null
 ## Description
 
 Moox Icons provides icon sets for admin and website and allows switching between them.
+
+The shipped preselection is used first in [juxgf](icons_use-shipped-icon-packs-in-admin-web-and-mail_juxgf.md), under the pack contract in [yh0iy](components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md). This issue keeps the full catalog, licenses and later installs.
 
 ## Decided by the maintainer
 
@@ -67,6 +70,7 @@ Measured on 2026-12-27 from the Iconify collection list and the `unpackedSize` o
 - Which licenses are allowed, and how attribution is shown for sets that require it.
 - How step 3 works on hosting without npm, without outgoing access or with a read-only file system.
 - How the block editor and the [admin navigation](admin_shared-ui_karc4.md) pick icons.
+- Whether the earlier decision that every icon set is its own package now means a pack. Proposal: yes, as recorded in [yh0iy](components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md).
 
 ## Done when
 
