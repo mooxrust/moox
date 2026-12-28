@@ -343,3 +343,48 @@ async fn refreshes_a_repository_when_its_order_is_due_again(app: Application) {
     .await;
     app.assert_database_count("github.repositories", 1).await;
 }
+
+#[laravel::test(app = create)]
+async fn every_answer_is_kept_across_refreshes_and_errors(app: Application) {
+    let _ = &app;
+    report("https://github.com/a/sample", "npm").await.unwrap();
+    let first = repository_payload("a/sample", 5);
+    let mut second = first.clone();
+    second["stargazers_count"] = json!(99);
+    let blocked = json!({"message": "Repository access blocked", "block": {"reason": "dmca"}});
+    let _http = client::fake().prevent_stray_requests().with(
+        "https://api.github.com/repos/a/sample",
+        client::sequence()
+            .push(first.clone())
+            .push(second.clone())
+            .push(client::response().status(451).json(blocked.clone()))
+            .push(client::response().status(502).body("Bad\u{0} gateway")),
+    );
+    for succeeds in [true, true, true, false] {
+        db::query!("UPDATE repositories.orders SET due_at = now()")
+            .statement()
+            .await
+            .unwrap();
+        assert_eq!(QueueFetches.dispatch().await.is_ok(), succeeds);
+    }
+    let kept = db::query!(
+        "SELECT jsonb_agg(jsonb_build_array(status, body) ORDER BY id) FROM github.responses"
+    )
+    .scalar::<serde_json::Value>()
+    .await
+    .unwrap();
+    assert_eq!(
+        kept,
+        Some(json!([
+            [200, first],
+            [200, second],
+            [451, blocked],
+            [502, "Bad gateway"]
+        ]))
+    );
+    let stars = db::query!("SELECT stars FROM github.repositories")
+        .scalar::<i64>()
+        .await
+        .unwrap();
+    assert_eq!(stars, Some(99));
+}

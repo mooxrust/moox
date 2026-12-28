@@ -21,12 +21,19 @@ pub async fn report(raw: &str, reported_from: &str) -> Result<Option<i64>> {
     let path = parsed.path;
     let url = parsed.url;
     db::query!(
-        "INSERT INTO repositories.orders (host, path, url, reported_from)
-         VALUES ({host}, {path}, {url}, {reported_from})
-         ON CONFLICT (host, path) DO UPDATE SET
-           url = excluded.url,
-           updated_at = now()
-         RETURNING id"
+        "WITH saved AS (
+             INSERT INTO repositories.orders (host, path, url, reported_from)
+             VALUES ({host}, {path}, {url}, {reported_from})
+             ON CONFLICT (host, path) DO UPDATE SET
+               url = excluded.url,
+               updated_at = now()
+             RETURNING id
+         ), source AS (
+             INSERT INTO repositories.order_sources (order_id, source)
+             SELECT id, {reported_from} FROM saved
+             ON CONFLICT DO NOTHING
+         )
+         SELECT id FROM saved"
     )
     .scalar()
     .await

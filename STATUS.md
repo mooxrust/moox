@@ -48,7 +48,6 @@ None.
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Verify the crates.io recovery after an index squash in live operation](work/issues/datio/source-crates-io_squash-recovery_tuay3.md) | task | `datio/datio-source-crates-io` | no |
-| [Keep every GitHub answer and every reporting source](work/issues/datio/source-github_keep-every-github-answer-and-every-reporting-source_dqzug.md) | bug | `datio/datio-source-github`, `datio/datio-source-repositories` | yes |
 | [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |
 | [Convert the Datio dashboard to the shared admin components and layouts](work/issues/datio/worker_convert-the-datio-dashboard-to-the-shared-admin-components-and-l_bbdyk.md) | feature | `datio/datio-worker` | no |
 | [Generate packs with Moox Packer](work/issues/inbox/generate-packs-with-moox-packer_e5kg4.md) | feature |  | no |

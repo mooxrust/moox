@@ -2,7 +2,7 @@
 id: dqzug
 title: Keep every GitHub answer and every reporting source
 type: bug
-status: active
+status: done
 priority: 4
 scope:
 - datio/datio-source-github
