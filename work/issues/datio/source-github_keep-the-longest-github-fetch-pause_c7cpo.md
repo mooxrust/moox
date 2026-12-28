@@ -2,13 +2,13 @@
 id: c7cpo
 title: Keep the longest GitHub fetch pause
 type: bug
-status: open
+status: active
 priority: 4
 scope: [datio/datio-source-github]
 affects: []
 parent: tw2gi
 blocked_by: []
-assignee:
+assignee: alf_claude_datio-source-github_fetch-reliability
 github:
 ---
 
