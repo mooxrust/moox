@@ -2,7 +2,7 @@
 id: eb67l
 title: Keep GitHub fetches moving, current and free of owner profiles
 type: bug
-status: open
+status: active
 priority: 3
 scope:
 - datio/datio-source-github
@@ -10,7 +10,7 @@ scope:
 affects: []
 parent: tw2gi
 blocked_by: []
-assignee: null
+assignee: alf_claude_datio-source-github_fetch-reliability
 github: null
 ---
 
