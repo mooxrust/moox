@@ -65,6 +65,17 @@ async fn reports_unique_orders_and_takes_due_github_rows(app: Application) {
     assert_eq!(due.len(), 1);
     assert_eq!(due[0].path, "laravel/framework");
     app.assert_database_count("repositories.orders", 2).await;
+    report("https://github.com/laravel/framework", "npm")
+        .await
+        .unwrap();
+    let sources = db::query!(
+        "SELECT string_agg(source, ',' ORDER BY source) FROM repositories.order_sources
+         WHERE order_id = {first}"
+    )
+    .scalar::<String>()
+    .await
+    .unwrap();
+    assert_eq!(sources.as_deref(), Some("npm,packagist"));
 }
 
 async fn shift_due(hours: i32) {

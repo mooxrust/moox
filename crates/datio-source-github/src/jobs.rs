@@ -3,7 +3,7 @@ use laravel::{Error, Result, db};
 use serde_json::Value;
 
 use crate::Settings;
-use crate::client::{Fetch, Github, Limit};
+use crate::client::{Fetch, Github, Limit, Reply};
 
 pub fn enabled() -> bool {
     laravel::config().section::<Settings>().enabled
@@ -61,7 +61,12 @@ impl FetchRepository {
         }
         let (owner, name) = split_path(&self.path)?;
         let client = laravel::resolve::<Github>().await?;
-        match client.repository(owner, name).await? {
+        let mut reply = client.repository(owner, name).await?;
+        if let Some(body) = &mut reply.body {
+            strip_nuls(body);
+        }
+        keep_response(self.order_id, &reply).await?;
+        match reply.outcome()? {
             Fetch::Found { payload, limit } => {
                 store(self.order_id, owner, name, payload).await?;
                 observe(&limit).await?;
@@ -86,8 +91,20 @@ fn split_path(path: &str) -> Result<(&str, &str)> {
         .ok_or_else(|| Error::msg("GitHub order path must be owner/name"))
 }
 
-async fn store(order_id: i64, owner: &str, name: &str, mut payload: Value) -> Result<()> {
-    strip_nuls(&mut payload);
+/// Keeps every answer, so earlier states and the reasons for errors are never lost.
+async fn keep_response(order_id: i64, reply: &Reply) -> Result<()> {
+    let status = i32::from(reply.status);
+    let body = &reply.body;
+    db::query!(
+        "INSERT INTO github.responses (order_id, status, body)
+         VALUES ({order_id}, {status}::integer, {body}::jsonb)"
+    )
+    .statement()
+    .await?;
+    Ok(())
+}
+
+async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result<()> {
     let github_id = payload
         .get("id")
         .and_then(Value::as_i64)

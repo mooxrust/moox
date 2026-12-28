@@ -34,7 +34,7 @@ impl Github {
         Ok(Self { http, settings })
     }
 
-    pub async fn repository(&self, owner: &str, name: &str) -> Result<Fetch> {
+    pub async fn repository(&self, owner: &str, name: &str) -> Result<Reply> {
         let url = format!("https://api.github.com/repos/{owner}/{name}");
         let mut request = self
             .http
@@ -51,25 +51,46 @@ impl Github {
                 .response()
                 .ok_or_else(|| Error::msg("GitHub transport error"))?,
         };
-        let limit = Limit {
-            remaining: header_i64(response.header("X-RateLimit-Remaining")),
-            reset_at: header_i64(response.header("X-RateLimit-Reset")),
-            retry_after: header_i64(response.header("Retry-After")),
-        };
-        match response.status().as_u16() {
+        let text = response.text();
+        Ok(Reply {
+            status: response.status().as_u16(),
+            limit: Limit {
+                remaining: header_i64(response.header("X-RateLimit-Remaining")),
+                reset_at: header_i64(response.header("X-RateLimit-Reset")),
+                retry_after: header_i64(response.header("Retry-After")),
+            },
+            body: serde_json::from_str(&text)
+                .ok()
+                .or_else(|| (!text.is_empty()).then(|| Value::String(text.into_owned()))),
+        })
+    }
+}
+
+/// One answer from GitHub, whatever its status. A body that is not JSON is kept as a string.
+pub struct Reply {
+    pub status: u16,
+    pub body: Option<Value>,
+    limit: Limit,
+}
+
+impl Reply {
+    pub fn outcome(self) -> Result<Fetch> {
+        let Self {
+            status,
+            body,
+            limit,
+        } = self;
+        match status {
             404 => Ok(Fetch::Missing { limit }),
-            200 => response
-                .json::<Value>()
+            200 => body
+                .filter(Value::is_object)
                 .map(|payload| Fetch::Found { payload, limit })
-                .map_err(|_| Error::msg("Invalid GitHub JSON")),
+                .ok_or_else(|| Error::msg("Invalid GitHub JSON")),
             429 => Ok(Fetch::Limited { limit }),
-            403 if forbidden_rate_limited(&limit, response.text().as_ref()) => {
-                Ok(Fetch::Limited { limit })
-            }
+            403 if forbidden_rate_limited(&limit, body.as_ref()) => Ok(Fetch::Limited { limit }),
             401 => Ok(Fetch::Unauthorized),
             500..=599 => Err(Error::msg(format!(
-                "GitHub repository request failed with {}",
-                response.status().as_u16()
+                "GitHub repository request failed with {status}"
             ))),
             _ => Ok(Fetch::Failed),
         }
@@ -80,8 +101,8 @@ fn header_i64(value: Option<&str>) -> Option<i64> {
     value.and_then(|value| value.trim().parse().ok())
 }
 
-fn forbidden_rate_limited(limit: &Limit, body: &str) -> bool {
+fn forbidden_rate_limited(limit: &Limit, body: Option<&Value>) -> bool {
     limit.remaining == Some(0)
         || limit.retry_after.is_some()
-        || body.to_ascii_lowercase().contains("rate limit")
+        || body.is_some_and(|body| body.to_string().to_ascii_lowercase().contains("rate limit"))
 }
