@@ -38,6 +38,7 @@ None.
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Verify the crates.io recovery after an index squash in live operation](work/issues/datio/source-crates-io_squash-recovery_tuay3.md) | task | `datio/datio-source-crates-io` | no |
+| [Keep the longest GitHub fetch pause](work/issues/datio/source-github_keep-the-longest-github-fetch-pause_c7cpo.md) | bug | `datio/datio-source-github` | no |
 | [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |
 | [Convert the Datio dashboard to the shared admin components and layouts](work/issues/datio/worker_convert-the-datio-dashboard-to-the-shared-admin-components-and-l_bbdyk.md) | feature | `datio/datio-worker` | no |
 | [Provide a shared SSE layer for admin packages](work/issues/moox/admin_shared-sse_vjjq1.md) | feature | `moox/moox-admin` | no |
