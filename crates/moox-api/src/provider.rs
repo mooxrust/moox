@@ -23,6 +23,18 @@ impl ServiceProvider for ApiProvider {
                 .post("/api/admin/v1/{*path}", http::dispatch)
                 .middleware(crate::middleware::ExpectJson)
                 .middleware(Throttle::per_minute(60).bucket("moox-api"));
+            route
+                .put("/api/admin/v1/{*path}", http::dispatch)
+                .middleware(crate::middleware::ExpectJson)
+                .middleware(Throttle::per_minute(60).bucket("moox-api"));
+            route
+                .patch("/api/admin/v1/{*path}", http::dispatch)
+                .middleware(crate::middleware::ExpectJson)
+                .middleware(Throttle::per_minute(60).bucket("moox-api"));
+            route
+                .delete("/api/admin/v1/{*path}", http::dispatch)
+                .middleware(crate::middleware::ExpectJson)
+                .middleware(Throttle::per_minute(60).bucket("moox-api"));
         });
     }
 

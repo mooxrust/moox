@@ -54,6 +54,7 @@ pub struct Field {
     pub hidden: bool,
     pub locked: bool,
     pub nullable: bool,
+    pub writable: bool,
 }
 
 impl Field {
@@ -64,6 +65,7 @@ impl Field {
             hidden: false,
             locked: false,
             nullable: false,
+            writable: false,
         }
     }
 
@@ -74,6 +76,7 @@ impl Field {
             hidden: false,
             locked: true,
             nullable: false,
+            writable: false,
         }
     }
 
@@ -84,11 +87,17 @@ impl Field {
             hidden: true,
             locked: true,
             nullable: false,
+            writable: false,
         }
     }
 
     pub const fn nullable(mut self) -> Self {
         self.nullable = true;
+        self
+    }
+
+    pub const fn writable(mut self) -> Self {
+        self.writable = true;
         self
     }
 }
@@ -135,6 +144,107 @@ pub struct ListUi {
     pub empty: EmptyState,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormFieldType {
+    Text,
+    Textarea,
+    DateTime,
+}
+
+impl FormFieldType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::Textarea => "textarea",
+            Self::DateTime => "datetime",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rule {
+    Required,
+    MaxLength(u64),
+    Unique,
+}
+
+impl Rule {
+    pub fn browser_checkable(self) -> bool {
+        !matches!(self, Self::Unique)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum FormDefault {
+    Null,
+    String(&'static str),
+    Integer(i64),
+    Bool(bool),
+}
+
+#[derive(Clone, Debug)]
+pub struct FormField {
+    pub field: &'static str,
+    pub kind: FormFieldType,
+    pub label: &'static str,
+    pub help: &'static str,
+    pub default: Option<FormDefault>,
+    pub rules: Vec<Rule>,
+}
+
+impl FormField {
+    pub fn new(field: &'static str, kind: FormFieldType, label: &'static str) -> Self {
+        Self {
+            field,
+            kind,
+            label,
+            help: "",
+            default: None,
+            rules: Vec::new(),
+        }
+    }
+
+    pub fn help(mut self, help: &'static str) -> Self {
+        self.help = help;
+        self
+    }
+
+    pub fn default(mut self, default: FormDefault) -> Self {
+        self.default = Some(default);
+        self
+    }
+
+    pub fn rule(mut self, rule: Rule) -> Self {
+        self.rules.push(rule);
+        self
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct FormGroup {
+    pub title: &'static str,
+    pub fields: Vec<FormField>,
+}
+
+#[derive(Clone, Debug)]
+pub struct FormUi {
+    pub title: &'static str,
+    pub back: &'static str,
+    pub groups: Vec<FormGroup>,
+    pub save: &'static str,
+    pub cancel: &'static str,
+}
+
+impl FormUi {
+    pub fn fields(&self) -> impl Iterator<Item = &FormField> {
+        self.groups.iter().flat_map(|group| group.fields.iter())
+    }
+
+    pub fn field_named(&self, name: &str) -> Option<&FormField> {
+        self.fields().find(|field| field.field == name)
+    }
+}
+
 pub type ListHandler = std::sync::Arc<
     dyn Fn(
             laravel::http::Request,
@@ -154,6 +264,47 @@ pub type ShowHandler = std::sync::Arc<
         + Sync,
 >;
 
+pub type CreateHandler = std::sync::Arc<
+    dyn Fn(
+            laravel::http::Request,
+            serde_json::Map<String, serde_json::Value>,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = laravel::Result<serde_json::Value>> + Send>,
+        > + Send
+        + Sync,
+>;
+
+pub type UpdateHandler = std::sync::Arc<
+    dyn Fn(
+            laravel::http::Request,
+            u64,
+            serde_json::Map<String, serde_json::Value>,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = laravel::Result<serde_json::Value>> + Send>,
+        > + Send
+        + Sync,
+>;
+
+pub type DeleteHandler = std::sync::Arc<
+    dyn Fn(
+            laravel::http::Request,
+            u64,
+        )
+            -> std::pin::Pin<Box<dyn std::future::Future<Output = laravel::Result<()>> + Send>>
+        + Send
+        + Sync,
+>;
+
+pub type UniqueHandler = std::sync::Arc<
+    dyn Fn(
+            Option<u64>,
+            serde_json::Map<String, serde_json::Value>,
+        )
+            -> std::pin::Pin<Box<dyn std::future::Future<Output = laravel::Result<()>> + Send>>
+        + Send
+        + Sync,
+>;
+
 #[derive(Clone)]
 pub struct Resource {
     pub name: &'static str,
@@ -169,8 +320,13 @@ pub struct Resource {
     pub max_page_size: u64,
     pub preview: bool,
     pub list_ui: ListUi,
+    pub form: Option<FormUi>,
     pub list: ListHandler,
     pub show: ShowHandler,
+    pub create: CreateHandler,
+    pub update: UpdateHandler,
+    pub delete: DeleteHandler,
+    pub unique: Option<UniqueHandler>,
 }
 
 impl Resource {
@@ -188,6 +344,7 @@ impl Resource {
             default_page_size: 15,
             max_page_size: 50,
             preview: false,
+            form: None,
             list_ui: ListUi {
                 title: name,
                 description: "",
@@ -217,6 +374,10 @@ impl Resource {
                 })
             }),
             show: std::sync::Arc::new(|_, _| Box::pin(async { Err(laravel::abort(404)) })),
+            create: std::sync::Arc::new(|_, _| Box::pin(async { Err(laravel::abort(405)) })),
+            update: std::sync::Arc::new(|_, _, _| Box::pin(async { Err(laravel::abort(405)) })),
+            delete: std::sync::Arc::new(|_, _| Box::pin(async { Err(laravel::abort(405)) })),
+            unique: None,
         }
     }
 
@@ -268,6 +429,35 @@ impl Resource {
         self
     }
 
+    pub fn form(mut self, form: FormUi) -> Self {
+        self.form = Some(form);
+        self
+    }
+
+    pub fn writes(
+        mut self,
+        create: CreateHandler,
+        update: UpdateHandler,
+        delete: DeleteHandler,
+    ) -> Self {
+        self.create = create;
+        self.update = update;
+        self.delete = delete;
+        self
+    }
+
+    pub fn unique(mut self, unique: UniqueHandler) -> Self {
+        self.unique = Some(unique);
+        self
+    }
+
+    pub fn has_unique_rules(&self) -> bool {
+        self.form.as_ref().is_some_and(|form| {
+            form.fields()
+                .any(|field| field.rules.iter().any(|rule| matches!(rule, Rule::Unique)))
+        })
+    }
+
     pub fn preview(mut self) -> Self {
         self.preview = true;
         self
@@ -279,6 +469,21 @@ impl Resource {
 
     pub fn field_named(&self, name: &str) -> Option<&Field> {
         self.fields.iter().find(|field| field.name == name)
+    }
+
+    pub fn writable_fields(&self) -> impl Iterator<Item = &Field> {
+        self.fields
+            .iter()
+            .filter(|field| field.writable && !field.hidden && !field.locked)
+    }
+
+    pub fn allows_write(&self, name: &str) -> bool {
+        self.field_named(name)
+            .is_some_and(|field| field.writable && !field.hidden && !field.locked)
+    }
+
+    pub fn can_write(&self) -> bool {
+        self.form.is_some()
     }
 
     pub fn allows_filter(&self, name: &str) -> bool {
@@ -361,7 +566,82 @@ impl Resource {
                 )));
             }
         }
+        for field in &self.fields {
+            if field.writable && (field.hidden || field.locked) {
+                return Err(laravel::Error::msg(format!(
+                    "resource {} cannot write field {}",
+                    self.name, field.name
+                )));
+            }
+        }
+        if let Some(form) = &self.form {
+            if form.groups.is_empty() {
+                return Err(laravel::Error::msg(format!(
+                    "resource {} has an empty form",
+                    self.name
+                )));
+            }
+            let mut placed = Vec::new();
+            for field in form.fields() {
+                if !self.allows_write(field.field) {
+                    return Err(laravel::Error::msg(format!(
+                        "resource {} cannot place field {} on the form",
+                        self.name, field.field
+                    )));
+                }
+                if placed.contains(&field.field) {
+                    return Err(laravel::Error::msg(format!(
+                        "resource {} places field {} on the form twice",
+                        self.name, field.field
+                    )));
+                }
+                placed.push(field.field);
+                let Some(resource_field) = self.field_named(field.field) else {
+                    return Err(laravel::Error::msg(format!(
+                        "resource {} cannot place field {} on the form",
+                        self.name, field.field
+                    )));
+                };
+                if !form_type_matches(resource_field.kind, field.kind) {
+                    return Err(laravel::Error::msg(format!(
+                        "resource {} cannot use form type {} for field {}",
+                        self.name,
+                        field.kind.as_str(),
+                        field.field
+                    )));
+                }
+            }
+            for field in self.writable_fields() {
+                if form.field_named(field.name).is_none() {
+                    return Err(laravel::Error::msg(format!(
+                        "resource {} is missing writable field {} on the form",
+                        self.name, field.name
+                    )));
+                }
+            }
+            if self.has_unique_rules() && self.unique.is_none() {
+                return Err(laravel::Error::msg(format!(
+                    "resource {} has unique rules without a unique handler",
+                    self.name
+                )));
+            }
+        } else if self.writable_fields().next().is_some() {
+            return Err(laravel::Error::msg(format!(
+                "resource {} has writable fields without a form",
+                self.name
+            )));
+        }
         Ok(())
+    }
+}
+
+fn form_type_matches(kind: FieldKind, form: FormFieldType) -> bool {
+    match (kind, form) {
+        (FieldKind::String, FormFieldType::Text | FormFieldType::Textarea) => true,
+        (FieldKind::Timestamp, FormFieldType::DateTime) => true,
+        (FieldKind::Integer, _)
+        | (FieldKind::String, FormFieldType::DateTime)
+        | (FieldKind::Timestamp, FormFieldType::Text | FormFieldType::Textarea) => false,
     }
 }
 

@@ -16,6 +16,18 @@ import type {
   GetApiAdminV1TestTagsParams,
   GetApiAdminV1Ui200,
   GetApiAdminV1UiSchema200,
+  PatchApiAdminV1TestPostsId200,
+  PatchApiAdminV1TestPostsIdBody,
+  PatchApiAdminV1TestTagsId200,
+  PatchApiAdminV1TestTagsIdBody,
+  PostApiAdminV1TestPosts201,
+  PostApiAdminV1TestPostsBody,
+  PostApiAdminV1TestTags201,
+  PostApiAdminV1TestTagsBody,
+  PutApiAdminV1TestPostsId200,
+  PutApiAdminV1TestPostsIdBody,
+  PutApiAdminV1TestTagsId200,
+  PutApiAdminV1TestTagsIdBody,
   ValidationError,
 } from "./models";
 
@@ -345,6 +357,77 @@ export const getApiAdminV1TestPosts = async (
 };
 
 /**
+ * @summary Create test posts
+ */
+export type postApiAdminV1TestPostsResponse201 = {
+  data: PostApiAdminV1TestPosts201;
+  status: 201;
+};
+
+export type postApiAdminV1TestPostsResponse401 = {
+  data: Error;
+  status: 401;
+};
+
+export type postApiAdminV1TestPostsResponse403 = {
+  data: Error;
+  status: 403;
+};
+
+export type postApiAdminV1TestPostsResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type postApiAdminV1TestPostsResponse422 = {
+  data: ValidationError;
+  status: 422;
+};
+
+export type postApiAdminV1TestPostsResponse429 = {
+  data: Error;
+  status: 429;
+};
+
+export type postApiAdminV1TestPostsResponseSuccess = postApiAdminV1TestPostsResponse201 & {
+  headers: Headers;
+};
+export type postApiAdminV1TestPostsResponseError = (
+  | postApiAdminV1TestPostsResponse401
+  | postApiAdminV1TestPostsResponse403
+  | postApiAdminV1TestPostsResponse405
+  | postApiAdminV1TestPostsResponse422
+  | postApiAdminV1TestPostsResponse429
+) & {
+  headers: Headers;
+};
+
+export type postApiAdminV1TestPostsResponse =
+  | postApiAdminV1TestPostsResponseSuccess
+  | postApiAdminV1TestPostsResponseError;
+
+export const getPostApiAdminV1TestPostsUrl = () => {
+  return `/api/admin/v1/test/posts`;
+};
+
+export const postApiAdminV1TestPosts = async (
+  postApiAdminV1TestPostsBody: PostApiAdminV1TestPostsBody,
+  options?: RequestInit,
+): Promise<postApiAdminV1TestPostsResponse> => {
+  const res = await fetch(getPostApiAdminV1TestPostsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(postApiAdminV1TestPostsBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiAdminV1TestPostsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as postApiAdminV1TestPostsResponse;
+};
+
+/**
  * @summary Show test posts
  */
 export type getApiAdminV1TestPostsIdResponse200 = {
@@ -436,6 +519,231 @@ export const getApiAdminV1TestPostsId = async (
 };
 
 /**
+ * @summary Update test posts
+ */
+export type patchApiAdminV1TestPostsIdResponse200 = {
+  data: PatchApiAdminV1TestPostsId200;
+  status: 200;
+};
+
+export type patchApiAdminV1TestPostsIdResponse401 = {
+  data: Error;
+  status: 401;
+};
+
+export type patchApiAdminV1TestPostsIdResponse403 = {
+  data: Error;
+  status: 403;
+};
+
+export type patchApiAdminV1TestPostsIdResponse404 = {
+  data: Error;
+  status: 404;
+};
+
+export type patchApiAdminV1TestPostsIdResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type patchApiAdminV1TestPostsIdResponse422 = {
+  data: ValidationError;
+  status: 422;
+};
+
+export type patchApiAdminV1TestPostsIdResponse429 = {
+  data: Error;
+  status: 429;
+};
+
+export type patchApiAdminV1TestPostsIdResponseSuccess = patchApiAdminV1TestPostsIdResponse200 & {
+  headers: Headers;
+};
+export type patchApiAdminV1TestPostsIdResponseError = (
+  | patchApiAdminV1TestPostsIdResponse401
+  | patchApiAdminV1TestPostsIdResponse403
+  | patchApiAdminV1TestPostsIdResponse404
+  | patchApiAdminV1TestPostsIdResponse405
+  | patchApiAdminV1TestPostsIdResponse422
+  | patchApiAdminV1TestPostsIdResponse429
+) & {
+  headers: Headers;
+};
+
+export type patchApiAdminV1TestPostsIdResponse =
+  | patchApiAdminV1TestPostsIdResponseSuccess
+  | patchApiAdminV1TestPostsIdResponseError;
+
+export const getPatchApiAdminV1TestPostsIdUrl = (id: number) => {
+  return `/api/admin/v1/test/posts/${id}`;
+};
+
+export const patchApiAdminV1TestPostsId = async (
+  id: number,
+  patchApiAdminV1TestPostsIdBody: PatchApiAdminV1TestPostsIdBody,
+  options?: RequestInit,
+): Promise<patchApiAdminV1TestPostsIdResponse> => {
+  const res = await fetch(getPatchApiAdminV1TestPostsIdUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(patchApiAdminV1TestPostsIdBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: patchApiAdminV1TestPostsIdResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as patchApiAdminV1TestPostsIdResponse;
+};
+
+/**
+ * @summary Update test posts
+ */
+export type putApiAdminV1TestPostsIdResponse200 = {
+  data: PutApiAdminV1TestPostsId200;
+  status: 200;
+};
+
+export type putApiAdminV1TestPostsIdResponse401 = {
+  data: Error;
+  status: 401;
+};
+
+export type putApiAdminV1TestPostsIdResponse403 = {
+  data: Error;
+  status: 403;
+};
+
+export type putApiAdminV1TestPostsIdResponse404 = {
+  data: Error;
+  status: 404;
+};
+
+export type putApiAdminV1TestPostsIdResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type putApiAdminV1TestPostsIdResponse422 = {
+  data: ValidationError;
+  status: 422;
+};
+
+export type putApiAdminV1TestPostsIdResponse429 = {
+  data: Error;
+  status: 429;
+};
+
+export type putApiAdminV1TestPostsIdResponseSuccess = putApiAdminV1TestPostsIdResponse200 & {
+  headers: Headers;
+};
+export type putApiAdminV1TestPostsIdResponseError = (
+  | putApiAdminV1TestPostsIdResponse401
+  | putApiAdminV1TestPostsIdResponse403
+  | putApiAdminV1TestPostsIdResponse404
+  | putApiAdminV1TestPostsIdResponse405
+  | putApiAdminV1TestPostsIdResponse422
+  | putApiAdminV1TestPostsIdResponse429
+) & {
+  headers: Headers;
+};
+
+export type putApiAdminV1TestPostsIdResponse =
+  | putApiAdminV1TestPostsIdResponseSuccess
+  | putApiAdminV1TestPostsIdResponseError;
+
+export const getPutApiAdminV1TestPostsIdUrl = (id: number) => {
+  return `/api/admin/v1/test/posts/${id}`;
+};
+
+export const putApiAdminV1TestPostsId = async (
+  id: number,
+  putApiAdminV1TestPostsIdBody: PutApiAdminV1TestPostsIdBody,
+  options?: RequestInit,
+): Promise<putApiAdminV1TestPostsIdResponse> => {
+  const res = await fetch(getPutApiAdminV1TestPostsIdUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(putApiAdminV1TestPostsIdBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putApiAdminV1TestPostsIdResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as putApiAdminV1TestPostsIdResponse;
+};
+
+/**
+ * @summary Delete posts
+ */
+export type deleteApiAdminV1TestPostsIdResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteApiAdminV1TestPostsIdResponse401 = {
+  data: Error;
+  status: 401;
+};
+
+export type deleteApiAdminV1TestPostsIdResponse403 = {
+  data: Error;
+  status: 403;
+};
+
+export type deleteApiAdminV1TestPostsIdResponse404 = {
+  data: Error;
+  status: 404;
+};
+
+export type deleteApiAdminV1TestPostsIdResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type deleteApiAdminV1TestPostsIdResponse429 = {
+  data: Error;
+  status: 429;
+};
+
+export type deleteApiAdminV1TestPostsIdResponseSuccess = deleteApiAdminV1TestPostsIdResponse204 & {
+  headers: Headers;
+};
+export type deleteApiAdminV1TestPostsIdResponseError = (
+  | deleteApiAdminV1TestPostsIdResponse401
+  | deleteApiAdminV1TestPostsIdResponse403
+  | deleteApiAdminV1TestPostsIdResponse404
+  | deleteApiAdminV1TestPostsIdResponse405
+  | deleteApiAdminV1TestPostsIdResponse429
+) & {
+  headers: Headers;
+};
+
+export type deleteApiAdminV1TestPostsIdResponse =
+  | deleteApiAdminV1TestPostsIdResponseSuccess
+  | deleteApiAdminV1TestPostsIdResponseError;
+
+export const getDeleteApiAdminV1TestPostsIdUrl = (id: number) => {
+  return `/api/admin/v1/test/posts/${id}`;
+};
+
+export const deleteApiAdminV1TestPostsId = async (
+  id: number,
+  options?: RequestInit,
+): Promise<deleteApiAdminV1TestPostsIdResponse> => {
+  const res = await fetch(getDeleteApiAdminV1TestPostsIdUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteApiAdminV1TestPostsIdResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as deleteApiAdminV1TestPostsIdResponse;
+};
+
+/**
  * @summary List test tags
  */
 export type getApiAdminV1TestTagsResponse200 = {
@@ -514,6 +822,77 @@ export const getApiAdminV1TestTags = async (
 
   const data: getApiAdminV1TestTagsResponse["data"] = body ? JSON.parse(body) : {};
   return { data, status: res.status, headers: res.headers } as getApiAdminV1TestTagsResponse;
+};
+
+/**
+ * @summary Create test tags
+ */
+export type postApiAdminV1TestTagsResponse201 = {
+  data: PostApiAdminV1TestTags201;
+  status: 201;
+};
+
+export type postApiAdminV1TestTagsResponse401 = {
+  data: Error;
+  status: 401;
+};
+
+export type postApiAdminV1TestTagsResponse403 = {
+  data: Error;
+  status: 403;
+};
+
+export type postApiAdminV1TestTagsResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type postApiAdminV1TestTagsResponse422 = {
+  data: ValidationError;
+  status: 422;
+};
+
+export type postApiAdminV1TestTagsResponse429 = {
+  data: Error;
+  status: 429;
+};
+
+export type postApiAdminV1TestTagsResponseSuccess = postApiAdminV1TestTagsResponse201 & {
+  headers: Headers;
+};
+export type postApiAdminV1TestTagsResponseError = (
+  | postApiAdminV1TestTagsResponse401
+  | postApiAdminV1TestTagsResponse403
+  | postApiAdminV1TestTagsResponse405
+  | postApiAdminV1TestTagsResponse422
+  | postApiAdminV1TestTagsResponse429
+) & {
+  headers: Headers;
+};
+
+export type postApiAdminV1TestTagsResponse =
+  | postApiAdminV1TestTagsResponseSuccess
+  | postApiAdminV1TestTagsResponseError;
+
+export const getPostApiAdminV1TestTagsUrl = () => {
+  return `/api/admin/v1/test/tags`;
+};
+
+export const postApiAdminV1TestTags = async (
+  postApiAdminV1TestTagsBody: PostApiAdminV1TestTagsBody,
+  options?: RequestInit,
+): Promise<postApiAdminV1TestTagsResponse> => {
+  const res = await fetch(getPostApiAdminV1TestTagsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(postApiAdminV1TestTagsBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiAdminV1TestTagsResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as postApiAdminV1TestTagsResponse;
 };
 
 /**
@@ -605,4 +984,229 @@ export const getApiAdminV1TestTagsId = async (
 
   const data: getApiAdminV1TestTagsIdResponse["data"] = body ? JSON.parse(body) : {};
   return { data, status: res.status, headers: res.headers } as getApiAdminV1TestTagsIdResponse;
+};
+
+/**
+ * @summary Update test tags
+ */
+export type patchApiAdminV1TestTagsIdResponse200 = {
+  data: PatchApiAdminV1TestTagsId200;
+  status: 200;
+};
+
+export type patchApiAdminV1TestTagsIdResponse401 = {
+  data: Error;
+  status: 401;
+};
+
+export type patchApiAdminV1TestTagsIdResponse403 = {
+  data: Error;
+  status: 403;
+};
+
+export type patchApiAdminV1TestTagsIdResponse404 = {
+  data: Error;
+  status: 404;
+};
+
+export type patchApiAdminV1TestTagsIdResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type patchApiAdminV1TestTagsIdResponse422 = {
+  data: ValidationError;
+  status: 422;
+};
+
+export type patchApiAdminV1TestTagsIdResponse429 = {
+  data: Error;
+  status: 429;
+};
+
+export type patchApiAdminV1TestTagsIdResponseSuccess = patchApiAdminV1TestTagsIdResponse200 & {
+  headers: Headers;
+};
+export type patchApiAdminV1TestTagsIdResponseError = (
+  | patchApiAdminV1TestTagsIdResponse401
+  | patchApiAdminV1TestTagsIdResponse403
+  | patchApiAdminV1TestTagsIdResponse404
+  | patchApiAdminV1TestTagsIdResponse405
+  | patchApiAdminV1TestTagsIdResponse422
+  | patchApiAdminV1TestTagsIdResponse429
+) & {
+  headers: Headers;
+};
+
+export type patchApiAdminV1TestTagsIdResponse =
+  | patchApiAdminV1TestTagsIdResponseSuccess
+  | patchApiAdminV1TestTagsIdResponseError;
+
+export const getPatchApiAdminV1TestTagsIdUrl = (id: number) => {
+  return `/api/admin/v1/test/tags/${id}`;
+};
+
+export const patchApiAdminV1TestTagsId = async (
+  id: number,
+  patchApiAdminV1TestTagsIdBody: PatchApiAdminV1TestTagsIdBody,
+  options?: RequestInit,
+): Promise<patchApiAdminV1TestTagsIdResponse> => {
+  const res = await fetch(getPatchApiAdminV1TestTagsIdUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(patchApiAdminV1TestTagsIdBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: patchApiAdminV1TestTagsIdResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as patchApiAdminV1TestTagsIdResponse;
+};
+
+/**
+ * @summary Update test tags
+ */
+export type putApiAdminV1TestTagsIdResponse200 = {
+  data: PutApiAdminV1TestTagsId200;
+  status: 200;
+};
+
+export type putApiAdminV1TestTagsIdResponse401 = {
+  data: Error;
+  status: 401;
+};
+
+export type putApiAdminV1TestTagsIdResponse403 = {
+  data: Error;
+  status: 403;
+};
+
+export type putApiAdminV1TestTagsIdResponse404 = {
+  data: Error;
+  status: 404;
+};
+
+export type putApiAdminV1TestTagsIdResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type putApiAdminV1TestTagsIdResponse422 = {
+  data: ValidationError;
+  status: 422;
+};
+
+export type putApiAdminV1TestTagsIdResponse429 = {
+  data: Error;
+  status: 429;
+};
+
+export type putApiAdminV1TestTagsIdResponseSuccess = putApiAdminV1TestTagsIdResponse200 & {
+  headers: Headers;
+};
+export type putApiAdminV1TestTagsIdResponseError = (
+  | putApiAdminV1TestTagsIdResponse401
+  | putApiAdminV1TestTagsIdResponse403
+  | putApiAdminV1TestTagsIdResponse404
+  | putApiAdminV1TestTagsIdResponse405
+  | putApiAdminV1TestTagsIdResponse422
+  | putApiAdminV1TestTagsIdResponse429
+) & {
+  headers: Headers;
+};
+
+export type putApiAdminV1TestTagsIdResponse =
+  | putApiAdminV1TestTagsIdResponseSuccess
+  | putApiAdminV1TestTagsIdResponseError;
+
+export const getPutApiAdminV1TestTagsIdUrl = (id: number) => {
+  return `/api/admin/v1/test/tags/${id}`;
+};
+
+export const putApiAdminV1TestTagsId = async (
+  id: number,
+  putApiAdminV1TestTagsIdBody: PutApiAdminV1TestTagsIdBody,
+  options?: RequestInit,
+): Promise<putApiAdminV1TestTagsIdResponse> => {
+  const res = await fetch(getPutApiAdminV1TestTagsIdUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(putApiAdminV1TestTagsIdBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putApiAdminV1TestTagsIdResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as putApiAdminV1TestTagsIdResponse;
+};
+
+/**
+ * @summary Delete tags
+ */
+export type deleteApiAdminV1TestTagsIdResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteApiAdminV1TestTagsIdResponse401 = {
+  data: Error;
+  status: 401;
+};
+
+export type deleteApiAdminV1TestTagsIdResponse403 = {
+  data: Error;
+  status: 403;
+};
+
+export type deleteApiAdminV1TestTagsIdResponse404 = {
+  data: Error;
+  status: 404;
+};
+
+export type deleteApiAdminV1TestTagsIdResponse405 = {
+  data: Error;
+  status: 405;
+};
+
+export type deleteApiAdminV1TestTagsIdResponse429 = {
+  data: Error;
+  status: 429;
+};
+
+export type deleteApiAdminV1TestTagsIdResponseSuccess = deleteApiAdminV1TestTagsIdResponse204 & {
+  headers: Headers;
+};
+export type deleteApiAdminV1TestTagsIdResponseError = (
+  | deleteApiAdminV1TestTagsIdResponse401
+  | deleteApiAdminV1TestTagsIdResponse403
+  | deleteApiAdminV1TestTagsIdResponse404
+  | deleteApiAdminV1TestTagsIdResponse405
+  | deleteApiAdminV1TestTagsIdResponse429
+) & {
+  headers: Headers;
+};
+
+export type deleteApiAdminV1TestTagsIdResponse =
+  | deleteApiAdminV1TestTagsIdResponseSuccess
+  | deleteApiAdminV1TestTagsIdResponseError;
+
+export const getDeleteApiAdminV1TestTagsIdUrl = (id: number) => {
+  return `/api/admin/v1/test/tags/${id}`;
+};
+
+export const deleteApiAdminV1TestTagsId = async (
+  id: number,
+  options?: RequestInit,
+): Promise<deleteApiAdminV1TestTagsIdResponse> => {
+  const res = await fetch(getDeleteApiAdminV1TestTagsIdUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteApiAdminV1TestTagsIdResponse["data"] = body ? JSON.parse(body) : {};
+  return { data, status: res.status, headers: res.headers } as deleteApiAdminV1TestTagsIdResponse;
 };

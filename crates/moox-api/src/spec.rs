@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::definition::{ApiKind, Definition};
+use crate::definition::{ApiKind, Definition, FormDefault, FormField, Rule};
 
 pub fn ui_schema() -> Value {
     serde_json::from_str(include_str!("../schema/admin-ui-v1.json")).expect("admin UI schema")
@@ -13,7 +13,7 @@ pub fn ui_document_from(definitions: &[Definition]) -> Value {
             json!({
                 "name": definition.area,
                 "resources": definition.resources.iter().filter(|resource| resource.api == ApiKind::Admin).map(|resource| {
-                    json!({
+                    let mut item = json!({
                         "name": resource.name,
                         "list": {
                             "title": resource.list_ui.title,
@@ -32,11 +32,57 @@ pub fn ui_document_from(definitions: &[Definition]) -> Value {
                                 "description": resource.list_ui.empty.description
                             }
                         }
-                    })
+                    });
+                    if let Some(form) = &resource.form {
+                        item["form"] = json!({
+                            "title": form.title,
+                            "back": form.back,
+                            "groups": form.groups.iter().map(|group| {
+                                json!({
+                                    "title": group.title,
+                                    "fields": group.fields.iter().map(form_field_json).collect::<Vec<_>>()
+                                })
+                            }).collect::<Vec<_>>(),
+                            "save": form.save,
+                            "cancel": form.cancel
+                        });
+                    }
+                    item
                 }).collect::<Vec<_>>()
             })
         }).collect::<Vec<_>>()
     })
+}
+
+fn form_field_json(field: &FormField) -> Value {
+    let mut item = json!({
+        "field": field.field,
+        "type": field.kind.as_str(),
+        "label": field.label,
+        "help": field.help,
+        "rules": field.rules.iter().filter(|rule| rule.browser_checkable()).map(rule_json).collect::<Vec<_>>()
+    });
+    if let Some(default) = &field.default {
+        item["default"] = default_json(default);
+    }
+    item
+}
+
+fn rule_json(rule: &Rule) -> Value {
+    match rule {
+        Rule::Required => json!({ "name": "required" }),
+        Rule::MaxLength(max) => json!({ "name": "max_length", "value": max }),
+        Rule::Unique => json!({ "name": "unique" }),
+    }
+}
+
+fn default_json(default: &FormDefault) -> Value {
+    match default {
+        FormDefault::Null => Value::Null,
+        FormDefault::String(value) => json!(value),
+        FormDefault::Integer(value) => json!(value),
+        FormDefault::Bool(value) => json!(value),
+    }
 }
 
 pub fn validate_ui(document: &Value) -> laravel::Result<()> {
