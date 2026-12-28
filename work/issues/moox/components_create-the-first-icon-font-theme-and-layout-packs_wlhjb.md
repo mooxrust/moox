@@ -45,10 +45,11 @@ Iconify and Fontsource may supply original files. The shipped pack is the Moox a
 - Which exact packs belong to the first preselection, and who maintains it.
 - How the preselection ships beside the binary.
 - Whether the first theme packs include a font and icon reference, or only CSS variables.
+- Whether to start with one theme pack that is used in admin and website before building the others. Proposal: yes, because it proves the format early.
 
 ## Done when
 
 - Two or three icon packs, font packs, theme packs and layout packs exist and validate against the pack format.
-- Each pack carries its license and manifest.
+- Each pack carries its license and manifest. Each layout pack carries its finished CSS.
 - The packs can ship beside an app without compiling a crate.
 - Demo packs are not part of this issue.

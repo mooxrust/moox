@@ -70,7 +70,7 @@ Measured on 2026-12-27 from the Iconify collection list and the `unpackedSize` o
 - Which licenses are allowed, and how attribution is shown for sets that require it.
 - How step 3 works on hosting without npm, without outgoing access or with a read-only file system.
 - How the block editor and the [admin navigation](admin_shared-ui_karc4.md) pick icons.
-- Whether the earlier decision that every icon set is its own package now means a pack, as recorded in [yh0iy](components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md).
+- Whether the earlier decision that every icon set is its own package now means a pack. Proposal: yes, as recorded in [yh0iy](components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md).
 
 ## Done when
 

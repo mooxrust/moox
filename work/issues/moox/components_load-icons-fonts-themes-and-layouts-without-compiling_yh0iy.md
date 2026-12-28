@@ -60,8 +60,15 @@ The fonts and icons issues already record that the full catalogs are too large t
 - `moox-plugins` may later also install packages and crates. Those installs require a rebuild. Packs fundamentally do not require a rebuild.
 - A loaded pack is available in Moox. Admin, Web and Mail can use it. Demo packs can import assets into Moox Media.
 - Media asset packs are called Demo packs. Theme already names the design tokens and website design. Demo is the name for a complete starter site.
-- A Demo pack will later require a font, an icon set, a theme and a layout, and it brings assets and a seeder. Demo packs can create complete websites, similar to WordPress themes.
-- Loading a pack does not import media, run a seeder or rebuild the frontend. Those steps happen only when a pack is used or a demo is activated.
+- A Demo pack will later require a font, an icon set, a theme and a layout, and it brings assets and content. Demo packs can create complete websites, similar to WordPress themes.
+- Loading a pack does not import media or content and does not change the website. Those steps happen only when a pack is used or a demo is activated.
+- Using a pack never needs a frontend build. Moox Web generates the website pages in Rust. After a switch it renders the pages again and renews the cache. An installed app needs no Node, pnpm or Vite.
+- A layout pack brings its finished CSS.
+- A layout pack is a complete website template. The name stays Layout.
+- Layout packs are for the website and are used when Moox Web generates the pages. Admin layouts are not packs for now. They ship with `moox-admin`.
+- Layouts are checked so that no harmful code can be imported.
+- The pack contract covers trust: a signature from the Hub, a rule for unsigned uploads, protection against paths outside the pack, size limits when unpacking, and sanitizing of SVG and CSS.
+- Demo content is JSON, not SQL and not compiled Rust. An importer in `moox-plugins` checks for data that would be overwritten before it writes.
 - Packs do not need npm. npm stays the frontend build of the Vite packages.
 - The existing decisions on [icons](icons_provide-switchable-icon-sets-as-separate-packages_qf8l7.md), [fonts](fonts_provide-self-hosted-fonts-with-access-to-the-full-catalog_uw800.md), [admin themes](admin_themes_ftxjg.md) and [website pages](theme_website-pages_k4k1j.md) stay in force.
 
@@ -71,7 +78,7 @@ The fonts and icons issues already record that the full catalogs are too large t
 | --- | --- | --- | --- |
 | Provide | `moox-hub` | Packs are published on moox.org | No |
 | Load | `moox-plugins` | Packs are fetched from moox.org, or uploaded by hand, then stored in the app and listed as available | No |
-| Use or activate | Catalog crates, Admin, Web, Mail, Media | Pack is applied. Demo activation imports media, runs the seeder and rebuilds the frontend | Frontend rebuild only on use or demo activation |
+| Use or activate | Catalog crates, Admin, Web, Mail, Media | Pack is applied. Pages are rendered again and the cache is renewed. Demo activation also imports media and content | No |
 
 `moox-plugins` is the later package manager for packs, packages and crates. It is optional. Its config can allow or forbid each of those installs. Only a Super-Admin changes that config. Packages and crates need a rebuild after install. Packs do not.
 
@@ -86,7 +93,7 @@ yh0iy  contract (this issue)
       juxgf  use shipped icon packs                blocked_by wlhjb
       f9d8f  use shipped font packs                blocked_by wlhjb
       syytf  use shipped theme packs               blocked_by wlhjb
-      gz1si  use shipped layout packs              blocked_by wlhjb
+      gz1si  use shipped layout packs              blocked_by wlhjb, mew9a
       pezsz  Hub lists packs on moox.org           blocked_by wlhjb
     m1lxq  Plugins load and upload                 blocked_by pcau7
       tgh4n  Plugins fetch from Hub                blocked_by m1lxq, pezsz
@@ -106,7 +113,7 @@ After the concept review of this issue:
 1. Finish [yh0iy](components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md) as the recorded contract. A human sets `ready`, then `done` when the remaining contract questions that block the format are decided or moved.
 2. Start [pcau7](components_define-the-pack-format_pcau7.md). Nothing else in this map can start before the format exists.
 3. After the format: [wlhjb](components_create-the-first-icon-font-theme-and-layout-packs_wlhjb.md) and [m1lxq](plugins_load-and-upload-packs-with-moox-plugins_m1lxq.md) can proceed in parallel. Shipped packs do not need Plugins. Plugins does not need Hub.
-4. After the first packs: the four use issues and [pezsz](hub_provide-packs-on-moox-org-with-moox-hub_pezsz.md).
+4. After the first packs: the use issues for icons, fonts and themes, and [pezsz](hub_provide-packs-on-moox-org-with-moox-hub_pezsz.md). Layouts also wait for [website routing](web_route-website-requests-through-moox-web_mew9a.md).
 5. After Plugins and Hub: [tgh4n](plugins_fetch-packs-from-moox-hub-with-plugins_tgh4n.md).
 6. Demo packs [axvbh](demo_activate-demo-packs-as-complete-starter-sites_axvbh.md) wait until the four kinds can be used and Plugins can load a pack.
 
@@ -125,12 +132,16 @@ A pack is a versioned directory or archive with a manifest and files. Iconify, F
 | Icon pack | SVG, PNG for mail, mapping, license |
 | Font pack | WOFF2, cuts, subsets, license |
 | Theme pack | CSS variables, optional extra CSS |
-| Layout pack | HTML or Jinja layouts and partials |
-| Demo pack | Required font, icon set, theme and layout, plus assets and a seeder |
+| Layout pack | Complete website template: page types, header, footer, navigation, partials, finished CSS and images |
+| Demo pack | Required font, icon set, theme and layout, plus assets and content as JSON |
 
 A small preselection can ship as packs beside the binary. The full catalog ships as metadata and stays searchable.
 
 Catalog crates keep their own rules. `moox-plugins` loads, verifies and stores packs.
+
+A small crate, for example `moox-packs`, reads and validates packs, knows which packs are available and which are active. `moox-plugins` builds on it and stays optional. Without such a crate, an app without Plugins has no owner for reading its shipped packs. The alternative is to require `moox-plugins` everywhere and only switch off installing. Then every crate with an admin UI would bring the whole package manager. The crate would need a new scope.
+
+Packs live on a storage disk, local or S3-compatible, as media does. The active selection lives in the database, so several servers show the same state. Laravel Rust reads templates only from a local directory or from the binary, so each server needs a local copy of layouts. Icons, fonts and CSS are not affected.
 
 The exact manifest, versioning and storage path belong to [pcau7](components_define-the-pack-format_pcau7.md).
 
@@ -154,9 +165,21 @@ Shipped theme packs are used in [syytf](theme_use-shipped-theme-packs-for-admin-
 
 ### Layouts
 
-`moox-theme` and `moox-web` load HTML or Jinja layouts from a layout pack. Loading a layout needs no rebuild. Using it follows the use step above. Outside debug mode, Laravel may still need a restart or a cache invalidation before a changed template appears. Layouts fill the agreed slots, partials and components. Foreign packs do not get free Jinja. They need an allowlist.
+A layout pack is a complete website template. `moox-web` uses the active layout when it generates the pages. Colors, fonts, radii, spacing and shadows stay in the theme pack.
 
-Shipped website layout packs are used in [gz1si](web_use-shipped-layout-packs-for-website-pages_gz1si.md). Whether admin layouts use the same pack contract stays open.
+Moox defines the page types a layout provides and the data each one receives, so layouts can be switched. A missing page type falls back to the default layout.
+
+The finished CSS is needed because Tailwind only writes the classes it finds in the templates at build time. The compiled CSS of `moox-web` does not contain classes that only a later layout uses.
+
+Outside debug mode, Laravel Rust caches views by name until restart. Immutable paths per pack version should avoid the restart. This follows from its source and is not tested.
+
+The check of a layout has three stages:
+
+1. On import, only allowed file types, functions and variables pass. Everything unknown is rejected.
+2. When rendering, the layout runs in a restricted template environment. The normal environment offers functions such as `session()` and `csrf_token()`, which a foreign layout must not reach.
+3. In the browser, inline JavaScript and foreign servers are blocked by a Content Security Policy. JavaScript files are allowed only in signed packs.
+
+Shipped website layout packs are used in [gz1si](web_use-shipped-layout-packs-for-website-pages_gz1si.md). Admin layouts ship with `moox-admin`.
 
 ### Demo packs
 
@@ -164,12 +187,20 @@ A Demo pack is the complete starter, not a fifth name for a theme. Loading it on
 
 1. Checks that the required font, icon set, theme and layout packs are present
 2. Imports its assets into Moox Media
-3. Runs its seeder
-4. Rebuilds the frontend
+3. Imports its JSON content after a check for data that would be overwritten
+4. Renders the pages again and renews the cache
 
 User uploads stay in Moox Media. Icons and fonts are not Media Library items.
 
 Demo activation is [axvbh](demo_activate-demo-packs-as-complete-starter-sites_axvbh.md).
+
+### Media packs
+
+Media assets could be a pack kind of their own, `media`, that demo packs refer to. Then assets can also be loaded without a demo. Until this is decided, assets are part of a demo pack.
+
+### Later: packages and crates
+
+Packs, packages and crates share only id, version, dependencies, compatibility, license, signature and the Hub index. Installing stays separate. A crate needs source, toolchain, build and rollback, which an installed app does not have. This depends on [packaging](../repo/xtask_packaging_hhj9g.md) and [app composition](../repo/xtask_app-composition_goio0.md). For now the manifest only needs an extensible `kind`.
 
 ## What still needs a build
 
@@ -178,12 +209,8 @@ Without a rebuild:
 - Provide a pack on moox.org
 - Load a pack through `moox-plugins`, from moox.org or by manual upload
 - Keep a loaded pack unused
-
-On use or demo activation:
-
-- Import media into Moox Media
-- Run a demo seeder
-- Rebuild the frontend
+- Use a pack: render the pages again and renew the cache
+- Activate a demo: also import media into Moox Media and the JSON content
 
 With a crate or package rebuild:
 
@@ -198,12 +225,12 @@ If the app cannot reach moox.org, a Super-Admin downloads the pack elsewhere and
 
 These questions stay on this contract until the concept review assigns or decides them:
 
-- Whether layout packs and theme packs are one pack or two.
-- Whether admin layouts use the same pack contract as website layouts.
-- What exactly the frontend rebuild covers when a pack is used or a demo is activated.
+- Whether a separate crate such as `moox-packs` reads packs, or `moox-plugins` becomes mandatory.
+- Whether media assets are a pack kind of their own.
+- How Hub, Package Registry, Builder and Designer divide the work on packs, packages and crates.
 - Media Library has no scope in [`work/scopes.md`](../../scopes.md) yet.
-- Pack and Demo pack are not yet in the README nomenclature.
-- Whether the earlier icon decision that every set is its own package now means a pack.
+- Pack, Layout and Demo pack are not yet in the README nomenclature. The entry for Theme still says "Website templates, styles and assets", while templates now belong to a layout.
+- Whether the earlier icon decision that every set is its own package now means a pack. Proposal: yes.
 
 Moved to child issues:
 
@@ -216,6 +243,6 @@ Moved to child issues:
 - Loading a pack stays separate from using it or activating a demo.
 - Packs can be installed from moox.org or by manual download and upload.
 - `moox-plugins` is optional. Super-Admin config can enable or disable installing packs, packages or crates.
-- Media import, seeding and frontend rebuild happen only on use or demo activation.
+- Media and content import happen only on demo activation. Using a pack renders the pages again and needs no frontend build.
 - The child issues and the related icon, font, theme and layout issues depend on this contract, with a start point after the format.
 - The open questions that still block the pack format are decided here or moved to [pcau7](components_define-the-pack-format_pcau7.md).
