@@ -41,6 +41,7 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
+| [Keep FetchPackages going when npm renames a package](work/issues/datio/source-npm_keep-fetchpackages-going-when-npm-renames-a-package_uuk1m.md) | bug | `datio/datio-source-npm` | no |
 | [Build the admin shell and layouts](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
 
 ### P4 — Important
