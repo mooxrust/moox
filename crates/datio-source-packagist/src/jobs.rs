@@ -446,6 +446,12 @@ pub(crate) async fn dispatch_locally() -> Result<()> {
         HarvestRepositories,
     )
     .await?;
+    due(
+        "packagist:dispatch:laravel-repositories",
+        1.minutes(),
+        HarvestLaravelRepositories,
+    )
+    .await?;
     Ok(())
 }
 
@@ -481,6 +487,69 @@ impl HarvestRepositories {
             record("repositories", last).await?;
         }
         Ok(())
+    }
+}
+/// Packages checked per run. The whole catalog takes less than two hours.
+const LARAVEL_BATCH: i64 = 5_000;
+
+#[derive(db::FromRow)]
+struct LaravelRow {
+    id: i64,
+    repository: String,
+    laravel: bool,
+}
+
+/// Reports the repositories of Laravel packages ahead of all others, once per day for the whole
+/// catalog, so that new packages and packages that adopt Laravel are found as well.
+#[derive(Queueable)]
+pub struct HarvestLaravelRepositories;
+
+#[job(queue = "packagist", unique_for = 5.minutes(), tries = 3, backoff = 30.seconds(), timeout = 4.minutes())]
+impl HarvestLaravelRepositories {
+    pub async fn handle(self) -> Result<()> {
+        const CURSOR: &str = "laravel-repositories";
+        if !enabled() {
+            return Ok(());
+        }
+        let finished_today = db::query!(
+            "SELECT EXISTS (SELECT 1 FROM packagist.sync_state
+             WHERE name = {CURSOR} AND cursor = 0 AND updated_at > now() - interval '1 day')"
+        )
+        .scalar::<bool>()
+        .await?
+        .unwrap_or(false);
+        if finished_today {
+            return Ok(());
+        }
+        let after = cursor(CURSOR).await?.unwrap_or(0);
+        let rows: Vec<LaravelRow> = db::query!(
+            "SELECT p.id, p.repository,
+                    p.name LIKE '%laravel%' OR EXISTS (
+                        SELECT 1 FROM packagist.versions v
+                        WHERE v.package_id = p.id AND v.deleted_at IS NULL AND (
+                            EXISTS (
+                                SELECT 1 FROM packagist.dependencies d
+                                WHERE d.version_id = v.id AND d.type IN ('require', 'require-dev')
+                                  AND (d.name IN ('laravel/framework', 'laravel/lumen-framework')
+                                       OR d.name LIKE 'illuminate/%')
+                            ) OR EXISTS (
+                                SELECT 1 FROM packagist.version_keyword vk
+                                JOIN packagist.keywords k ON k.id = vk.keyword_id
+                                WHERE vk.version_id = v.id AND lower(k.name) = 'laravel'
+                            )
+                        )
+                    ) AS laravel
+             FROM packagist.packages p
+             WHERE p.id > {after} AND p.deleted_at IS NULL AND p.repository IS NOT NULL
+             ORDER BY p.id LIMIT {LARAVEL_BATCH}"
+        )
+        .select_as()
+        .await?;
+        for row in rows.iter().filter(|row| row.laravel) {
+            datio_source_repositories::report_first(&row.repository, "packagist").await?;
+        }
+        // Zero marks a finished pass.
+        record(CURSOR, rows.last().map_or(0, |row| row.id)).await
     }
 }
 async fn due(

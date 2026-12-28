@@ -2,7 +2,7 @@
 id: kj2jn
 title: Fetch repositories of Laravel packages first
 type: feature
-status: active
+status: done
 priority: 4
 scope:
 - datio/datio-source-repositories

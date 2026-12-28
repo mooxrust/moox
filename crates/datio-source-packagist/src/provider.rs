@@ -105,6 +105,10 @@ impl ServiceProvider for PackagistProvider {
                     .job(crate::jobs::HarvestRepositories)
                     .every_minute()
                     .on_one_runner();
+                app.schedule()
+                    .job(crate::jobs::HarvestLaravelRepositories)
+                    .every_minute()
+                    .on_one_runner();
             }
         }
         app.singleton(async |app| Packagist::new(app.config().section::<Settings>().clone()));
