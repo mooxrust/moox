@@ -36,6 +36,78 @@ async fn queue_updates() -> Result<()> {
     FetchModuleDetails.dispatch().await?;
     FetchManifests.dispatch().await?;
     FetchVulnerabilities.dispatch().await?;
+    HarvestRepositories.dispatch().await?;
+    Ok(())
+}
+
+fn origin_url(info: &Value) -> Option<String> {
+    info.get("Origin")
+        .and_then(|origin| origin.get("URL"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|url| !url.is_empty())
+        .map(str::to_owned)
+}
+
+#[derive(db::FromRow)]
+struct HarvestRow {
+    id: i64,
+    path: String,
+    info: Option<Value>,
+}
+
+#[derive(Queueable)]
+pub struct HarvestRepositories;
+
+#[job(queue = "go", unique_for = 5.minutes(), tries = 3, backoff = 30.seconds(), timeout = 2.minutes())]
+impl HarvestRepositories {
+    pub async fn handle(self) -> Result<()> {
+        if !enabled() {
+            return Ok(());
+        }
+        let after = db::query!("SELECT harvest_repositories FROM go_registry.sync_state")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
+        let rows: Vec<HarvestRow> = db::query!(
+            "SELECT m.id, m.path, v.info
+             FROM go_registry.modules m
+             LEFT JOIN LATERAL (
+                 SELECT info FROM go_registry.versions
+                 WHERE module_id = m.id ORDER BY id DESC LIMIT 1
+             ) v ON true
+             WHERE m.id > {after}
+             ORDER BY m.id LIMIT 500"
+        )
+        .select_as()
+        .await?;
+        let mut last = after;
+        for row in rows {
+            report_module(row.info.as_ref().and_then(origin_url), &row.path).await?;
+            last = row.id;
+        }
+        if last != after {
+            db::query!("UPDATE go_registry.sync_state SET harvest_repositories = {last}")
+                .statement()
+                .await?;
+        }
+        Ok(())
+    }
+}
+
+async fn report_module(origin: Option<String>, path: &str) -> Result<()> {
+    if let Some(url) = origin {
+        datio_source_repositories::report(&url, "go").await?;
+        return Ok(());
+    }
+    if let Some(parsed) = datio_source_repositories::parse_repository_url(path)
+        && matches!(
+            parsed.host.as_str(),
+            "github.com" | "gitlab.com" | "bitbucket.org"
+        )
+    {
+        datio_source_repositories::report(path, "go").await?;
+    }
     Ok(())
 }
 
@@ -288,6 +360,7 @@ impl FetchModuleDetails {
         // back the rest of its batch.
         let mut failure = None;
         let mut fetched = stream::iter(modules.into_iter().map(|module| {
+            let path = module.path.clone();
             let latest = match (module.id, module.version) {
                 (Some(id), Some(version)) => Some(PendingVersion {
                     id,
@@ -311,16 +384,20 @@ impl FetchModuleDetails {
                     }
                     None => Ok(None),
                 };
-                (module.module_id, result)
+                (module.module_id, path, result)
             }
         }))
         .buffer_unordered(settings.concurrency.max(1) as usize);
-        while let Some((module_id, result)) = fetched.next().await {
+        while let Some((module_id, path, result)) = fetched.next().await {
             match result {
                 Ok(latest) => {
+                    let origin = latest
+                        .as_ref()
+                        .and_then(|(_, fetched)| fetched.info.as_ref().and_then(origin_url));
                     if let Some((id, fetched)) = latest {
                         store_version(id, &fetched).await?;
                     }
+                    report_module(origin, &path).await?;
                     let checked_at = laravel::now().timestamp();
                     db::query!(
                         "UPDATE go_registry.modules SET details_checked_at={checked_at} WHERE id={module_id}"

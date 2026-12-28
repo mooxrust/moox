@@ -71,6 +71,10 @@ impl ServiceProvider for GoProvider {
                 .job(jobs::FetchVulnerabilities)
                 .daily()
                 .on_one_runner();
+            app.schedule()
+                .job(jobs::HarvestRepositories)
+                .every_minute()
+                .on_one_runner();
         }
     }
 }

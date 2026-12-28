@@ -38,7 +38,9 @@ and is built on [Moox](https://moox.org) as its base platform.
 
 ## Current
 
-State of the code on 2026-12-24.
+State of the code on 2026-12-27.
+
+npm reports packument `repository` URLs to [`datio-source-repositories`](../datio-source-repositories/README.md). New writes report immediately. `HarvestRepositories` walks stored packuments and keeps its cursor in `npm_registry.sync_state`. Register `RepositoriesProvider` with this source.
 
 ### Setup
 
@@ -61,6 +63,7 @@ Live Datio keeps that scheduler alive as `com.moox.schedule.datio-worker`.
 | `FetchPackages` | Full packument of pending packages, `NPM_PACKUMENTS_PER_JOB` per job, oldest and newest half and half | every minute |
 | `RefreshDownloads` | The previous day's downloads, up to 1,024 packages per job and at most four minutes of work, 128 unscoped per request | every 5 min |
 | `FetchAdvisories` | OSV npm archive | daily |
+| `HarvestRepositories` | Reports stored packument repository URLs to the shared order table | every minute |
 
 The development path differs: with `APP_ENV=local`, `laravel dev` starts its
 own worker, and the queue worker dispatches the recurring jobs every

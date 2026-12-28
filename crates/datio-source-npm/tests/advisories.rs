@@ -7,6 +7,7 @@ fn create() -> Application {
     let app = Application::configure()
         .for_testing(directory.path())
         .with_providers(|providers| {
+            providers.add(datio_source_repositories::RepositoriesProvider);
             providers.add(NpmProvider);
         })
         .with_envs([

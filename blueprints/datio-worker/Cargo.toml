@@ -12,9 +12,11 @@ name = "app"
 [dependencies]
 datio-core = { path = "../../crates/datio-core" }
 datio-source-crates-io = { path = "../../crates/datio-source-crates-io" }
+datio-source-github = { path = "../../crates/datio-source-github" }
 datio-source-go = { path = "../../crates/datio-source-go" }
 datio-source-npm = { path = "../../crates/datio-source-npm" }
 datio-source-packagist = { path = "../../crates/datio-source-packagist" }
+datio-source-repositories = { path = "../../crates/datio-source-repositories" }
 laravel-rust = { workspace = true, features = ["database-postgres", "redis", "sqs"] }
 mimalloc = "0.1"
 moox-jobs = { path = "../../crates/moox-jobs" }

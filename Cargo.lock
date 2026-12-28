@@ -1405,6 +1405,7 @@ version = "0.1.0"
 dependencies = [
  "bytes",
  "datio-core",
+ "datio-source-repositories",
  "datio-sync",
  "flate2",
  "futures-util",
@@ -1423,10 +1424,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "datio-source-github"
+version = "0.1.0"
+dependencies = [
+ "datio-core",
+ "datio-source-repositories",
+ "datio-sync",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
 name = "datio-source-go"
 version = "0.1.0"
 dependencies = [
  "datio-core",
+ "datio-source-repositories",
  "datio-sync",
  "futures-util",
  "gomod-parser",
@@ -1442,6 +1457,7 @@ name = "datio-source-npm"
 version = "0.1.0"
 dependencies = [
  "datio-core",
+ "datio-source-repositories",
  "datio-sync",
  "futures-util",
  "laravel-rust",
@@ -1458,6 +1474,7 @@ name = "datio-source-packagist"
 version = "0.1.0"
 dependencies = [
  "datio-core",
+ "datio-source-repositories",
  "datio-sync",
  "httpdate",
  "laravel-rust",
@@ -1465,6 +1482,18 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "url",
+]
+
+[[package]]
+name = "datio-source-repositories"
+version = "0.1.0"
+dependencies = [
+ "datio-core",
+ "datio-sync",
+ "laravel-rust",
+ "serde",
+ "serde_json",
  "url",
 ]
 
@@ -1497,9 +1526,11 @@ version = "0.1.0"
 dependencies = [
  "datio-core",
  "datio-source-crates-io",
+ "datio-source-github",
  "datio-source-go",
  "datio-source-npm",
  "datio-source-packagist",
+ "datio-source-repositories",
  "laravel-rust",
  "mimalloc",
  "moox-jobs",

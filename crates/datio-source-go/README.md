@@ -39,7 +39,9 @@ and is built on [Moox](https://moox.org) as its base platform.
 
 ## Current
 
-State of the code on 2026-12-24.
+State of the code on 2026-12-27.
+
+Go reports repository URLs to [`datio-source-repositories`](../datio-source-repositories/README.md). The origin URL from `.info` is used when present. Without an origin, a module path is reported only when it is already a GitHub, GitLab or Bitbucket URL. `HarvestRepositories` walks stored modules and keeps its cursor in `go_registry.sync_state`. Register `RepositoriesProvider` with this source.
 
 ### Setup
 
@@ -62,6 +64,7 @@ Live Datio keeps that scheduler alive as `com.moox.schedule.datio-worker`.
 | `FetchModuleDetails` | `go.mod` and `.info` of the latest indexed version, `GO_MODULES_PER_JOB` modules per job | every minute |
 | `FetchManifests` | Older versions newest first, `GO_VERSIONS_PER_JOB` per job | every minute |
 | `FetchVulnerabilities` | Go vulnerability module index | daily |
+| `HarvestRepositories` | Reports stored module repository URLs to the shared order table | every minute |
 
 The development path differs: with `APP_ENV=local`, `laravel dev` starts its
 own worker, and the queue worker dispatches the recurring jobs every

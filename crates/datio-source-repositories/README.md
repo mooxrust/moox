@@ -1,0 +1,40 @@
+---
+source: repositories
+name: Repositories
+crate: datio-source-repositories
+description: Shared fetch orders for repositories named by other sources.
+category: Technology / Software / FOSS
+ecosystem: Repositories
+upstream: https://datio.one
+operator: Datio
+schema: repositories
+queue: none
+data_license: Derived from upstream source metadata
+code_license: MIT
+api_limit: None
+bulk_data: None
+status: draft
+---
+
+# Source Repositories
+
+This source owns the shared order table for repository fetches. Packagist, crates.io, npm and Go report repository URLs here. GitHub reads pending GitHub orders from the same table.
+
+## Current
+
+The crate stores one order per host and path. GitHub paths keep `owner/repo`. Other hosts keep the full path and drop a trailing `/-/…` suffix. Common Git, SSH, `www.` and npm shorthand forms are accepted.
+
+A worker that runs Packagist, crates.io, npm or Go must also register `RepositoriesProvider`. Those writes fail when the repositories schema is missing. `REPOSITORIES_ENABLED` gates status collection. Reporting still writes orders.
+
+Harvest jobs on the four registry sources fill the order table from URLs that are already stored. After migrate, that harvest is the first operating step. GitHub fetch starts from the pending `github.com` rows.
+
+## Configuration
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `REPOSITORIES_ENABLED` | `true` | Enables status collection for this source |
+
+## License
+
+- **Code:** MIT
+- **Data:** Orders are derived from the reporting sources.

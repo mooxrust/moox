@@ -440,7 +440,48 @@ pub(crate) async fn dispatch_locally() -> Result<()> {
         DeriveDependents,
     )
     .await?;
+    due(
+        "packagist:dispatch:repositories",
+        1.minutes(),
+        HarvestRepositories,
+    )
+    .await?;
     Ok(())
+}
+
+#[derive(db::FromRow)]
+struct HarvestRow {
+    id: i64,
+    repository: String,
+}
+
+#[derive(Queueable)]
+pub struct HarvestRepositories;
+
+#[job(queue = "packagist", unique_for = 5.minutes(), tries = 3, backoff = 30.seconds(), timeout = 2.minutes())]
+impl HarvestRepositories {
+    pub async fn handle(self) -> Result<()> {
+        if !enabled() {
+            return Ok(());
+        }
+        let after = cursor("repositories").await?.unwrap_or(0);
+        let rows: Vec<HarvestRow> = db::query!(
+            "SELECT id, repository FROM packagist.packages
+             WHERE id > {after} AND deleted_at IS NULL AND repository IS NOT NULL
+             ORDER BY id LIMIT 500"
+        )
+        .select_as()
+        .await?;
+        let mut last = after;
+        for row in rows {
+            datio_source_repositories::report(&row.repository, "packagist").await?;
+            last = row.id;
+        }
+        if last != after {
+            record("repositories", last).await?;
+        }
+        Ok(())
+    }
 }
 async fn due(
     key: &str,

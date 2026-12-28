@@ -8,6 +8,7 @@ fn create() -> Application {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|p| {
+            p.add(datio_source_repositories::RepositoriesProvider);
             p.add(PackagistProvider);
         })
         .with_envs([

@@ -4,6 +4,7 @@ use laravel::console::command;
 use laravel::queue::{Job, Queueable, job};
 use laravel::time::{Dates, ToSpan, ZonedDateTimeArithmetic};
 use laravel::{Error, Result, cache, db};
+use serde_json::Value;
 
 use crate::Settings;
 use crate::registry::{PAGE_SIZE, Registry, Reply, valid_name};
@@ -42,7 +43,55 @@ pub(crate) async fn dispatch_locally() -> Result<()> {
     dispatch_due("npm:dispatch:packages", 1.minutes(), FetchPackages).await?;
     dispatch_due("npm:dispatch:downloads", 1.minutes(), RefreshDownloads).await?;
     dispatch_due("npm:dispatch:advisories", 24.hours(), FetchAdvisories).await?;
+    dispatch_due(
+        "npm:dispatch:repositories",
+        1.minutes(),
+        HarvestRepositories,
+    )
+    .await?;
     Ok(())
+}
+
+#[derive(db::FromRow)]
+struct HarvestRow {
+    id: i64,
+    document: Value,
+}
+
+#[derive(Queueable)]
+pub struct HarvestRepositories;
+
+#[job(queue = "npm", unique_for = 5.minutes(), tries = 3, backoff = 30.seconds(), timeout = 2.minutes())]
+impl HarvestRepositories {
+    pub async fn handle(self) -> Result<()> {
+        if !enabled() {
+            return Ok(());
+        }
+        let after = db::query!("SELECT harvest_repositories FROM npm_registry.sync_state")
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
+        let rows: Vec<HarvestRow> = db::query!(
+            "SELECT id, document FROM npm_registry.packages
+             WHERE id > {after} AND NOT deleted AND document IS NOT NULL
+             ORDER BY id LIMIT 200"
+        )
+        .select_as()
+        .await?;
+        let mut last = after;
+        for row in rows {
+            if let Some(repository) = store::repository_url(&row.document) {
+                datio_source_repositories::report(&repository, "npm").await?;
+            }
+            last = row.id;
+        }
+        if last != after {
+            db::query!("UPDATE npm_registry.sync_state SET harvest_repositories = {last}")
+                .statement()
+                .await?;
+        }
+        Ok(())
+    }
 }
 
 async fn dispatch_due(

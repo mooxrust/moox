@@ -214,6 +214,7 @@ async fn import_archive(archive: &Path, mut console: Option<&mut Console>) -> Re
         .await
         .map_err(database_error)?;
     transaction.commit().await.map_err(database_error)?;
+    crate::jobs::harvest_all().await?;
 
     if let Some(console) = console {
         console.success(format!(

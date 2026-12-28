@@ -130,7 +130,7 @@ pub async fn summary(name: &str, raw: &Value) -> Result<i64> {
     for key in ["versions", "maintainers"] {
         row["data"].as_object_mut().unwrap().remove(key);
     }
-    save(
+    let id = save(
         "packages",
         "name",
         "name vendor package_name description type repository url language abandoned replacement_package
@@ -138,7 +138,11 @@ pub async fn summary(name: &str, raw: &Value) -> Result<i64> {
          github_open_issues dependents suggesters source_created_at source_updated_at deleted_at data",
         row,
     )
-    .await
+    .await?;
+    if let Some(repository) = raw.get("repository").and_then(Value::as_str) {
+        datio_source_repositories::report(repository, "packagist").await?;
+    }
+    Ok(id)
 }
 pub async fn details(name: &str, raw: &Value) -> Result<()> {
     if raw["name"] != name {

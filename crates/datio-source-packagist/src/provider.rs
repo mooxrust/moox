@@ -101,6 +101,10 @@ impl ServiceProvider for PackagistProvider {
                     .command("packagist:dependents")
                     .every_minute()
                     .when(|| async { Ok(crate::commands::due(24 * 60, 23)) });
+                app.schedule()
+                    .job(crate::jobs::HarvestRepositories)
+                    .every_minute()
+                    .on_one_runner();
             }
         }
         app.singleton(async |app| Packagist::new(app.config().section::<Settings>().clone()));

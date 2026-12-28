@@ -38,7 +38,9 @@ and is built on [Moox](https://moox.org) as its base platform.
 
 ## Current
 
-State of the code on 2026-12-25.
+State of the code on 2026-12-27.
+
+crates.io reports stored `repository` URLs to [`datio-source-repositories`](../datio-source-repositories/README.md). Dump import harvests the catalog. Later crate writes report immediately. `HarvestRepositories` continues from the stored crate id. Register `RepositoriesProvider` with this source.
 
 ### Setup
 
@@ -79,6 +81,7 @@ per UTC day after 03:00, and only while the stored snapshot predates that day.
 | `RefreshVersions` | Finishes pending versions by crate from the sparse index | every minute | no |
 | `RefreshRegistry` | Categories and registry totals | hourly | yes |
 | `RefreshDownloadArchive` | Walks the archive backwards toward 2014-11-11 and skips missing days | hourly | no (CDN) |
+| `HarvestRepositories` | Reports stored crate repository URLs to the shared order table | every minute | no |
 
 All API requests share one budget of 1 request per second, tracked in
 `crates_io.api_requests`. Every API response is stored unchanged in

@@ -1,0 +1,67 @@
+use laravel::{Error, Result, db};
+
+use crate::url::parse_repository_url;
+
+#[derive(Clone, Debug, db::FromRow)]
+pub struct Order {
+    pub id: i64,
+    pub host: String,
+    pub path: String,
+    pub url: String,
+}
+
+pub async fn report(raw: &str, reported_from: &str) -> Result<Option<i64>> {
+    let Some(parsed) = parse_repository_url(raw) else {
+        return Ok(None);
+    };
+    if reported_from.trim().is_empty() {
+        return Err(Error::msg("Repository order needs a reporting source"));
+    }
+    let host = parsed.host;
+    let path = parsed.path;
+    let url = parsed.url;
+    db::query!(
+        "INSERT INTO repositories.orders (host, path, url, reported_from)
+         VALUES ({host}, {path}, {url}, {reported_from})
+         ON CONFLICT (host, path) DO UPDATE SET
+           url = excluded.url,
+           updated_at = now()
+         RETURNING id"
+    )
+    .scalar()
+    .await
+}
+
+pub async fn pending(host: &str, limit: i64) -> Result<Vec<Order>> {
+    db::query!(
+        "SELECT id, host, path, url FROM repositories.orders
+         WHERE host = {host} AND fetched_at IS NULL
+         ORDER BY id
+         LIMIT {limit}"
+    )
+    .select_as()
+    .await
+}
+
+pub async fn mark_fetched(id: i64) -> Result<()> {
+    mark(id, "fetched").await
+}
+
+pub async fn mark_skipped(id: i64) -> Result<()> {
+    mark(id, "skipped").await
+}
+
+pub async fn mark_failed(id: i64) -> Result<()> {
+    mark(id, "failed").await
+}
+
+async fn mark(id: i64, fetch_status: &str) -> Result<()> {
+    db::query!(
+        "UPDATE repositories.orders
+         SET fetched_at = now(), fetch_status = {fetch_status}, updated_at = now()
+         WHERE id = {id}"
+    )
+    .statement()
+    .await?;
+    Ok(())
+}

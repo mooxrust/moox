@@ -16,6 +16,7 @@ fn create() -> Application {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
+            providers.add(datio_source_repositories::RepositoriesProvider);
             providers.add(CratesIoProvider);
         })
         .with_envs([
