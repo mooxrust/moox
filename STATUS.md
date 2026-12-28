@@ -19,6 +19,7 @@ None.
 | [Describe forms, validation and writing in the admin definition](work/issues/moox/api_forms_iyosq.md) | feature | `moox/moox-api` | no |
 | [Support relations and relation managers in the admin definition](work/issues/moox/api_relations_g8bmf.md) | feature | `moox/moox-api` | no |
 | [Deliver Moox API V1 with the admin definition](work/issues/moox/api_v1_ucdz9.md) | feature | `moox/moox-api` | no |
+| [Define the pack format](work/issues/moox/components_define-the-pack-format_pcau7.md) | feature | `moox/moox-components` | no |
 | [Load icons, fonts, themes and layouts without compiling](work/issues/moox/components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md) | feature | `moox/moox-components` | no |
 | [Provide self-hosted fonts with access to the full catalog](work/issues/moox/fonts_provide-self-hosted-fonts-with-access-to-the-full-catalog_uw800.md) | feature | `moox/moox-fonts` | no |
 | [Provide switchable icon sets as separate packages](work/issues/moox/icons_provide-switchable-icon-sets-as-separate-packages_qf8l7.md) | feature | `moox/moox-icons` | no |
