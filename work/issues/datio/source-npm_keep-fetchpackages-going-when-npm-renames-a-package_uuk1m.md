@@ -2,14 +2,14 @@
 id: uuk1m
 title: Keep FetchPackages going when npm renames a package
 type: bug
-status: open
+status: active
 priority: 3
 scope:
 - datio/datio-source-npm
 affects: []
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_claude_datio-source-npm_fix-rename-batch-crash
 github: null
 ---
 
