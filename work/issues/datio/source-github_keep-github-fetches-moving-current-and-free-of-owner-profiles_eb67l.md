@@ -2,7 +2,7 @@
 id: eb67l
 title: Keep GitHub fetches moving, current and free of owner profiles
 type: bug
-status: active
+status: done
 priority: 3
 scope:
 - datio/datio-source-github

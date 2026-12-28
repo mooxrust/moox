@@ -22,13 +22,13 @@ This source fetches public GitHub repository records for pending orders whose ho
 
 ## Current
 
-`QueueFetches` takes pending GitHub orders and dispatches `FetchRepository`. The job calls `GET /repos/{owner}/{repo}` and stores stars, forks, watchers, open issues, language, license, archive state and timestamps.
+`QueueFetches` takes the GitHub orders that have been due the longest and dispatches `FetchRepository`. The job calls `GET /repos/{owner}/{repo}` and stores stars, forks, watchers, open issues, language, license, archive state and timestamps. NUL bytes are removed, because Postgres rejects them.
 
 GitHub rows are keyed by `github_id`. Each order keeps its own link, so a renamed repository can satisfy both the old and the new order.
 
-The client honours `Retry-After`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. A rate limit pauses dispatch and leaves the order pending. A 403 whose body mentions a rate limit is treated as a secondary limit and pauses for at least one minute. HTTP 401 pauses dispatch for one hour. Permanent 4xx responses mark the order `failed`. HTTP 404 marks it `skipped`. Without `GITHUB_TOKEN` the dispatcher queues one order per run.
+The client honours `Retry-After`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. A rate limit pauses dispatch and leaves the order without a result, so it is tried again. A shorter wait never ends a longer pause. A 403 whose body mentions a rate limit is treated as a secondary limit and pauses for at least one minute. HTTP 401 pauses dispatch for one hour. Permanent 4xx responses mark the order `failed`. HTTP 404 marks it `skipped`. Without `GITHUB_TOKEN` the dispatcher queues one order per run.
 
-Contributor identities are not stored.
+The `data` column holds an allowlist of repository fields. Owner, organization, parent and contributor objects are not stored. The owner name remains visible as part of the repository name and URL.
 
 ## Configuration
 

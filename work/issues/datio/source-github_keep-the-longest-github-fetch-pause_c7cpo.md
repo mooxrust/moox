@@ -2,7 +2,7 @@
 id: c7cpo
 title: Keep the longest GitHub fetch pause
 type: bug
-status: active
+status: done
 priority: 4
 scope: [datio/datio-source-github]
 affects: []
@@ -25,4 +25,4 @@ Proposal: keep the later end time, for example `SET paused_until = GREATEST(coal
 ## Done when
 
 - A shorter pause never replaces a longer pause that is still running in `github.sync_state.paused_until`.
-- A test in `crates/datio-source-github/tests/fetch.rs` sets a long pause, then handles a response with a shorter `Retry-After`, and asserts that `paused_until` still holds the longer end time.
+- A test in `crates/datio-source-github/src/jobs.rs` sets a long pause, then a shorter `Retry-After` wait, and asserts that `paused_until` still holds the longer end time. It calls the pause functions directly, because a job that starts during a pause sends no request.

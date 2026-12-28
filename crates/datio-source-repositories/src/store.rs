@@ -32,12 +32,23 @@ pub async fn report(raw: &str, reported_from: &str) -> Result<Option<i64>> {
     .await
 }
 
-pub async fn pending(host: &str, limit: i64) -> Result<Vec<Order>> {
+/// Takes the orders that have been due the longest and reserves them.
+///
+/// A reservation lasts one hour and doubles with every attempt that reaches no result, up to 256
+/// hours. An order that keeps failing therefore cannot hold up the others.
+pub async fn take_due(host: &str, limit: i64) -> Result<Vec<Order>> {
     db::query!(
-        "SELECT id, host, path, url FROM repositories.orders
-         WHERE host = {host} AND fetched_at IS NULL
-         ORDER BY id
-         LIMIT {limit}"
+        "UPDATE repositories.orders
+         SET due_at = now() + interval '1 hour' * power(2, least(attempts, 8)),
+             attempts = attempts + 1
+         WHERE id IN (
+             SELECT id FROM repositories.orders
+             WHERE host = {host} AND due_at <= now()
+             ORDER BY due_at, id
+             LIMIT {limit}
+             FOR UPDATE SKIP LOCKED
+         )
+         RETURNING id, host, path, url"
     )
     .select_as()
     .await
@@ -58,7 +69,8 @@ pub async fn mark_failed(id: i64) -> Result<()> {
 async fn mark(id: i64, fetch_status: &str) -> Result<()> {
     db::query!(
         "UPDATE repositories.orders
-         SET fetched_at = now(), fetch_status = {fetch_status}, updated_at = now()
+         SET fetched_at = now(), fetch_status = {fetch_status}, attempts = 0,
+             due_at = now() + interval '30 days', updated_at = now()
          WHERE id = {id}"
     )
     .statement()

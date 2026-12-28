@@ -26,7 +26,9 @@ The crate stores one order per host and path. GitHub paths keep `owner/repo`. Ot
 
 A worker that runs Packagist, crates.io, npm or Go must also register `RepositoriesProvider`. Those writes fail when the repositories schema is missing. `REPOSITORIES_ENABLED` gates status collection. Reporting still writes orders.
 
-Harvest jobs on the four registry sources fill the order table from URLs that are already stored. After migrate, that harvest is the first operating step. GitHub fetch starts from the pending `github.com` rows.
+`take_due` hands out the orders that have been due the longest and reserves them for one hour. Without a result the reservation doubles with every attempt, up to 256 hours, so an order that keeps failing does not hold up the others. A fetched, skipped or failed order is due again after 30 days. Reporting a URL again does not change when it is due.
+
+Harvest jobs on the four registry sources fill the order table from URLs that are already stored. After migrate, that harvest is the first operating step. GitHub fetch starts from the due `github.com` rows.
 
 ## Configuration
 
