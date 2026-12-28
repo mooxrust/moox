@@ -52,6 +52,7 @@ The fonts and icons issues already record that the full catalogs are too large t
 - Icons, fonts, themes and layouts must be addable and switchable without compiling a crate.
 - Packs are provided on moox.org by the crate `moox-hub`.
 - Packs can be loaded later through the crate `moox-plugins`.
+- Packs are obtained and installed from moox.org by default. If direct access is blocked, for example by a firewall, the same pack can be downloaded and uploaded by hand.
 - `moox-plugins` may later also install packages and crates. Those installs require a rebuild. Packs fundamentally do not require a rebuild.
 - A loaded pack is available in Moox. Admin, Web and Mail can use it. Demo packs can import assets into Moox Media.
 - Media asset packs are called Demo packs. Theme already names the design tokens and website design. Demo is the name for a complete starter site.
@@ -65,7 +66,7 @@ The fonts and icons issues already record that the full catalogs are too large t
 | Step | Crate | Result | Rebuild |
 | --- | --- | --- | --- |
 | Provide | `moox-hub` | Packs are published on moox.org | No |
-| Load | `moox-plugins` | Packs are stored in the app and listed as available | No |
+| Load | `moox-plugins` | Packs are fetched from moox.org, or uploaded by hand, then stored in the app and listed as available | No |
 | Use or activate | Catalog crates, Admin, Web, Mail, Media | Pack is applied. Demo activation imports media, runs the seeder and rebuilds the frontend | Frontend rebuild only on use or demo activation |
 
 `moox-plugins` is the later package manager for packs, packages and crates. Packages and crates need a rebuild after install. Packs do not.
@@ -122,7 +123,7 @@ User uploads stay in Moox Media. Icons and fonts are not Media Library items.
 Without a rebuild:
 
 - Provide a pack on moox.org
-- Load a pack through `moox-plugins`
+- Load a pack through `moox-plugins`, from moox.org or by manual upload
 - Keep a loaded pack unused
 
 On use or demo activation:
@@ -138,14 +139,14 @@ With a crate or package rebuild:
 - New loader routes or new template functions
 - A new variable that no component reads yet
 
-Hosting without write access or without outgoing network access can use only the packs that were shipped with the app. Later loading then needs a prepared pack directory or an installer step.
+If the app cannot reach moox.org, an administrator downloads the pack elsewhere and uploads it through `moox-plugins`. Hosting without write access can use only the packs that were shipped with the app.
 
 ## Open
 
 - The pack format, manifest fields and versioning.
 - The storage path and public URL of loaded packs.
 - How a preselection ships beside the binary.
-- How loading works on hosting without outgoing access or with a read-only file system.
+- How loading works on hosting with a read-only file system.
 - Whether layout packs and theme packs are one pack or two.
 - Whether admin layouts use the same pack contract as website layouts.
 - What exactly the frontend rebuild covers when a pack is used or a demo is activated.
@@ -157,6 +158,7 @@ Hosting without write access or without outgoing network access can use only the
 
 - The Hub, Plugins and pack contract for icons, fonts, themes, layouts and demo packs is recorded here, with decided, proposed and open parts separated.
 - Loading a pack stays separate from using it or activating a demo.
+- Packs can be installed from moox.org or by manual download and upload.
 - Media import, seeding and frontend rebuild happen only on use or demo activation.
 - The related icon, font, theme and layout issues can depend on this contract.
 - The open questions that block those issues are decided and recorded here.
