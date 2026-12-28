@@ -69,7 +69,7 @@ The fonts and icons issues already record that the full catalogs are too large t
 - Layouts are checked so that no harmful code can be imported.
 - The pack contract covers trust: a signature from the Hub, a rule for unsigned uploads, protection against paths outside the pack, size limits when unpacking, and sanitizing of SVG and CSS.
 - Demo content is JSON, not SQL and not compiled Rust. An importer in `moox-plugins` checks for data that would be overwritten before it writes.
-- Moox Packer generates packs of every kind. It is a development crate and is not installed in production. See [Moox Packer](packer_generate-packs-with-moox-packer_e5kg4.md) and [development crates](dev_keep-development-crates-out-of-production_a6asq.md).
+- Moox Packer generates packs of every kind. It is a development crate and is not installed in production. See [Moox Packer](../inbox/generate-packs-with-moox-packer_e5kg4.md) and [development crates](../inbox/keep-development-crates-out-of-production_a6asq.md).
 - Packs do not need npm. npm stays the frontend build of the Vite packages.
 - The existing decisions on [icons](icons_provide-switchable-icon-sets-as-separate-packages_qf8l7.md), [fonts](fonts_provide-self-hosted-fonts-with-access-to-the-full-catalog_uw800.md), [admin themes](admin_themes_ftxjg.md) and [website pages](theme_website-pages_k4k1j.md) stay in force.
 

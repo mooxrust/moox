@@ -50,16 +50,16 @@ None.
 | [Verify the crates.io recovery after an index squash in live operation](work/issues/datio/source-crates-io_squash-recovery_tuay3.md) | task | `datio/datio-source-crates-io` | no |
 | [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |
 | [Convert the Datio dashboard to the shared admin components and layouts](work/issues/datio/worker_convert-the-datio-dashboard-to-the-shared-admin-components-and-l_bbdyk.md) | feature | `datio/datio-worker` | no |
+| [Generate packs with Moox Packer](work/issues/inbox/generate-packs-with-moox-packer_e5kg4.md) | feature |  | no |
+| [Keep development crates out of production](work/issues/inbox/keep-development-crates-out-of-production_a6asq.md) | feature |  | no |
 | [Provide a shared SSE layer for admin packages](work/issues/moox/admin_shared-sse_vjjq1.md) | feature | `moox/moox-admin` | no |
 | [Support platform and tenant admin themes](work/issues/moox/admin_themes_ftxjg.md) | feature | `moox/moox-admin` | no |
 | [Add the website definition and headless mode to Moox API](work/issues/moox/api_website_eswoq.md) | feature | `moox/moox-api` | no |
 | [Activate demo packs as complete starter sites](work/issues/moox/demo_activate-demo-packs-as-complete-starter-sites_axvbh.md) | feature | `moox/moox-demo` | no |
-| [Keep development crates out of production](work/issues/moox/dev_keep-development-crates-out-of-production_a6asq.md) | feature | `moox/moox-dev` | no |
 | [Register Moox Jobs as an area of the shared admin](work/issues/moox/jobs_admin-area_brac1.md) | feature | `moox/moox-jobs` | no |
 | [Convert the Jobs UI to the shared admin components and layouts](work/issues/moox/jobs_convert-the-jobs-ui-to-the-shared-admin-components-and-layouts_dc7k0.md) | feature | `moox/moox-jobs` | no |
 | [Complete dialogs, messages and toasts in the Jobs UI](work/issues/moox/jobs_dialogs_dwxf1.md) | feature | `moox/moox-jobs` | no |
 | [Notify operators about failures and stale workers](work/issues/moox/jobs_notifications_c60ww.md) | feature | `moox/moox-jobs` | no |
-| [Generate packs with Moox Packer](work/issues/moox/packer_generate-packs-with-moox-packer_e5kg4.md) | feature | `moox/moox-packer` | no |
 | [Fetch packs from Moox Hub with Plugins](work/issues/moox/plugins_fetch-packs-from-moox-hub-with-plugins_tgh4n.md) | feature | `moox/moox-plugins` | no |
 | [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
 | [Finish tenancy work that waits on later crates and open decisions](work/issues/moox/tenancy_follow-up_jn8nj.md) | feature | `moox/moox-tenancy` | no |

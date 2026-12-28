@@ -4,8 +4,8 @@ title: Generate packs with Moox Packer
 type: feature
 status: open
 priority: 4
-scope: [moox/moox-packer]
-affects: [moox/moox-dev, moox/moox-icons, moox/moox-fonts, repo/docs]
+scope: []
+affects: [moox/moox-icons, moox/moox-fonts, repo/docs]
 parent: yh0iy
 blocked_by: [pcau7]
 assignee:
@@ -16,12 +16,12 @@ github:
 
 ## Description
 
-Packs need a tool that turns source files into a valid pack. Moox Packer is that tool for packs in general, not only for icons and fonts. It writes the [pack format](components_define-the-pack-format_pcau7.md).
+Packs need a tool that turns source files into a valid pack. Moox Packer is that tool for packs in general, not only for icons and fonts. It writes the [pack format](../moox/components_define-the-pack-format_pcau7.md).
 
 ## Decided by the maintainer
 
 - The tool is called Moox Packer and generates packs in general.
-- It is a [development crate](dev_keep-development-crates-out-of-production_a6asq.md). It is not installed in production.
+- It is a [development crate](keep-development-crates-out-of-production_a6asq.md). It is not installed in production.
 
 ## Proposed
 
@@ -33,6 +33,7 @@ Packs need a tool that turns source files into a valid pack. Moox Packer is that
 
 ## Open
 
+- The scope. The maintainer adds it to [`work/scopes.md`](../../scopes.md) when the work starts.
 - Whether it is a command, a UI in the Moox Dev app, or both.
 - Which licenses are allowed.
 - Whether it signs packs, or only Moox Hub does.
