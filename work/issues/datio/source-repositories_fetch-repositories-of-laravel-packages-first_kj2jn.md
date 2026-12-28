@@ -2,7 +2,7 @@
 id: kj2jn
 title: Fetch repositories of Laravel packages first
 type: feature
-status: open
+status: active
 priority: 4
 scope:
 - datio/datio-source-repositories
@@ -10,7 +10,7 @@ scope:
 affects: []
 parent: tw2gi
 blocked_by: []
-assignee: null
+assignee: alf_claude_datio-source-repositories_laravel-first
 github: null
 ---
 
