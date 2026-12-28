@@ -27,6 +27,7 @@ None.
 | [Provide switchable icon sets as separate packages](work/issues/moox/icons_provide-switchable-icon-sets-as-separate-packages_qf8l7.md) | feature | `moox/moox-icons` | no |
 | [Use shipped icon packs in admin, web and mail](work/issues/moox/icons_use-shipped-icon-packs-in-admin-web-and-mail_juxgf.md) | feature | `moox/moox-icons` | no |
 | [Enforce roles and permissions across admin and REST](work/issues/moox/permission_access-control_ycloa.md) | feature | `moox/moox-permission` | no |
+| [Load and upload packs with Moox Plugins](work/issues/moox/plugins_load-and-upload-packs-with-moox-plugins_m1lxq.md) | feature | `moox/moox-plugins` | no |
 | [Manage scheduled tasks from the UI and the database](work/issues/moox/schedule_managed-tasks_mht1u.md) | feature | `moox/moox-schedule` | no |
 | [Use shipped theme packs for admin and website](work/issues/moox/theme_use-shipped-theme-packs-for-admin-and-website_syytf.md) | feature | `moox/moox-theme` | no |
 | [Protect apps and APIs before any public exposure](work/issues/moox/user_api-protection_nvp9s.md) | feature | `moox/moox-user` | no |
