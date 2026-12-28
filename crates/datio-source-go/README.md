@@ -41,7 +41,7 @@ and is built on [Moox](https://moox.org) as its base platform.
 
 State of the code on 2026-12-27.
 
-Go reports repository URLs to [`datio-source-repositories`](../datio-source-repositories/README.md). The origin URL from `.info` is used when present, otherwise the module path. `HarvestRepositories` walks stored modules.
+Go reports repository URLs to [`datio-source-repositories`](../datio-source-repositories/README.md). The origin URL from `.info` is used when present. Without an origin, a module path is reported only when it is already a GitHub, GitLab or Bitbucket URL. `HarvestRepositories` walks stored modules and keeps its cursor in `go_registry.sync_state`. Register `RepositoriesProvider` with this source.
 
 ### Setup
 

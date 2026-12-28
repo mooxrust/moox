@@ -3,7 +3,7 @@ use laravel::{Error, Result, db};
 use serde_json::Value;
 
 use crate::Settings;
-use crate::client::Github;
+use crate::client::{Fetch, Github, Limit};
 
 pub fn enabled() -> bool {
     laravel::config().section::<Settings>().enabled
@@ -23,10 +23,14 @@ pub struct QueueFetches;
 #[job(queue = "github", unique_for = 1.minutes(), tries = 3, backoff = 30.seconds(), timeout = 2.minutes())]
 impl QueueFetches {
     pub async fn handle(self) -> Result<()> {
-        if !enabled() {
+        if !enabled() || paused().await? {
             return Ok(());
         }
-        let limit = i64::from(laravel::config().section::<Settings>().orders_per_job);
+        let settings = laravel::config().section::<Settings>().clone();
+        let mut limit = i64::from(settings.orders_per_job);
+        if settings.token.is_empty() {
+            limit = 1;
+        }
         for order in datio_source_repositories::pending("github.com", limit).await? {
             FetchRepository {
                 order_id: order.id,
@@ -52,14 +56,24 @@ impl FetchRepository {
     }
 
     pub async fn handle(self) -> Result<()> {
-        if !enabled() {
+        if !enabled() || paused().await? {
             return Ok(());
         }
         let (owner, name) = split_path(&self.path)?;
         let client = laravel::resolve::<Github>().await?;
         match client.repository(owner, name).await? {
-            Some(payload) => store(self.order_id, owner, name, payload).await?,
-            None => datio_source_repositories::mark_skipped(self.order_id).await?,
+            Fetch::Found { payload, limit } => {
+                store(self.order_id, owner, name, payload).await?;
+                observe(&limit).await?;
+            }
+            Fetch::Missing { limit } => {
+                datio_source_repositories::mark_skipped(self.order_id).await?;
+                observe(&limit).await?;
+            }
+            Fetch::Limited { limit } => pause(&limit).await?,
+            Fetch::Failed => {
+                datio_source_repositories::mark_failed(self.order_id).await?;
+            }
         }
         Ok(())
     }
@@ -72,12 +86,18 @@ fn split_path(path: &str) -> Result<(&str, &str)> {
 }
 
 async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result<()> {
-    let github_id = payload.get("id").and_then(Value::as_i64);
+    let github_id = payload
+        .get("id")
+        .and_then(Value::as_i64)
+        .ok_or_else(|| Error::msg("GitHub repository payload needs an id"))?;
     let full_name = payload
         .get("full_name")
         .and_then(Value::as_str)
         .map(str::to_ascii_lowercase)
         .unwrap_or_else(|| format!("{owner}/{name}"));
+    let (owner, name) = split_path(&full_name)?;
+    let owner = owner.to_owned();
+    let name = name.to_owned();
     let html_url = text(&payload, "html_url");
     let description = text(&payload, "description");
     let homepage = text(&payload, "homepage");
@@ -98,19 +118,20 @@ async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result
     let pushed_at = text(&payload, "pushed_at");
     let source_created_at = text(&payload, "created_at");
     let source_updated_at = text(&payload, "updated_at");
-    db::query!(
+    let repository_id = db::query!(
         "INSERT INTO github.repositories (
-             order_id, github_id, owner, name, full_name, html_url, description, homepage, language,
+             github_id, owner, name, full_name, html_url, description, homepage, language,
              license_spdx, default_branch, stars, forks, watchers, open_issues, archived, disabled, fork,
              pushed_at, source_created_at, source_updated_at, fetched_at, data
          ) VALUES (
-             {order_id}, {github_id}, {owner}, {name}, {full_name}, {html_url}, {description}, {homepage}, {language},
+             {github_id}, {owner}, {name}, {full_name}, {html_url}, {description}, {homepage}, {language},
              {license_spdx}, {default_branch}, {stars}, {forks}, {watchers}, {open_issues}, {archived}, {disabled}, {fork},
              {pushed_at}::timestamptz, {source_created_at}::timestamptz, {source_updated_at}::timestamptz, now(), {payload}::jsonb
          )
-         ON CONFLICT (full_name) DO UPDATE SET
-             order_id = excluded.order_id,
-             github_id = excluded.github_id,
+         ON CONFLICT (github_id) DO UPDATE SET
+             owner = excluded.owner,
+             name = excluded.name,
+             full_name = excluded.full_name,
              html_url = excluded.html_url,
              description = excluded.description,
              homepage = excluded.homepage,
@@ -129,11 +150,55 @@ async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result
              source_updated_at = excluded.source_updated_at,
              fetched_at = now(),
              data = excluded.data,
-             updated_at = now()"
+             updated_at = now()
+         RETURNING id"
+    )
+    .scalar::<i64>()
+    .await?
+    .ok_or_else(|| Error::msg("GitHub repository upsert returned no id"))?;
+    db::query!(
+        "INSERT INTO github.order_links (order_id, repository_id)
+         VALUES ({order_id}, {repository_id})
+         ON CONFLICT (order_id) DO UPDATE SET repository_id = excluded.repository_id"
     )
     .statement()
     .await?;
     datio_source_repositories::mark_fetched(order_id).await
+}
+
+async fn paused() -> Result<bool> {
+    db::query!("SELECT paused_until IS NOT NULL AND paused_until > now() FROM github.sync_state")
+        .scalar::<bool>()
+        .await
+        .map(|value| value.unwrap_or(false))
+}
+
+async fn observe(limit: &Limit) -> Result<()> {
+    if limit.remaining == Some(0) {
+        pause(limit).await?;
+    }
+    Ok(())
+}
+
+async fn pause(limit: &Limit) -> Result<()> {
+    let seconds = wait_seconds(limit);
+    db::query!(
+        "UPDATE github.sync_state
+         SET paused_until = now() + ({seconds} * interval '1 second')"
+    )
+    .statement()
+    .await?;
+    Ok(())
+}
+
+fn wait_seconds(limit: &Limit) -> i64 {
+    if let Some(retry_after) = limit.retry_after {
+        return retry_after.max(1);
+    }
+    if let Some(reset_at) = limit.reset_at {
+        return (reset_at - laravel::now().timestamp().as_second()).max(1);
+    }
+    60
 }
 
 fn text(payload: &Value, key: &str) -> Option<String> {

@@ -5,6 +5,20 @@ use serde_json::Value;
 
 use crate::Settings;
 
+#[derive(Clone, Debug, Default)]
+pub struct Limit {
+    pub remaining: Option<i64>,
+    pub reset_at: Option<i64>,
+    pub retry_after: Option<i64>,
+}
+
+pub enum Fetch {
+    Found { payload: Value, limit: Limit },
+    Missing { limit: Limit },
+    Limited { limit: Limit },
+    Failed,
+}
+
 pub struct Github {
     http: client::Client,
     settings: Settings,
@@ -19,7 +33,7 @@ impl Github {
         Ok(Self { http, settings })
     }
 
-    pub async fn repository(&self, owner: &str, name: &str) -> Result<Option<Value>> {
+    pub async fn repository(&self, owner: &str, name: &str) -> Result<Fetch> {
         let url = format!("https://api.github.com/repos/{owner}/{name}");
         let mut request = self
             .http
@@ -36,15 +50,32 @@ impl Github {
                 .response()
                 .ok_or_else(|| Error::msg("GitHub transport error"))?,
         };
+        let limit = Limit {
+            remaining: header_i64(response.header("X-RateLimit-Remaining")),
+            reset_at: header_i64(response.header("X-RateLimit-Reset")),
+            retry_after: header_i64(response.header("Retry-After")),
+        };
         match response.status().as_u16() {
-            404 => Ok(None),
+            404 => Ok(Fetch::Missing { limit }),
             200 => response
                 .json::<Value>()
-                .map(Some)
+                .map(|payload| Fetch::Found { payload, limit })
                 .map_err(|_| Error::msg("Invalid GitHub JSON")),
-            status => Err(Error::msg(format!(
-                "GitHub repository request failed with {status}"
+            429 => Ok(Fetch::Limited { limit }),
+            403 if rate_limited(&limit) => Ok(Fetch::Limited { limit }),
+            401 | 500..=599 => Err(Error::msg(format!(
+                "GitHub repository request failed with {}",
+                response.status().as_u16()
             ))),
+            _ => Ok(Fetch::Failed),
         }
     }
+}
+
+fn header_i64(value: Option<&str>) -> Option<i64> {
+    value.and_then(|value| value.trim().parse().ok())
+}
+
+fn rate_limited(limit: &Limit) -> bool {
+    limit.remaining == Some(0) || limit.retry_after.is_some()
 }

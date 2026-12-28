@@ -21,10 +21,27 @@ fn create() -> Application {
 
 #[test]
 fn parses_common_github_repository_urls() {
-    let parsed = parse_repository_url("git@github.com:Laravel/Framework.git").unwrap();
-    assert_eq!(parsed.host, "github.com");
-    assert_eq!(parsed.path, "laravel/framework");
-    assert_eq!(parsed.url, "https://github.com/laravel/framework");
+    let cases = [
+        "git@github.com:Laravel/Framework.git",
+        "git://github.com/Laravel/Framework.git",
+        "git+ssh://git@github.com/Laravel/Framework.git",
+        "ssh://git@github.com/Laravel/Framework.git",
+        "https://www.github.com/Laravel/Framework",
+        "github:Laravel/Framework",
+        "Laravel/Framework",
+    ];
+    for raw in cases {
+        let parsed = parse_repository_url(raw).unwrap();
+        assert_eq!(parsed.host, "github.com");
+        assert_eq!(parsed.path, "laravel/framework");
+        assert_eq!(parsed.url, "https://github.com/laravel/framework");
+    }
+    let gitlab = parse_repository_url("https://gitlab.com/group/sub/project/-/tree/main").unwrap();
+    assert_eq!(gitlab.host, "gitlab.com");
+    assert_eq!(gitlab.path, "group/sub/project");
+    assert_eq!(gitlab.url, "https://gitlab.com/group/sub/project");
+    let shorthand = parse_repository_url("gitlab:group/sub/project").unwrap();
+    assert_eq!(shorthand.path, "group/sub/project");
     assert!(parse_repository_url("https://example.com").is_none());
 }
 

@@ -24,6 +24,10 @@ This source fetches public GitHub repository records for pending orders whose ho
 
 `QueueFetches` takes pending GitHub orders and dispatches `FetchRepository`. The job calls `GET /repos/{owner}/{repo}` and stores stars, forks, watchers, open issues, language, license, archive state and timestamps.
 
+GitHub rows are keyed by `github_id`. Each order keeps its own link, so a renamed repository can satisfy both the old and the new order.
+
+The client honours `Retry-After`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. A rate limit pauses dispatch and leaves the order pending. Permanent 4xx responses mark the order `failed`. HTTP 404 marks it `skipped`. Without `GITHUB_TOKEN` the dispatcher queues one order per run.
+
 Contributor identities are not stored.
 
 ## Configuration
@@ -32,9 +36,9 @@ Contributor identities are not stored.
 | --- | --- | --- |
 | `GITHUB_ENABLED` | `true` | Enables the source |
 | `GITHUB_USER_AGENT` | `Datio Worker/1.0 (https://datio.one; mailto=worker@datio.one)` | User-Agent |
-| `GITHUB_TOKEN` | empty | Optional token for the authenticated rate limit |
+| `GITHUB_TOKEN` | empty | Token for the authenticated rate limit. Without it the unauthenticated limit applies |
 | `GITHUB_TIMEOUT_SECONDS` | `30` | Request timeout |
-| `GITHUB_ORDERS_PER_JOB` | `30` | Orders queued per dispatcher run |
+| `GITHUB_ORDERS_PER_JOB` | `30` | Orders queued per dispatcher run when a token is set |
 
 ## License
 

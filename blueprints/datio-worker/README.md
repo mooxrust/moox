@@ -22,6 +22,8 @@ just scheduler datio-worker
 
 The worker serves the queues `datio-status,default,packagist,crates-io,go,npm,github` with concurrency 4. Status collection is first in the list, so bulk queues do not starve it.
 
+After migrate, the four registry harvest jobs fill `repositories.orders` from URLs already stored. GitHub then fetches pending `github.com` orders. Set `GITHUB_TOKEN` for the authenticated rate limit.
+
 `just queue-worker` starts one platform worker through `moox-jobs:work`. `just scheduler` starts `schedule:work`. Both set `APP_ENV=production` so the scheduler, not local ticks, dispatches the recurring jobs. Live Datio keeps those processes alive as the launchd agents `com.moox.jobs.datio-worker` and `com.moox.schedule.datio-worker`.
 
 ## Pace

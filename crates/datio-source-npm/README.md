@@ -40,7 +40,7 @@ and is built on [Moox](https://moox.org) as its base platform.
 
 State of the code on 2026-12-27.
 
-npm reports packument `repository` URLs to [`datio-source-repositories`](../datio-source-repositories/README.md). New writes report immediately. `HarvestRepositories` walks stored packuments.
+npm reports packument `repository` URLs to [`datio-source-repositories`](../datio-source-repositories/README.md). New writes report immediately. `HarvestRepositories` walks stored packuments and keeps its cursor in `npm_registry.sync_state`. Register `RepositoriesProvider` with this source.
 
 ### Setup
 

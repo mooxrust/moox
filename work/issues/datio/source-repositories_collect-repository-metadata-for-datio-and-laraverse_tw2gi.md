@@ -15,6 +15,7 @@ affects:
 - datio/datio-worker
 - datio/datio-core
 - laraverse/laraverse
+- repo/rust
 parent: null
 blocked_by: []
 assignee: alf_grok_datio_repo-metadata
@@ -103,6 +104,10 @@ The first fetch uses GitHub. The source is named GitHub because that is the upst
 The first slice reports repository URLs already stored by the four sources. Laravel membership and Search discovery stay later stages.
 
 The first slice stores repository-level GitHub fields. It does not store contributor identities.
+
+This pull request delivers that first operable slice: the shared order table, harvest from the four registry sources, and GitHub fetch. Remaining coverage goals and open questions stay on this issue. The issue stays `active` so a merge of the first slice does not close unfinished coverage work.
+
+`Cargo.lock` is inseparable from adding the two crates, so `repo/rust` is listed in `affects`.
 
 ## Crates
 

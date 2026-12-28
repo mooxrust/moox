@@ -65,7 +65,8 @@ impl HarvestRepositories {
         if !enabled() {
             return Ok(());
         }
-        let after = cache::get::<i64>("go:harvest-repositories")
+        let after = db::query!("SELECT harvest_repositories FROM go_registry.sync_state")
+            .scalar::<i64>()
             .await?
             .unwrap_or(0);
         let rows: Vec<HarvestRow> = db::query!(
@@ -82,15 +83,32 @@ impl HarvestRepositories {
         .await?;
         let mut last = after;
         for row in rows {
-            let repository = row.info.as_ref().and_then(origin_url).unwrap_or(row.path);
-            datio_source_repositories::report(&repository, "go").await?;
+            report_module(row.info.as_ref().and_then(origin_url), &row.path).await?;
             last = row.id;
         }
         if last != after {
-            cache::put("go:harvest-repositories", last, 365.days()).await?;
+            db::query!("UPDATE go_registry.sync_state SET harvest_repositories = {last}")
+                .statement()
+                .await?;
         }
         Ok(())
     }
+}
+
+async fn report_module(origin: Option<String>, path: &str) -> Result<()> {
+    if let Some(url) = origin {
+        datio_source_repositories::report(&url, "go").await?;
+        return Ok(());
+    }
+    if let Some(parsed) = datio_source_repositories::parse_repository_url(path)
+        && matches!(
+            parsed.host.as_str(),
+            "github.com" | "gitlab.com" | "bitbucket.org"
+        )
+    {
+        datio_source_repositories::report(path, "go").await?;
+    }
+    Ok(())
 }
 
 fn enabled() -> bool {
@@ -373,14 +391,13 @@ impl FetchModuleDetails {
         while let Some((module_id, path, result)) = fetched.next().await {
             match result {
                 Ok(latest) => {
-                    let mut repository = path.clone();
+                    let origin = latest
+                        .as_ref()
+                        .and_then(|(_, fetched)| fetched.info.as_ref().and_then(origin_url));
                     if let Some((id, fetched)) = latest {
                         store_version(id, &fetched).await?;
-                        if let Some(url) = fetched.info.as_ref().and_then(origin_url) {
-                            repository = url;
-                        }
                     }
-                    datio_source_repositories::report(&repository, "go").await?;
+                    report_module(origin, &path).await?;
                     let checked_at = laravel::now().timestamp();
                     db::query!(
                         "UPDATE go_registry.modules SET details_checked_at={checked_at} WHERE id={module_id}"

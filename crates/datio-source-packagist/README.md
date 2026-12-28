@@ -39,7 +39,7 @@ and is built on [Moox](https://moox.org) as its base platform.
 
 State of the code on 2026-12-27.
 
-Packagist reports stored `repository` URLs to [`datio-source-repositories`](../datio-source-repositories/README.md). New writes report immediately. `HarvestRepositories` walks packages that already have a repository URL.
+Packagist reports stored `repository` URLs to [`datio-source-repositories`](../datio-source-repositories/README.md). New writes report immediately. `HarvestRepositories` walks packages that already have a repository URL. Register `RepositoriesProvider` with this source.
 
 ### Setup
 

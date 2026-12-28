@@ -22,13 +22,17 @@ This source owns the shared order table for repository fetches. Packagist, crate
 
 ## Current
 
-The crate stores one order per host and path. A successful GitHub fetch writes `fetched_at` and `fetch_status`.
+The crate stores one order per host and path. GitHub paths keep `owner/repo`. Other hosts keep the full path and drop a trailing `/-/…` suffix. Common Git, SSH, `www.` and npm shorthand forms are accepted.
+
+A worker that runs Packagist, crates.io, npm or Go must also register `RepositoriesProvider`. Those writes fail when the repositories schema is missing. `REPOSITORIES_ENABLED` gates status collection. Reporting still writes orders.
+
+Harvest jobs on the four registry sources fill the order table from URLs that are already stored. After migrate, that harvest is the first operating step. GitHub fetch starts from the pending `github.com` rows.
 
 ## Configuration
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `REPOSITORIES_ENABLED` | `true` | Enables the source |
+| `REPOSITORIES_ENABLED` | `true` | Enables status collection for this source |
 
 ## License
 

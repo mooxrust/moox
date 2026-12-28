@@ -67,7 +67,8 @@ impl HarvestRepositories {
         if !enabled() {
             return Ok(());
         }
-        let after = cache::get::<i64>("npm:harvest-repositories")
+        let after = db::query!("SELECT harvest_repositories FROM npm_registry.sync_state")
+            .scalar::<i64>()
             .await?
             .unwrap_or(0);
         let rows: Vec<HarvestRow> = db::query!(
@@ -85,7 +86,9 @@ impl HarvestRepositories {
             last = row.id;
         }
         if last != after {
-            cache::put("npm:harvest-repositories", last, 365.days()).await?;
+            db::query!("UPDATE npm_registry.sync_state SET harvest_repositories = {last}")
+                .statement()
+                .await?;
         }
         Ok(())
     }
