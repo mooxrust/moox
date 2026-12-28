@@ -1,6 +1,6 @@
 use datio_source_repositories::{
     RepositoriesProvider, mark_failed, mark_fetched, mark_skipped, parse_repository_url, report,
-    take_due,
+    report_first, take_due,
 };
 use laravel::{db, testing::prelude::*};
 
@@ -152,4 +152,34 @@ async fn takes_orders_in_the_sequence_they_became_due(app: Application) {
         .collect();
     let expected: Vec<String> = (0..20).rev().map(|number| format!("a/r{number}")).collect();
     assert_eq!(paths, expected);
+}
+
+#[laravel::test(app = create)]
+async fn priority_goes_first_and_is_never_lowered(app: Application) {
+    let _ = &app;
+    for path in ["a/old", "a/raised", "a/later"] {
+        report(&format!("https://github.com/{path}"), "npm")
+            .await
+            .unwrap();
+    }
+    report_first("https://github.com/a/raised", "packagist")
+        .await
+        .unwrap();
+    report("https://github.com/a/raised", "npm").await.unwrap();
+    report_first("https://github.com/a/new", "packagist")
+        .await
+        .unwrap();
+    db::query!(
+        "UPDATE repositories.orders SET due_at = now() - interval '1 day' WHERE priority = 0"
+    )
+    .statement()
+    .await
+    .unwrap();
+    let paths: Vec<String> = take_due("github.com", 10)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|order| order.path)
+        .collect();
+    assert_eq!(paths, ["a/raised", "a/new", "a/old", "a/later"]);
 }

@@ -28,7 +28,7 @@ A worker that runs Packagist, crates.io, npm or Go must also register `Repositor
 
 `repositories.order_sources` lists every source that reported an order. `reported_from` names the first one.
 
-`take_due` hands out the orders that have been due the longest and reserves them for one hour. Without a result the reservation doubles with every attempt, up to 256 hours, so an order that keeps failing does not hold up the others. A fetched, skipped or failed order is due again after 30 days. Reporting a URL again does not change when it is due.
+`take_due` hands out due orders and reserves them for one hour. Orders with a higher `priority` go first, then those that have been due the longest. `report_first` sets the priority, and a later `report` never lowers it. Packagist uses it for Laravel packages. Without a result the reservation doubles with every attempt, up to 256 hours, so an order that keeps failing does not hold up the others. A fetched, skipped or failed order is due again after 30 days. Reporting a URL again does not change when it is due.
 
 Harvest jobs on the four registry sources fill the order table from URLs that are already stored. After migrate, that harvest is the first operating step. GitHub fetch starts from the due `github.com` rows.
 

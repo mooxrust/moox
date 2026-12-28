@@ -670,3 +670,83 @@ async fn harvests_stored_repository_urls_into_the_order_table(
     .await;
     Ok(())
 }
+
+#[laravel::test(app = create)]
+async fn laravel_repositories_are_reported_first_and_checked_daily(
+    app: Application,
+) -> laravel::Result<()> {
+    for name in [
+        "a/requires",
+        "a/illuminate",
+        "a/keyword",
+        "a/laravel-name",
+        "a/suggests",
+        "a/plain",
+    ] {
+        let repository = format!("https://github.com/{name}");
+        db::query!(
+            "WITH package AS (
+                 INSERT INTO packagist.packages (name, vendor, package_name, repository)
+                 VALUES ({name}, 'a', {name}, {repository}) RETURNING id
+             )
+             INSERT INTO packagist.versions (package_id, version) SELECT id, '1.0.0' FROM package"
+        )
+        .statement()
+        .await?;
+    }
+    for (name, dependency, kind) in [
+        ("a/requires", "laravel/framework", "require-dev"),
+        ("a/illuminate", "illuminate/support", "require"),
+        ("a/suggests", "laravel/framework", "suggest"),
+        ("a/plain", "psr/log", "require"),
+    ] {
+        db::query!(
+            "INSERT INTO packagist.dependencies (version_id, name, requirement, type)
+             SELECT v.id, {dependency}, '*', {kind} FROM packagist.versions v
+             JOIN packagist.packages p ON p.id = v.package_id WHERE p.name = {name}"
+        )
+        .statement()
+        .await?;
+    }
+    db::query!(
+        "WITH keyword AS (INSERT INTO packagist.keywords (name) VALUES ('Laravel') RETURNING id)
+         INSERT INTO packagist.version_keyword (version_id, keyword_id)
+         SELECT v.id, keyword.id FROM keyword, packagist.versions v
+         JOIN packagist.packages p ON p.id = v.package_id WHERE p.name = 'a/keyword'"
+    )
+    .statement()
+    .await?;
+
+    app.job(HarvestLaravelRepositories).await.assert_succeeded();
+    let first = db::query!(
+        "SELECT string_agg(path, ',' ORDER BY path) FROM repositories.orders WHERE priority = 1"
+    )
+    .scalar::<String>()
+    .await?;
+    assert_eq!(
+        first.as_deref(),
+        Some("a/illuminate,a/keyword,a/laravel-name,a/requires")
+    );
+    app.assert_database_count("repositories.orders", 4).await;
+
+    // The next run finds the end of the catalog and rests for a day.
+    app.job(HarvestLaravelRepositories).await.assert_succeeded();
+    db::query!("UPDATE packagist.packages SET repository = 'https://github.com/a/moved' WHERE name = 'a/requires'")
+        .statement()
+        .await?;
+    app.job(HarvestLaravelRepositories).await.assert_succeeded();
+    app.assert_database_count("repositories.orders", 4).await;
+    db::query!(
+        "UPDATE packagist.sync_state SET updated_at = now() - interval '25 hours'
+         WHERE name = 'laravel-repositories'"
+    )
+    .statement()
+    .await?;
+    app.job(HarvestLaravelRepositories).await.assert_succeeded();
+    app.assert_database_has(
+        "repositories.orders",
+        json!({"path": "a/moved", "priority": 1}),
+    )
+    .await;
+    Ok(())
+}

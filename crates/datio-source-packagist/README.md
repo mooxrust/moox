@@ -71,6 +71,11 @@ Live Datio keeps that scheduler alive as `com.moox.schedule.datio-worker`.
 | `FetchPopularPackages` | Walks `popular.json` for downloads and favers | daily |
 | `DeriveDependents` | Rebuilds `dependents` from `dependencies` | daily |
 | `HarvestRepositories` | Reports stored package repository URLs to the shared order table | every minute |
+| `HarvestLaravelRepositories` | Reports the repositories of Laravel packages with priority, 5,000 packages checked per run | every minute until the catalog is checked, then again after a day |
+
+A package counts as Laravel when a version requires `laravel/framework`,
+`laravel/lumen-framework` or `illuminate/*` (including `require-dev`), when it
+has the keyword `laravel`, or when its name contains `laravel`.
 
 The development path differs: with `APP_ENV=local`, `laravel dev` starts its
 own worker and the queue worker dispatches the recurring jobs every 30 seconds

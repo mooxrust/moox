@@ -11,6 +11,16 @@ pub struct Order {
 }
 
 pub async fn report(raw: &str, reported_from: &str) -> Result<Option<i64>> {
+    save(raw, reported_from, 0).await
+}
+
+/// Reports an order that is taken before all orders without priority. Later plain reports do not
+/// lower it.
+pub async fn report_first(raw: &str, reported_from: &str) -> Result<Option<i64>> {
+    save(raw, reported_from, 1).await
+}
+
+async fn save(raw: &str, reported_from: &str, priority: i32) -> Result<Option<i64>> {
     let Some(parsed) = parse_repository_url(raw) else {
         return Ok(None);
     };
@@ -22,10 +32,11 @@ pub async fn report(raw: &str, reported_from: &str) -> Result<Option<i64>> {
     let url = parsed.url;
     db::query!(
         "WITH saved AS (
-             INSERT INTO repositories.orders (host, path, url, reported_from)
-             VALUES ({host}, {path}, {url}, {reported_from})
+             INSERT INTO repositories.orders (host, path, url, reported_from, priority)
+             VALUES ({host}, {path}, {url}, {reported_from}, {priority})
              ON CONFLICT (host, path) DO UPDATE SET
                url = excluded.url,
+               priority = greatest(orders.priority, excluded.priority),
                updated_at = now()
              RETURNING id
          ), source AS (
@@ -39,16 +50,16 @@ pub async fn report(raw: &str, reported_from: &str) -> Result<Option<i64>> {
     .await
 }
 
-/// Takes the orders that have been due the longest and reserves them.
+/// Takes due orders and reserves them: higher priority first, then those due the longest.
 ///
 /// A reservation lasts one hour and doubles with every attempt that reaches no result, up to 256
 /// hours. An order that keeps failing therefore cannot hold up the others.
 pub async fn take_due(host: &str, limit: i64) -> Result<Vec<Order>> {
     db::query!(
         "WITH due AS (
-             SELECT id, due_at FROM repositories.orders
+             SELECT id, priority, due_at FROM repositories.orders
              WHERE host = {host} AND due_at <= now()
-             ORDER BY due_at, id
+             ORDER BY priority DESC, due_at, id
              LIMIT {limit}
              FOR UPDATE SKIP LOCKED
          ), taken AS (
@@ -57,9 +68,9 @@ pub async fn take_due(host: &str, limit: i64) -> Result<Vec<Order>> {
                  attempts = orders.attempts + 1
              FROM due
              WHERE orders.id = due.id
-             RETURNING orders.id, orders.host, orders.path, orders.url, due.due_at AS was_due_at
+             RETURNING orders.id, orders.host, orders.path, orders.url, due.priority, due.due_at AS was_due_at
          )
-         SELECT id, host, path, url FROM taken ORDER BY was_due_at, id"
+         SELECT id, host, path, url FROM taken ORDER BY priority DESC, was_due_at, id"
     )
     .select_as()
     .await
