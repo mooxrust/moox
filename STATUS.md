@@ -41,6 +41,7 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
+| [Keep GitHub fetches moving, current and free of owner profiles](work/issues/datio/source-github_keep-github-fetches-moving-current-and-free-of-owner-profiles_eb67l.md) | bug | `datio/datio-source-github`, `datio/datio-source-repositories` | no |
 | [Build the admin shell and layouts](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
 
 ### P4 — Important
