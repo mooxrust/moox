@@ -2,7 +2,7 @@
 id: dqzug
 title: Keep every GitHub answer and every reporting source
 type: bug
-status: open
+status: active
 priority: 4
 scope:
 - datio/datio-source-github
@@ -10,7 +10,7 @@ scope:
 affects: []
 parent: tw2gi
 blocked_by: []
-assignee: null
+assignee: alf_claude_datio-source-github_keep-all-answers
 github: null
 ---
 
