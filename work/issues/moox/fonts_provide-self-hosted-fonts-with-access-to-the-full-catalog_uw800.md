@@ -11,8 +11,9 @@ affects:
 - moox/moox-test
 - repo/npm
 - repo/docs
-parent: null
-blocked_by: []
+parent: yh0iy
+blocked_by:
+- f9d8f
 assignee: null
 github: null
 ---
@@ -22,6 +23,8 @@ github: null
 ## Description
 
 Moox Fonts provides the fonts for admin and website. Apps serve them themselves, so no visitor data goes to a font service.
+
+The shipped preselection is used first in [f9d8f](fonts_use-shipped-font-packs-in-admin-and-web_f9d8f.md), under the pack contract in [yh0iy](components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md). This issue keeps the full catalog, licenses and later installs.
 
 ## Decided by the maintainer
 
@@ -61,6 +64,7 @@ Shipping everything with each app is therefore not practical. The list of all fa
 - How license texts are delivered with the fonts.
 - Whether tenants may choose or upload their own fonts. This touches the [theme proposal](admin_themes_ftxjg.md).
 - How the chosen font reaches the shared font variable of the [UI foundation](components_ui-foundation_y9huf.md).
+- Whether a later font install is a pack loaded by Plugins, as recorded in [yh0iy](components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md).
 
 ## Done when
 

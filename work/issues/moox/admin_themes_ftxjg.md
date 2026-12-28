@@ -7,7 +7,7 @@ priority: 4
 scope: [moox/moox-admin]
 affects: [moox/moox-components, moox/moox-jobs, moox/moox-test, moox/moox-webshell, datio/datio-core, datio/datio-worker, datio/datio-webshell]
 parent: karc4
-blocked_by: [y9huf, karc4]
+blocked_by: [y9huf, karc4, syytf]
 assignee:
 github:
 ---
@@ -17,6 +17,8 @@ github:
 ## Description
 
 Store platform defaults and tenant overrides in the database. Resolve the open questions below before implementation.
+
+The default CSS variables come from a shipped theme pack, used first in [syytf](theme_use-shipped-theme-packs-for-admin-and-website_syytf.md) under the pack contract in [yh0iy](components_load-icons-fonts-themes-and-layouts-without-compiling_yh0iy.md). This issue keeps the database layer on top of that pack.
 
 ## Done when
 

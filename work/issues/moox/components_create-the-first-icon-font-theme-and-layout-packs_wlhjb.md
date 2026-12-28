@@ -25,10 +25,30 @@ github: null
 
 ## Description
 
-Build two or three packs of each kind: icon, font, theme and layout. Demo packs come later. The packs follow the pack format and need no npm and no rebuild.
+After the [pack format](components_define-the-pack-format_pcau7.md), build two or three packs of each kind: icon, font, theme and layout. Demo packs come later in [axvbh](demo_activate-demo-packs-as-complete-starter-sites_axvbh.md).
+
+The packs follow the format, need no npm and no rebuild, and can ship beside an app. Catalog crates do not have to consume them yet. Use starts in [juxgf](icons_use-shipped-icon-packs-in-admin-web-and-mail_juxgf.md), [f9d8f](fonts_use-shipped-font-packs-in-admin-and-web_f9d8f.md), [syytf](theme_use-shipped-theme-packs-for-admin-and-website_syytf.md) and [gz1si](web_use-shipped-layout-packs-for-website-pages_gz1si.md).
+
+## Proposed first packs
+
+These names are proposals, not decided:
+
+- Icons: Lucide, plus one or two other common sets such as Heroicons or Tabler.
+- Fonts: IBM Plex Sans, which is already compiled into `moox-components`, plus one or two other families.
+- Themes: the current default token set, plus one named alternative such as Catppuccin or Tokyo Night.
+- Layouts: one default website layout, plus one or two variants.
+
+Iconify and Fontsource may supply original files. The shipped pack is the Moox archive, not an npm package.
+
+## Open
+
+- Which exact packs belong to the first preselection, and who maintains it.
+- How the preselection ships beside the binary.
+- Whether the first theme packs include a font and icon reference, or only CSS variables.
 
 ## Done when
 
 - Two or three icon packs, font packs, theme packs and layout packs exist and validate against the pack format.
 - Each pack carries its license and manifest.
 - The packs can ship beside an app without compiling a crate.
+- Demo packs are not part of this issue.

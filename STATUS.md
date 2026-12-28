@@ -41,7 +41,6 @@ None.
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Build the admin shell and layouts](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
-| [Fetch packs from Moox Hub with Plugins](work/issues/moox/plugins_fetch-packs-from-moox-hub-with-plugins_tgh4n.md) | feature | `moox/moox-plugins` | no |
 
 ### P4 — Important
 
@@ -58,6 +57,7 @@ None.
 | [Convert the Jobs UI to the shared admin components and layouts](work/issues/moox/jobs_convert-the-jobs-ui-to-the-shared-admin-components-and-layouts_dc7k0.md) | feature | `moox/moox-jobs` | no |
 | [Complete dialogs, messages and toasts in the Jobs UI](work/issues/moox/jobs_dialogs_dwxf1.md) | feature | `moox/moox-jobs` | no |
 | [Notify operators about failures and stale workers](work/issues/moox/jobs_notifications_c60ww.md) | feature | `moox/moox-jobs` | no |
+| [Fetch packs from Moox Hub with Plugins](work/issues/moox/plugins_fetch-packs-from-moox-hub-with-plugins_tgh4n.md) | feature | `moox/moox-plugins` | no |
 | [Record the run history of scheduled tasks](work/issues/moox/schedule_history_v92fz.md) | feature | `moox/moox-schedule` | no |
 | [Finish tenancy work that waits on later crates and open decisions](work/issues/moox/tenancy_follow-up_jn8nj.md) | feature | `moox/moox-tenancy` | no |
 | [Build website templates and content pages](work/issues/moox/theme_website-pages_k4k1j.md) | feature | `moox/moox-theme` | no |

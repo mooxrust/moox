@@ -30,10 +30,29 @@ github: null
 
 ## Description
 
-A demo pack is a complete starter site. Loading it only makes it available. Activating it checks the required font, icon, theme and layout packs, imports assets into Moox Media, runs the seeder and rebuilds the frontend. Media Library has no scope yet.
+A demo pack is a complete starter site, similar to a WordPress theme. It is not a fifth name for a theme. Theme already names the design tokens and website design.
+
+This issue waits until shipped icon, font, theme and layout packs can be used, and until Plugins can load a pack. Hub fetch is useful later, but a demo pack can also be uploaded by hand.
+
+Loading a demo pack only makes it available. Activating it:
+
+1. Checks that the required font, icon set, theme and layout packs are present
+2. Imports its assets into Moox Media
+3. Runs its seeder
+4. Rebuilds the frontend
+
+User uploads stay in Moox Media. Icons and fonts are not Media Library items.
+
+## Open
+
+- Media Library has no scope in [`work/scopes.md`](../../scopes.md) yet. Import cannot be implemented until that scope exists or a human extends `affects`.
+- What exactly the frontend rebuild covers on demo activation.
+- Whether the first demo pack is part of this issue or a later content issue.
+- Whether Hub lists demo packs in this slice.
 
 ## Done when
 
 - Loading a demo pack does not import media, seed content or rebuild the frontend.
 - Activating a demo pack requires the named font, icon, theme and layout packs, then imports assets, runs the seeder and rebuilds the frontend.
 - User uploads stay in Moox Media. Icons and fonts are not Media Library items.
+- A missing required pack blocks activation and leaves the current site unchanged.
