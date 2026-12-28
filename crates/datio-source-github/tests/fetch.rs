@@ -1,6 +1,6 @@
 use datio_source_github::{GithubProvider, jobs::QueueFetches};
 use datio_source_repositories::{RepositoriesProvider, report};
-use laravel::{http::client, testing::prelude::*};
+use laravel::{db, http::client, testing::prelude::*};
 use serde_json::json;
 
 fn create() -> Application {
@@ -251,4 +251,95 @@ async fn keeps_one_github_row_when_a_repository_was_renamed(app: Application) {
         }),
     )
     .await;
+}
+
+#[laravel::test(app = create)]
+async fn stores_the_whole_response_and_the_owner_without_nul_bytes(app: Application) {
+    report("https://github.com/jane/sample", "npm")
+        .await
+        .unwrap();
+    let mut payload = repository_payload("jane/sample", 7);
+    payload["description"] = json!("A\u{0} sample");
+    payload["topics"] = json!(["php\u{0}"]);
+    payload["owner"] =
+        json!({"login": "jane", "id": 1, "type": "User", "avatar_url": "https://example.com/a"});
+    payload["new_field"] = json!({"kept": true});
+    payload["parent"] = json!({"full_name": "john/sample", "owner": {"login": "john"}});
+    let _http = client::fake()
+        .prevent_stray_requests()
+        .with("https://api.github.com/repos/jane/sample", payload);
+    QueueFetches.dispatch().await.unwrap();
+    app.assert_database_has(
+        "github.repositories",
+        json!({"full_name": "jane/sample", "description": "A sample", "owner": "jane", "owner_id": 1, "owner_type": "User"}),
+    )
+    .await;
+    let data = db::query!("SELECT data FROM github.repositories")
+        .scalar::<serde_json::Value>()
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(data["topics"], json!(["php"]));
+    assert_eq!(data["stargazers_count"], 10);
+    assert_eq!(data["owner"]["avatar_url"], "https://example.com/a");
+    assert_eq!(data["parent"]["full_name"], "john/sample");
+    assert_eq!(data["new_field"], json!({"kept": true}));
+}
+
+#[laravel::test(app = create)]
+async fn an_order_that_cannot_be_stored_does_not_block_others(app: Application) {
+    db::query!("INSERT INTO repositories.orders (host, path, url, reported_from, due_at)
+                VALUES ('github.com', 'a/broken', 'https://github.com/a/broken', 'npm', now() - interval '1 day')")
+        .statement()
+        .await
+        .unwrap();
+    let _http = client::fake()
+        .prevent_stray_requests()
+        .with(
+            "https://api.github.com/repos/a/broken",
+            json!({"full_name": "a/broken"}),
+        )
+        .with(
+            "https://api.github.com/repos/a/good",
+            repository_payload("a/good", 2),
+        );
+    assert!(QueueFetches.dispatch().await.is_err());
+    report("https://github.com/a/good", "npm").await.unwrap();
+    QueueFetches.dispatch().await.unwrap();
+    app.assert_database_has(
+        "repositories.orders",
+        json!({"path": "a/good", "fetch_status": "fetched"}),
+    )
+    .await;
+    app.assert_database_has(
+        "repositories.orders",
+        json!({"path": "a/broken", "fetch_status": "pending", "attempts": 1}),
+    )
+    .await;
+}
+
+#[laravel::test(app = create)]
+async fn refreshes_a_repository_when_its_order_is_due_again(app: Application) {
+    report("https://github.com/laravel/framework", "packagist")
+        .await
+        .unwrap();
+    db::query!(
+        "UPDATE repositories.orders
+         SET fetched_at = now() - interval '31 days', fetch_status = 'failed',
+             due_at = now() - interval '1 day'"
+    )
+    .statement()
+    .await
+    .unwrap();
+    let _http = client::fake().prevent_stray_requests().with(
+        "https://api.github.com/repos/laravel/framework",
+        repository_payload("laravel/framework", 123),
+    );
+    QueueFetches.dispatch().await.unwrap();
+    app.assert_database_has(
+        "repositories.orders",
+        json!({"path": "laravel/framework", "fetch_status": "fetched"}),
+    )
+    .await;
+    app.assert_database_count("github.repositories", 1).await;
 }

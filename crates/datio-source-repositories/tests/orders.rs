@@ -1,5 +1,8 @@
-use datio_source_repositories::{RepositoriesProvider, parse_repository_url, pending, report};
-use laravel::testing::prelude::*;
+use datio_source_repositories::{
+    RepositoriesProvider, mark_failed, mark_fetched, mark_skipped, parse_repository_url, report,
+    take_due,
+};
+use laravel::{db, testing::prelude::*};
 
 fn create() -> Application {
     Application::configure()
@@ -47,7 +50,7 @@ fn parses_common_github_repository_urls() {
 }
 
 #[laravel::test(app = create)]
-async fn reports_unique_orders_and_lists_pending_github_rows(app: Application) {
+async fn reports_unique_orders_and_takes_due_github_rows(app: Application) {
     let first = report("https://github.com/laravel/framework", "packagist")
         .await
         .unwrap();
@@ -58,8 +61,84 @@ async fn reports_unique_orders_and_lists_pending_github_rows(app: Application) {
     report("https://gitlab.com/gitlab-org/gitlab", "go")
         .await
         .unwrap();
-    let pending = pending("github.com", 10).await.unwrap();
-    assert_eq!(pending.len(), 1);
-    assert_eq!(pending[0].path, "laravel/framework");
+    let due = take_due("github.com", 10).await.unwrap();
+    assert_eq!(due.len(), 1);
+    assert_eq!(due[0].path, "laravel/framework");
     app.assert_database_count("repositories.orders", 2).await;
+}
+
+async fn shift_due(hours: i32) {
+    db::query!("UPDATE repositories.orders SET due_at = due_at - {hours} * interval '1 hour'")
+        .statement()
+        .await
+        .unwrap();
+}
+
+#[laravel::test(app = create)]
+async fn an_order_without_a_result_backs_off(app: Application) {
+    let _ = &app;
+    report("https://github.com/a/broken", "npm").await.unwrap();
+    assert_eq!(take_due("github.com", 1).await.unwrap().len(), 1);
+    report("https://github.com/a/next", "npm").await.unwrap();
+    let next = take_due("github.com", 1).await.unwrap();
+    assert_eq!(next[0].path, "a/next");
+    mark_fetched(next[0].id).await.unwrap();
+
+    shift_due(1).await;
+    assert_eq!(
+        take_due("github.com", 10).await.unwrap()[0].path,
+        "a/broken"
+    );
+    shift_due(1).await;
+    assert!(take_due("github.com", 10).await.unwrap().is_empty());
+    shift_due(1).await;
+    assert_eq!(
+        take_due("github.com", 10).await.unwrap()[0].path,
+        "a/broken"
+    );
+}
+
+#[laravel::test(app = create)]
+async fn every_result_becomes_due_again_after_thirty_days(app: Application) {
+    let _ = &app;
+    for path in ["a/fetched", "a/skipped", "a/failed"] {
+        report(&format!("https://github.com/{path}"), "npm")
+            .await
+            .unwrap();
+    }
+    for order in take_due("github.com", 10).await.unwrap() {
+        match order.path.as_str() {
+            "a/fetched" => mark_fetched(order.id).await,
+            "a/skipped" => mark_skipped(order.id).await,
+            _ => mark_failed(order.id).await,
+        }
+        .unwrap();
+    }
+    shift_due(29 * 24).await;
+    report("https://github.com/a/fetched", "go").await.unwrap();
+    assert!(take_due("github.com", 10).await.unwrap().is_empty());
+    shift_due(2 * 24).await;
+    assert_eq!(take_due("github.com", 10).await.unwrap().len(), 3);
+}
+
+#[laravel::test(app = create)]
+async fn takes_orders_in_the_sequence_they_became_due(app: Application) {
+    let _ = &app;
+    for number in 0..20 {
+        report(&format!("https://github.com/a/r{number}"), "npm")
+            .await
+            .unwrap();
+    }
+    db::query!("UPDATE repositories.orders SET due_at = now() - id * interval '1 minute'")
+        .statement()
+        .await
+        .unwrap();
+    let paths: Vec<String> = take_due("github.com", 20)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|order| order.path)
+        .collect();
+    let expected: Vec<String> = (0..20).rev().map(|number| format!("a/r{number}")).collect();
+    assert_eq!(paths, expected);
 }

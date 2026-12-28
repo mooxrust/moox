@@ -31,7 +31,7 @@ impl QueueFetches {
         if settings.token.is_empty() {
             limit = 1;
         }
-        for order in datio_source_repositories::pending("github.com", limit).await? {
+        for order in datio_source_repositories::take_due("github.com", limit).await? {
             FetchRepository {
                 order_id: order.id,
                 path: order.path,
@@ -86,7 +86,8 @@ fn split_path(path: &str) -> Result<(&str, &str)> {
         .ok_or_else(|| Error::msg("GitHub order path must be owner/name"))
 }
 
-async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result<()> {
+async fn store(order_id: i64, owner: &str, name: &str, mut payload: Value) -> Result<()> {
+    strip_nuls(&mut payload);
     let github_id = payload
         .get("id")
         .and_then(Value::as_i64)
@@ -99,6 +100,8 @@ async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result
     let (owner, name) = split_path(&full_name)?;
     let owner = owner.to_owned();
     let name = name.to_owned();
+    let owner_id = payload["owner"]["id"].as_i64();
+    let owner_type = payload.get("owner").and_then(|owner| text(owner, "type"));
     let html_url = text(&payload, "html_url");
     let description = text(&payload, "description");
     let homepage = text(&payload, "homepage");
@@ -121,16 +124,18 @@ async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result
     let source_updated_at = text(&payload, "updated_at");
     let repository_id = db::query!(
         "INSERT INTO github.repositories (
-             github_id, owner, name, full_name, html_url, description, homepage, language,
+             github_id, owner, owner_id, owner_type, name, full_name, html_url, description, homepage, language,
              license_spdx, default_branch, stars, forks, watchers, open_issues, archived, disabled, fork,
              pushed_at, source_created_at, source_updated_at, fetched_at, data
          ) VALUES (
-             {github_id}, {owner}, {name}, {full_name}, {html_url}, {description}, {homepage}, {language},
+             {github_id}, {owner}, {owner_id}, {owner_type}, {name}, {full_name}, {html_url}, {description}, {homepage}, {language},
              {license_spdx}, {default_branch}, {stars}, {forks}, {watchers}, {open_issues}, {archived}, {disabled}, {fork},
              {pushed_at}::timestamptz, {source_created_at}::timestamptz, {source_updated_at}::timestamptz, now(), {payload}::jsonb
          )
          ON CONFLICT (github_id) DO UPDATE SET
              owner = excluded.owner,
+             owner_id = excluded.owner_id,
+             owner_type = excluded.owner_type,
              name = excluded.name,
              full_name = excluded.full_name,
              html_url = excluded.html_url,
@@ -167,6 +172,16 @@ async fn store(order_id: i64, owner: &str, name: &str, payload: Value) -> Result
     datio_source_repositories::mark_fetched(order_id).await
 }
 
+// Postgres rejects NUL in TEXT and in JSONB.
+fn strip_nuls(value: &mut Value) {
+    match value {
+        Value::String(text) => text.retain(|character| character != '\0'),
+        Value::Array(items) => items.iter_mut().for_each(strip_nuls),
+        Value::Object(fields) => fields.values_mut().for_each(strip_nuls),
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
+    }
+}
+
 async fn paused() -> Result<bool> {
     db::query!("SELECT paused_until IS NOT NULL AND paused_until > now() FROM github.sync_state")
         .scalar::<bool>()
@@ -195,7 +210,7 @@ async fn pause_unauthorized() -> Result<()> {
 async fn pause_for(seconds: i64) -> Result<()> {
     db::query!(
         "UPDATE github.sync_state
-         SET paused_until = now() + ({seconds} * interval '1 second')"
+         SET paused_until = GREATEST(paused_until, now() + ({seconds} * interval '1 second'))"
     )
     .statement()
     .await?;
@@ -219,4 +234,53 @@ fn text(payload: &Value, key: &str) -> Option<String> {
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .map(str::to_owned)
+}
+
+#[cfg(test)]
+mod tests {
+    use laravel::testing::prelude::*;
+
+    use super::*;
+
+    fn create() -> Application {
+        Application::configure()
+            .for_testing(env!("CARGO_MANIFEST_DIR"))
+            .with_providers(|providers| {
+                providers.add(datio_source_repositories::RepositoriesProvider);
+                providers.add(crate::GithubProvider);
+            })
+            .refresh_database()
+            .with_envs([
+                ("QUEUE_CONNECTION", "sync"),
+                ("CACHE_STORE", "memory"),
+                ("DB_CONNECTION", "postgres"),
+                ("DATABASE_URL", "postgres://postgres@127.0.0.1/datio_worker"),
+            ])
+            .create()
+    }
+
+    async fn paused_minutes() -> i32 {
+        db::query!(
+            "SELECT round(extract(epoch FROM paused_until - now()) / 60)::integer
+             FROM github.sync_state"
+        )
+        .scalar::<i32>()
+        .await
+        .unwrap()
+        .unwrap()
+    }
+
+    #[laravel::test(app = create)]
+    async fn a_shorter_wait_keeps_the_longer_pause(app: Application) {
+        let _ = &app;
+        let wait = |seconds| Limit {
+            retry_after: Some(seconds),
+            ..Limit::default()
+        };
+        pause(&wait(600)).await.unwrap();
+        assert_eq!(paused_minutes().await, 10);
+        pause_unauthorized().await.unwrap();
+        pause(&wait(1)).await.unwrap();
+        assert_eq!(paused_minutes().await, 60);
+    }
 }
