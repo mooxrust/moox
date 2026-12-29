@@ -2,14 +2,14 @@
 id: zceog
 title: Keep Cargo.lock versions when generating apps
 type: bug
-status: open
+status: active
 priority: 3
 scope:
 - repo/xtask
 affects: []
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_claude_repo_keep-lockfile-on-generate
 github: null
 ---
 
