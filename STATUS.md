@@ -10,7 +10,7 @@ Index of the open [issues](work/README.md#issues).
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
-| [Serve the Scalar docs script from the app](work/issues/moox/api_serve-the-scalar-docs-script-from-the-app_w3bhy.md) | bug | `moox/moox-api` | no |
+| [Serve the Scalar docs script from the app](work/issues/moox/api_serve-the-scalar-docs-script-from-the-app_w3bhy.md) | bug | `moox/moox-api` | yes |
 
 ### P2 — Blocker
 

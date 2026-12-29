@@ -2,7 +2,7 @@
 id: w3bhy
 title: Serve the Scalar docs script from the app
 type: bug
-status: open
+status: active
 priority: 1
 scope:
 - moox/moox-api
@@ -10,7 +10,7 @@ affects:
 - moox/moox-test
 parent: nvp9s
 blocked_by: []
-assignee: null
+assignee: alf_grok_moox-api_selfhost-scalar-docs
 github: null
 ---
 
