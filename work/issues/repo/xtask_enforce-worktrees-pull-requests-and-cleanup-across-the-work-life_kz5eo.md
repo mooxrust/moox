@@ -2,7 +2,7 @@
 id: kz5eo
 title: Enforce worktrees, pull requests and cleanup across the work lifecycle
 type: task
-status: active
+status: done
 priority: 4
 scope:
 - repo/xtask

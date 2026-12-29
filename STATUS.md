@@ -73,7 +73,6 @@ None.
 | [Introduce supply chain security, dependency auditing and license checks](work/issues/repo/all_supply-chain_ta1lg.md) | task | `repo/*` | no |
 | [Reduce AI agent token consumption and operating costs](work/issues/repo/docs_agent-token-cost_n2048.md) | task | `repo/docs` | no |
 | [Compose features per app](work/issues/repo/xtask_app-composition_goio0.md) | feature | `repo/xtask` | no |
-| [Enforce worktrees, pull requests and cleanup across the work lifecycle](work/issues/repo/xtask_enforce-worktrees-pull-requests-and-cleanup-across-the-work-life_kz5eo.md) | task | `repo/xtask` | yes |
 | [Package and install apps outside the monorepo](work/issues/repo/xtask_packaging_hhj9g.md) | feature | `repo/xtask` | no |
 | [Automate component releases and changelogs](work/issues/repo/xtask_release_zfnzz.md) | feature | `repo/xtask` | no |
 | [Replace the skeleton frontends of the generated apps](work/issues/repo/xtask_skeleton-frontends_oa7w9.md) | feature | `repo/xtask` | no |

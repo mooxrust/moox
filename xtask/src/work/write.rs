@@ -31,6 +31,9 @@ pub struct Create {
     priority: u8,
     #[arg(long = "type", value_enum, default_value = "task")]
     kind: IssueType,
+    /// Allow the primary checkout. Only for disposable remote environments without a maintainer.
+    #[arg(long)]
+    remote_checkout: bool,
 }
 
 #[derive(Args)]
@@ -41,6 +44,9 @@ pub struct Claim {
     /// Confirm an explicit direct implementation request from a maintainer for an open issue.
     #[arg(long)]
     direct_request: bool,
+    /// Allow the primary checkout. Only for disposable remote environments without a maintainer.
+    #[arg(long)]
+    remote_checkout: bool,
 }
 
 pub enum Action {
@@ -371,10 +377,13 @@ pub fn run(action: Action) -> Result<()> {
     let _lock = crate::lock_workspace(&root)?;
     let branch = git(&root, &["branch", "--show-current"])?;
     let branch = branch.trim();
-    let (worker, id, creating) = match &action {
-        Action::Create(a) => (&a.worker, new_id(), true),
-        Action::Claim(a) => (&a.worker, a.id.clone(), false),
+    let (worker, id, creating, remote_checkout) = match &action {
+        Action::Create(a) => (&a.worker, new_id(), true, a.remote_checkout),
+        Action::Claim(a) => (&a.worker, a.id.clone(), false, a.remote_checkout),
     };
+    if !remote_checkout {
+        super::worktree::ensure_linked(&root)?;
+    }
     ensure!(valid_id(&id), "Invalid issue ID {id}");
     check_branch(
         branch,
@@ -484,6 +493,7 @@ mod tests {
             blocked_by: vec![],
             priority: 7,
             kind: IssueType::Task,
+            remote_checkout: false,
         }
     }
 
@@ -530,6 +540,7 @@ mod tests {
             id: "a1234".into(),
             worker: "alf_codex".into(),
             direct_request: false,
+            remote_checkout: false,
         };
         let (key, text) = draft(example(), "a1234")?;
         let mut work = Work {

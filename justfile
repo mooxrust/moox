@@ -172,6 +172,11 @@ issue-claim +args:
 issue-prune *args:
     @just _xtask issue-prune "$@"
 
+# Remove a worker's finished worktrees. Use --dry-run to list them.
+[positional-arguments]
+worktree-prune +args:
+    @just _xtask worktree-prune "$@"
+
 # List issues in this worktree and on local and cached remote branches.
 issues scope="":
     @just _xtask issues {{quote(scope)}}

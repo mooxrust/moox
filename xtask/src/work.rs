@@ -14,6 +14,7 @@ use crate::targets;
 pub mod overview;
 pub mod prune;
 pub mod scope;
+pub mod worktree;
 pub mod write;
 
 fn git(root: &Path, args: &[&str]) -> Result<String> {

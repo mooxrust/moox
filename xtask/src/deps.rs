@@ -24,8 +24,14 @@ pub fn check() -> Result<()> {
     check_installed_tools(&root, &mut failures, &mut warnings)?;
     check_freshness(&root, &mut warnings);
 
+    // GitHub shows workflow commands as annotations on the pull request.
+    let label = if std::env::var_os("GITHUB_ACTIONS").is_some() {
+        "::warning title=just deps::"
+    } else {
+        "warning: "
+    };
     for warning in &warnings {
-        println!("warning: {warning}");
+        println!("{label}{warning}");
     }
     if failures.is_empty() {
         println!("Pinned main dependencies match the workspace.");
@@ -150,36 +156,155 @@ fn check_installed_tools(
 }
 
 fn check_freshness(root: &Path, warnings: &mut Vec<String>) {
-    match latest_laravel_rust() {
-        Ok(latest) if latest != LARAVEL_RUST_VERSION => warnings.push(format!(
-            "laravel-rust {latest} is available; workspace pins {LARAVEL_RUST_VERSION}"
-        )),
-        Ok(_) => {}
-        Err(error) => warnings.push(format!("laravel-rust freshness check unavailable: {error}")),
-    }
+    type Lookup<'a> = &'a (dyn Fn() -> Result<String> + Sync);
+    let releases: [(&str, Lookup, Lookup); 5] = [
+        (
+            "laravel-rust",
+            &|| Ok(LARAVEL_RUST_VERSION.into()),
+            &latest_laravel_rust,
+        ),
+        ("Laravel CLI", &|| pinned_laravel_cli(root), &|| {
+            latest_github_release("laravel/cli-releases")
+        }),
+        ("Rust", &|| pinned_rust(root), &|| {
+            latest_github_release("rust-lang/rust")
+        }),
+        ("just", &|| pinned_just(root), &|| {
+            latest_github_release("casey/just")
+        }),
+        ("pnpm", &|| pinned_pnpm(root), &latest_pnpm),
+    ];
+    std::thread::scope(|scope| {
+        let releases = releases.map(|(name, pinned, latest)| {
+            scope.spawn(move || match pinned().and_then(|p| Ok((p, latest()?))) {
+                Ok((pinned, latest)) if latest != pinned => Some(format!(
+                    "{name} {latest} is available; workspace pins {pinned}"
+                )),
+                Ok(_) => None,
+                Err(error) => Some(format!("{name} freshness check unavailable: {error}")),
+            })
+        });
+        let crates = scope.spawn(|| outdated_crates(root));
+        let packages = scope.spawn(|| outdated_packages(root));
+        for release in releases {
+            warnings.extend(release.join().expect("Freshness check panicked"));
+        }
+        for (name, result) in [("Crate", crates), ("npm", packages)] {
+            match result.join().expect("Freshness check panicked") {
+                Ok(outdated) if outdated.is_empty() => {}
+                Ok(outdated) => warnings.push(format!(
+                    "{name} updates for direct dependencies: {}",
+                    outdated.join(", ")
+                )),
+                Err(error) => {
+                    warnings.push(format!("{name} freshness check unavailable: {error}"));
+                }
+            }
+        }
+    });
+}
 
-    match (
-        pinned_laravel_cli(root),
-        latest_github_release("laravel/cli-releases"),
-    ) {
-        (Ok(pinned), Ok(latest)) if latest != pinned => warnings.push(format!(
-            "Laravel CLI {latest} is available; generate pins {pinned}"
-        )),
-        (Ok(_), Ok(_)) => {}
-        (_, Err(error)) | (Err(error), _) => {
-            warnings.push(format!("Laravel CLI freshness check unavailable: {error}"))
-        }
-    }
+/// Direct dependencies with a newer release, from Cargo's own resolver. Changes no file.
+fn outdated_crates(root: &Path) -> Result<Vec<String>> {
+    let output = Command::new("cargo")
+        .current_dir(root)
+        .args(["update", "--dry-run", "--verbose", "--color", "never"])
+        .output()
+        .context("Start cargo update")?;
+    ensure!(
+        output.status.success(),
+        "cargo update --dry-run exited with {}",
+        output.status
+    );
+    Ok(parse_crate_updates(
+        &String::from_utf8_lossy(&output.stderr),
+        &direct_crates(root)?,
+    ))
+}
 
-    match (pinned_just(root), latest_github_release("casey/just")) {
-        (Ok(pinned), Ok(latest)) if latest != pinned => {
-            warnings.push(format!("just {latest} is available; CI pins {pinned}"))
-        }
-        (Ok(_), Ok(_)) => {}
-        (_, Err(error)) | (Err(error), _) => {
-            warnings.push(format!("just freshness check unavailable: {error}"))
+fn parse_crate_updates(output: &str, direct: &BTreeSet<String>) -> Vec<String> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let mut words = line.split_whitespace();
+            if !matches!(words.next()?, "Updating" | "Unchanged") {
+                return None;
+            }
+            let name = words.next().filter(|name| direct.contains(*name))?;
+            let current = words.next()?.strip_prefix('v')?;
+            // "(available: v2.0.0)" names the newest release, "-> v1.1.0" the compatible one.
+            let newest = line
+                .split_once("(available: v")
+                .or_else(|| line.split_once("-> v"))?
+                .1
+                .split([',', ')', ' '])
+                .next()?;
+            Some(format!("{name} {current} -> {newest}"))
+        })
+        .collect()
+}
+
+fn direct_crates(root: &Path) -> Result<BTreeSet<String>> {
+    let mut names = BTreeSet::new();
+    let mut paths = manifest_paths(root)?;
+    paths.push(root.join("xtask/Cargo.toml"));
+    for path in paths {
+        let manifest = read_toml(&path)?;
+        for table in ["dependencies", "dev-dependencies", "build-dependencies"] {
+            for (key, value) in manifest
+                .get(table)
+                .and_then(Value::as_table)
+                .into_iter()
+                .flatten()
+            {
+                let package = value.get("package").and_then(Value::as_str);
+                names.insert(package.unwrap_or(key).to_owned());
+            }
         }
     }
+    Ok(names)
+}
+
+fn outdated_packages(root: &Path) -> Result<Vec<String>> {
+    let output = Command::new("pnpm")
+        .current_dir(root)
+        .args(["outdated", "-r", "--format", "json"])
+        .output()
+        .context("Start pnpm outdated")?;
+    // pnpm exits with 1 when it finds outdated packages.
+    ensure!(
+        matches!(output.status.code(), Some(0 | 1)),
+        "pnpm outdated exited with {}",
+        output.status
+    );
+    parse_package_updates(&output.stdout)
+}
+
+fn parse_package_updates(json: &[u8]) -> Result<Vec<String>> {
+    #[derive(Deserialize)]
+    struct Package {
+        current: Option<String>,
+        wanted: String,
+        latest: String,
+    }
+    let packages: std::collections::BTreeMap<String, Package> =
+        serde_json::from_slice(json).context("Parse pnpm outdated")?;
+    Ok(packages
+        .into_iter()
+        .map(|(name, package)| {
+            let current = package.current.unwrap_or(package.wanted);
+            format!("{name} {current} -> {}", package.latest)
+        })
+        .collect())
+}
+
+fn latest_pnpm() -> Result<String> {
+    #[derive(Deserialize)]
+    struct Release {
+        version: String,
+    }
+    let body = curl("https://registry.npmjs.org/pnpm/latest")?;
+    Ok(serde_json::from_str::<Release>(&body)?.version)
 }
 
 fn latest_laravel_rust() -> Result<String> {
@@ -378,8 +503,10 @@ fn relative(root: &Path, path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        capture_pin, compare_versions, lock_versions, node_satisfies_engine, uses_workspace_pin,
+        capture_pin, compare_versions, lock_versions, node_satisfies_engine, parse_crate_updates,
+        parse_package_updates, uses_workspace_pin,
     };
+    use std::collections::BTreeSet;
     use toml::Value;
 
     #[test]
@@ -421,5 +548,35 @@ version = "0.7.0"
             compare_versions("1.101.0", "1.101.0"),
             Some(std::cmp::Ordering::Equal)
         );
+    }
+
+    #[test]
+    fn only_direct_crates_are_reported_with_their_newest_release() {
+        let output = "    Updating crates.io index
+     Locking 2 packages to latest compatible versions
+    Updating tokio v1.55.0 -> v1.55.1
+    Updating syn v3.0.10 -> v3.0.12
+    Updating zip v6.0.0 -> v6.1.0 (available: v9.10.1, requires Rust 1.99)
+   Unchanged toml v0.8.23 (available: v1.2.3+spec-1.1.0)
+note: to see how you depend on a package, run `cargo tree --invert <dep>@<ver>`";
+        let direct = BTreeSet::from(["tokio", "toml", "zip"].map(str::to_owned));
+        assert_eq!(
+            parse_crate_updates(output, &direct),
+            [
+                "tokio 1.55.0 -> 1.55.1",
+                "zip 6.0.0 -> 9.10.1",
+                "toml 0.8.23 -> 1.2.3+spec-1.1.0"
+            ]
+        );
+    }
+
+    #[test]
+    fn npm_updates_work_without_installed_packages() {
+        let json = br#"{"vite-plus":{"wanted":"1.11.1","latest":"1.12.0"}}"#;
+        assert_eq!(
+            parse_package_updates(json).unwrap(),
+            ["vite-plus 1.11.1 -> 1.12.0"]
+        );
+        assert!(parse_package_updates(b"{}").unwrap().is_empty());
     }
 }

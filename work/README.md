@@ -181,6 +181,23 @@ sam_cursor_moox-theme_style-asset-generator
 
 Cursor and Grok refer to the same worker setup in this factory: Cursor is the harness and Grok is its model. Both labels occur in branch names; they do not represent two separate harnesses or capabilities. ChatGPT and Codex are distinct worker types. Do not infer ownership of an issue from the branch name alone.
 
+### Start work
+
+Do this at the start of every session that changes the repository, before claiming anything:
+
+1. Check and remove your own old worktrees. Pass your confirmed [worker identity](#identity-registry):
+
+   ```sh
+   git fetch --all --prune
+   just worktree-prune alf_codex --dry-run
+   just worktree-prune alf_codex
+   ```
+
+   The command removes a worktree and its local branch only when it is clean and a merged pull request has its exact commit. It prints why it keeps the others. Finish, publish or report those. It never touches worktrees of other workers. Stop your processes in a worktree first. It also keeps worktrees with ignored local data. Inspect `.env`, `data/` and `storage/` of the generated apps yourself, then pass `--discard-apps`.
+2. [See unmerged work](#see-unmerged-work) and base new work on the fetched `origin/main`, not on the state of the local checkout.
+3. Create your [worktree](#local-agent-worktrees) before the first change. This includes documentation and issues.
+4. Run `just deps` there and report failures and new Laravel releases, see [dependency checks](../README.md#dependency-checks).
+
 ### Claim an issue
 
 1. Check unmerged work, the issue's ID and status, its scope and dependencies. Respect existing claims and working trees.
@@ -188,7 +205,8 @@ Cursor and Grok refer to the same worker setup in this factory: Cursor is the ha
 3. Set `status: active` and `assignee` to the actual published branch name. Commit and push the claim before writing code. Check other published claims for the same issue ID again after pushing.
 4. If there is a competing claim, stop and report it to a maintainer. Do not choose a winner or delete the other branch. The new branch naming convention no longer provides the atomic same-name protection of `issue/<id>`; a pushed claim and explicit conflict check are necessary.
 5. Do the work. The claim itself does not change the index. Publish work and blockers promptly. Set `status: done` in the last commit before opening the pull request, then run `just status` and `just work-check`. Until the merge, the open pull request shows that the work is in review. Record CI results and later evidence there. The issue stays `done` while you address findings on the branch.
-6. After the merge, the responsible worker deletes its finished branch. Only a human releases someone else's claim. To give up your own claim, publish the handoff and release your claim in accordance with the maintainer's instructions.
+6. Push and [open the pull request](#pull-request-review) without asking.
+7. [After the merge](#after-the-merge), the responsible worker updates the running platforms and removes its worktree and branch. Only a human releases someone else's claim. To give up your own claim, publish the handoff and release your claim in accordance with the maintainer's instructions.
 
 Existing `issue/<id>` branches and their claims remain valid until finished or released; do not rename, steal or duplicate them during this transition. Where the harness mandates another branch name, record that actual name and explain the exception. If a worker cannot publish or inspect claims, report the limitation and do not start implementation on an assumed exclusive claim.
 
@@ -221,7 +239,40 @@ git push -u origin "$branch"
 
 Publish the claim and check for competing claims before implementation. Run edits and checks from the assigned worktree. Keep generated apps, local environment files and dependencies there. For a fresh development environment, use `just setup` only after checking the [app settings](../blueprints/README.md). Worktrees share host services. Reserve distinct ports, domains and databases or use an isolated runtime before generating apps, migrating or running checks that use those resources. Check command defaults for shared database targets.
 
-After merge, stop your processes and inspect `git status --short --branch` and any ignored local data worth keeping. Preserve unpublished commits, changes and local data. From outside the clean worktree, run `git worktree remove "<path>"` for your own finished worktree before deleting its branch. If removal fails, investigate without forcing it. Leave other sessions and their claims intact.
+After merge, stop your processes and inspect `git status --short --branch` and any ignored local data worth keeping. Preserve unpublished commits, changes and local data. From outside the clean worktree, run `git worktree remove "<path>"` for your own finished worktree before deleting its branch. If removal fails, investigate without forcing it. Leave other sessions and their claims intact. [`just worktree-prune`](#start-work) performs these checks.
+
+`just issue-create` and `just issue-claim` refuse the primary checkout. Pass `--remote-checkout` only in a disposable remote environment, where no maintainer uses the checkout.
+
+### After the merge
+
+Merged code does not reach a running worker on its own. The process keeps its old binary until it is rebuilt and restarted. The worker responsible for the pull request does this on the machine that runs the platform. Without access to it, name the affected apps and the open steps in the pull request.
+
+1. Update the primary checkout. Continue only if it is clean and on `main`. Otherwise report it to the maintainer and do not switch branches or discard anything.
+
+   ```sh
+   git status --short --branch
+   git pull --ff-only
+   ```
+
+2. Find the affected apps. The summary of the pull request's CI run lists them under `Generated apps`. If none is running on this machine, continue with step 6.
+3. Generate and build each affected app, then run its migrations if the pull request contains any. `just migrate` changes the database in the app's `.env`, which can be a live one.
+
+   ```sh
+   just generate datio-worker
+   just build datio-worker
+   just migrate datio-worker
+   ```
+
+4. Restart the queue worker and the scheduler. A restart costs every running job one try, so wait for long jobs. For the launchd agents on macOS:
+
+   ```sh
+   launchctl kickstart -k "gui/$(id -u)/com.moox.jobs.datio-worker"
+   launchctl kickstart -k "gui/$(id -u)/com.moox.schedule.datio-worker"
+   ```
+
+   Changed queues or concurrency also need a new unit, see [supervision modes](../crates/moox-jobs/README.md#supervision-modes). Restart `just dev`, `just queue-worker` and `just scheduler` processes where they were started.
+5. Verify that the processes started after the build and that `/jobs` shows a current worker heartbeat and no new failures.
+6. Remove your worktree and branch as in [start work](#start-work), and record the result in the pull request.
 
 ### Worker coordination
 
@@ -241,6 +292,18 @@ The branch examples identify possible user/worker combinations, not a list of ac
 Git history describes changes and their reasons. Use the [versioning and release contract](../README.md#versioning-and-releases) for changelogs and release notes. Preferred capabilities above guide assignments but are not exclusive roles or evidence of actual access.
 
 ### Pull request review
+
+Open the pull request as soon as the assigned work is finished, checked and pushed. Do not ask for permission. An approved issue or a direct maintainer request covers it. Ask only if the work is incomplete, a required check fails or the scope has changed. Never merge without the human decision below.
+
+#### Issue link
+
+Link the issue at the full commit SHA that sets it to `done`:
+
+```sh
+echo "https://github.com/mooxrust/moox/blob/$(git rev-parse HEAD)/$(git ls-files 'work/issues/*_a1234.md')"
+```
+
+A link to a branch breaks when the branch is deleted, a link to `main` when the issue is [removed](#removing-finished-issues). GitHub keeps the commits of a pull request. For work without an issue, write `- Work item: no issue, <reason>`. The [pull request workflow](../.github/workflows/pull-request.yml) checks this.
 
 Keep the PR short and evidence-based. Use the [GitHub PR template](../.github/pull_request_template.md) for the scope, work item (or direct maintainer request), worker, summary, component-specific release impact, breaking changes, release-note fragment links or recorded gaps, and check status. Agents creating a PR through an API must fill the same fields rather than assume GitHub prefilled them. The work item remains the scope and assignment record.
 

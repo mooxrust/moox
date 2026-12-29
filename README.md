@@ -75,10 +75,12 @@ Chats and external documents are workspaces. What exists only there is not agree
 - Moox Rust is developed concurrently by multiple harnesses and workers, locally and remotely. Local checkouts and GitHub can contain different, independently advancing work. Neither is automatically the latest overall state.
 - [Discover the workspace and unmerged work](work/README.md#see-unmerged-work) before starting. State the branch, commit and relevant access limitations when reporting findings. Distinguish verified local and remote facts, current implementation, agreed decisions and proposals.
 - Every local agent must use a [dedicated Git worktree](work/README.md#local-agent-worktrees) and its own working branch, even when working alone. Keep the primary checkout free for the maintainer. Concurrent sessions of the same agent need separate worktrees and branches.
+- [Start work](work/README.md#start-work) by checking and removing your own finished worktrees. After a merge, [update the running platforms](work/README.md#after-the-merge).
 - [Claim an issue](work/README.md#claim-an-issue) on a published branch before writing code. One issue, one working branch, one merge. Publish new working branches immediately, even when work is not complete.
 - Never take over another worker's claim without a human. Preserve existing worktrees, branches, uncommitted changes and commits. Do not synchronize someone else's work or perform unauthorized merges, rebases, resets, stashes, force pushes or cleanup.
 - [Prioritize work](work/README.md#priorities) using the common P1–P7 definitions. Priority does not override ownership or approval.
 - Coordinate tasks, claims, blockers and handoffs through [`work/`](work/README.md#worker-coordination). Git commits, branches and pull requests describe implementation history; a product changelog describes changes for users and developers, not live worker coordination.
+- Finished and checked work always ends in a pull request. The implementer opens it without asking: the approved issue or direct maintainer request covers it. Only the merge needs a human decision.
 - The implementer supplies evidence in the pull request; an independent worker reviews the change, with runtime and browser checks when applicable. The responsible human decides whether it may be integrated. Follow the [review protocol](work/README.md#pull-request-review) and the compact [pull request template](.github/pull_request_template.md). Worker capabilities guide assignment but are not exclusive roles.
 
 ### Public repository
@@ -433,7 +435,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` generat
 | --- | --- |
 | `just` | List commands |
 | `just tools` | Show installed tool versions |
-| `just deps` | Check pinned main dependencies and report newer releases |
+| `just deps` | Check the pinned versions and report newer releases, see [dependency checks](#dependency-checks) |
 | `just setup` | Generate apps and pnpm dependencies |
 | `just generate [target]` | Create missing apps and refresh overlays |
 | `just rebuild [target]` | Recreate generated apps from the current skeleton |
@@ -449,6 +451,7 @@ On a fresh checkout `apps/` contains only `apps/README.md`. `just setup` generat
 | `just issue-create <worker> <title> --description <text> --done <criterion> …` | [Create, sign and push an open issue](work/README.md#writing-issues) |
 | `just issue-claim <id> <worker>` | [Claim a ready issue and recheck other branches](work/README.md#writing-issues) |
 | `just issue-prune [--dry-run]` | [Remove finished issues that nothing refers to](work/README.md#removing-finished-issues) |
+| `just worktree-prune <worker> [--dry-run] [--discard-apps]` | [Remove a worker's finished worktrees](work/README.md#start-work) |
 | `just issues [scope]` | [List open work and competing claims across branches](work/README.md#branch-overview) |
 | `just context <scope>` | Show relevant issue paths, parents, blockers and component READMEs |
 | `just scope` | [Check branch changes against declared scopes](work/README.md#checking-changed-paths) |
@@ -476,6 +479,21 @@ An exact app name takes precedence over a suite. Otherwise a suite selects names
 
 `just test` includes `just test-worker`, which runs the `datio-worker` tests against the database `datio_worker`, so they never refresh the live database `worker`.
 
+### Dependency checks
+
+`just deps` runs when a worker [starts](work/README.md#start-work) and on every pull request.
+
+| Dependency | Differs from the pin | Newer release available |
+| --- | --- | --- |
+| `laravel-rust`, also in `Cargo.lock` and every manifest | fails | warns |
+| Rust | fails | warns |
+| Laravel CLI | fails, warns when not installed | warns |
+| Node | fails, warns when not installed | not checked |
+| `just`, pnpm | warns | warns |
+| Direct crates and npm packages | fixed by the lockfiles | warns |
+
+CI shows the warnings as annotations on the pull request. A warning does not block unrelated work. Report a new Laravel Rust or Laravel CLI release to the maintainer and upgrade it in its own issue. Vulnerability and license checks are [open](work/issues/repo/all_supply-chain_ta1lg.md).
+
 ## Pull request CI
 
 [CI](.github/workflows/ci.yml) selects its jobs from the paths a pull request changes. [`xtask/ci.py`](xtask/ci.py) holds the rules.
@@ -493,6 +511,8 @@ Mixed changes combine the rows. When the selection cannot resolve the dependenci
 - **Frontend** runs `just check-frontend`, `just test-frontend` and `just lint-frontend` for all packages.
 - **Rust** runs `just check-rust`, `just test-rust` and `just lint-rust` for all crates and the generated apps, with disposable PostgreSQL and Redis services. `just test-worker` runs when `datio-worker` is generated.
 - **`verify`** summarizes the jobs and is the one check to require for merging. It fails when a needed job did not succeed. A skipped job was not needed.
+
+A separate [workflow](.github/workflows/pull-request.yml) checks that the description [links its issue permanently](work/README.md#issue-link). It also runs when the description is edited.
 
 The Rust job caches the Cargo registry and compiled dependencies. `main` stores a new cache when the resolved dependencies change, and pull requests read the latest one. A pull request stores its own cache only when none exists. Raise the version in the cache key to discard existing caches.
 
