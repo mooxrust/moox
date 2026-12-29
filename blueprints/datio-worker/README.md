@@ -38,10 +38,10 @@ go up with it.** Everything below is an environment variable, so that is an
 |---|---|---|
 | `MOOX_JOBS_CONCURRENCY` | `8` | Jobs the one worker runs at a time, across all seven queues |
 | `NPM_CONCURRENCY` | `20` | npm requests in flight |
-| `NPM_PACKUMENTS_PER_JOB` | `800` | Packuments per `FetchPackages` run |
+| `NPM_PACKUMENTS_PER_JOB` | `1200` | Packuments per `FetchPackages` run |
 | `GO_CONCURRENCY` | `24` | Go proxy requests in flight |
 | `GO_MODULES_PER_JOB` | `1200` | Modules per `FetchModuleDetails` run |
-| `GO_VERSIONS_PER_JOB` | `480` | Versions per `FetchManifests` run |
+| `GO_VERSIONS_PER_JOB` | `2000` | Versions per `FetchManifests` run |
 
 Raising `MOOX_JOBS_CONCURRENCY` means regenerating the launchd unit
 (`moox-jobs:supervise`) and restarting it, because the unit carries the value.
@@ -49,7 +49,8 @@ Restarting the worker costs every running job one try, so a deploy during a
 long job such as crates.io's 17-minute `RefreshDownloadArchive` can push it
 past its three tries.
 
-Measured on 2026-12-24, after the caps above were set:
+Measured on 2026-12-24 with 800 packuments and 480 versions per job. The defaults
+above were raised on 2026-12-29, see the pace sections of the sources:
 
 | | Per request | Rate | Line share | Remaining work |
 |---|---|---|---|---|

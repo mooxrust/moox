@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use futures_util::{StreamExt, stream};
 use gomod_parser::GoMod;
 use laravel::config::Section;
@@ -124,7 +126,7 @@ impl DiscoverModules {
         if !enabled() {
             return Ok(());
         }
-        let mut registry = Registry::new();
+        let registry = Registry::new();
         let mut cursor = cursor().await?;
         for _ in 0..PAGES_PER_JOB {
             let entries = registry.index(cursor.as_deref()).await?;
@@ -253,11 +255,14 @@ impl FetchManifests {
         let config = laravel::config();
         let settings = config.section::<Settings>();
         let limit = settings.versions_per_job;
+        // Tagged versions come before pseudo-versions, which name single commits.
+        // The filter and the order must match the index versions_queue exactly;
+        // otherwise every run reads and sorts the whole table.
         let versions: Vec<PendingVersion> = db::query!(
             "SELECT v.id, m.path, v.version FROM go_registry.versions v
              JOIN go_registry.modules m ON m.id=v.module_id
              WHERE v.manifest_status='pending' OR v.info_checked_at IS NULL
-             ORDER BY v.indexed_at DESC, v.id DESC LIMIT {limit}"
+             ORDER BY v.version ~ '[-.][0-9]{{14}}-[0-9a-f]{{12}}', v.indexed_at DESC, v.id DESC LIMIT {limit}"
         )
         .select_as()
         .await?;
@@ -265,10 +270,13 @@ impl FetchManifests {
         // slow version does not hold up the rest, and a failing one does not
         // discard the batch around it.
         let mut failure = None;
-        let mut fetched = stream::iter(versions.into_iter().map(|pending| async move {
-            let mut registry = Registry::new();
-            let fetched = fetch_version(&mut registry, &pending, true, true).await;
-            (pending.id, fetched)
+        let registry = Arc::new(Registry::new());
+        let mut fetched = stream::iter(versions.into_iter().map(|pending| {
+            let registry = Arc::clone(&registry);
+            async move {
+                let fetched = fetch_version(&registry, &pending, true, true).await;
+                (pending.id, fetched)
+            }
         }))
         .buffer_unordered(settings.concurrency.max(1) as usize);
         while let Some((id, result)) = fetched.next().await {
@@ -296,7 +304,7 @@ struct FetchedVersion {
 }
 
 async fn fetch_version(
-    registry: &mut Registry,
+    registry: &Registry,
     version: &PendingVersion,
     manifest_wanted: bool,
     info_wanted: bool,
@@ -371,7 +379,9 @@ impl FetchModuleDetails {
         // A module whose request failed stays unchecked, but it must not hold
         // back the rest of its batch.
         let mut failure = None;
+        let registry = Arc::new(Registry::new());
         let mut fetched = stream::iter(modules.into_iter().map(|module| {
+            let registry = Arc::clone(&registry);
             let path = module.path.clone();
             let latest = match (module.id, module.version) {
                 (Some(id), Some(version)) => Some(PendingVersion {
@@ -383,17 +393,14 @@ impl FetchModuleDetails {
             };
             async move {
                 let result = match latest {
-                    Some(latest) => {
-                        let mut registry = Registry::new();
-                        fetch_version(
-                            &mut registry,
-                            &latest,
-                            module.manifest_pending,
-                            module.info_missing,
-                        )
-                        .await
-                        .map(|fetched| Some((latest.id, fetched)))
-                    }
+                    Some(latest) => fetch_version(
+                        &registry,
+                        &latest,
+                        module.manifest_pending,
+                        module.info_missing,
+                    )
+                    .await
+                    .map(|fetched| Some((latest.id, fetched))),
                     None => Ok(None),
                 };
                 (module.module_id, path, result)
@@ -420,11 +427,26 @@ impl FetchModuleDetails {
                 Err(error) => failure = failure.or(Some(error)),
             }
         }
+        finalize().await?;
         match failure {
             Some(error) => Err(error),
             None => Ok(()),
         }
     }
+}
+
+/// Records once that every module known at this point has its details. Modules the
+/// index adds later are regular work and do not reopen the initialization.
+async fn finalize() -> Result<()> {
+    let finalized_at = laravel::now().timestamp();
+    db::query!(
+        "UPDATE go_registry.sync_state SET finalized_at = {finalized_at}
+         WHERE finalized_at IS NULL AND caught_up
+         AND NOT EXISTS (SELECT 1 FROM go_registry.modules WHERE details_checked_at IS NULL)"
+    )
+    .statement()
+    .await?;
+    Ok(())
 }
 
 async fn store_manifest(id: i64, raw: Option<&str>) -> Result<()> {
@@ -483,7 +505,7 @@ impl FetchVulnerabilities {
         if !enabled() {
             return Ok(());
         }
-        let mut registry = Registry::new();
+        let registry = Registry::new();
         let modules = registry.vulnerabilities().await?;
         store_vulnerabilities(modules).await?;
         let fetched_at = laravel::now().timestamp();

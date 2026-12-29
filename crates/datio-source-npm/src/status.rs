@@ -76,7 +76,12 @@ async fn collect() -> laravel::Result<Observation> {
         },
         Unit::Records,
         Some(catalog.enriched),
-        catalog.caught_up.then_some(catalog.packages),
+        // Packages found after the initialization are regular work.
+        if base.details_complete {
+            Some(catalog.enriched)
+        } else {
+            catalog.caught_up.then_some(catalog.packages)
+        },
     ));
     observation.progress.push(Progress::new(
         "backfilling",

@@ -51,7 +51,7 @@ async fn collect() -> laravel::Result<Observation> {
     let finished = (catalog.versions - pending).max(0);
     let base = datio_sync::Progress {
         index_complete: catalog.caught_up || catalog.indexed_through.is_some(),
-        details_complete: catalog.caught_up && checked >= catalog.modules,
+        details_complete: catalog.finalized_at.is_some(),
         history_complete: pending == 0,
         dump_running: false,
         lag_minutes: catalog
@@ -87,7 +87,12 @@ async fn collect() -> laravel::Result<Observation> {
         },
         Unit::Records,
         Some(checked),
-        catalog.caught_up.then_some(catalog.modules.max(checked)),
+        // Modules found after the initialization are regular work.
+        if base.details_complete {
+            Some(checked)
+        } else {
+            catalog.caught_up.then_some(catalog.modules.max(checked))
+        },
     ));
     observation.progress.push(Progress::new(
         "backfilling",
