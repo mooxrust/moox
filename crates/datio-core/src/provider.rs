@@ -63,10 +63,18 @@ impl ServiceProvider for DatioCoreProvider {
                 .every(5.minutes(), jobs::dispatch)
                 .name("datio:status:dispatch")
                 .when(move |host| local && host.is_worker());
+            app.ticks()
+                .every(1.hours(), jobs::dispatch_statistics)
+                .name("datio:statistics:dispatch")
+                .when(move |host| local && host.is_worker());
             if !local {
                 app.schedule()
                     .command("datio:status:dispatch")
                     .every_five_minutes()
+                    .on_one_runner();
+                app.schedule()
+                    .command("datio:statistics:dispatch")
+                    .hourly()
                     .on_one_runner();
             }
         }

@@ -5,6 +5,14 @@ use serde_json::json;
 const PLATFORM: &str = "53e4c033-8574-4fdc-b4b2-5277b990c73b";
 
 fn create() -> Application {
+    create_with(|| true)
+}
+
+fn create_disabled() -> Application {
+    create_with(|| false)
+}
+
+fn create_with(enabled: fn() -> bool) -> Application {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
@@ -20,7 +28,7 @@ fn create() -> Application {
             providers.add(DatioCoreProvider);
         })
         .with_config(datio_core::testing)
-        .with_config(|config, _| {
+        .with_config(move |config, _| {
             let mut definition = SourceDefinition::new(
                 "6e51bdc7-eb70-405b-8b5b-574a31dc398b",
                 "sample",
@@ -33,7 +41,9 @@ fn create() -> Application {
                 config,
                 SourceDriver {
                     definition,
-                    enabled: || true,
+                    // The schema and the label are all a source provides for its statistics.
+                    statistics: Statistics::packages("statistics_sample", "Samples"),
+                    enabled,
                     collect: || Box::pin(collect()),
                 },
             );
@@ -375,4 +385,106 @@ fn identity_rejects_uninstalled_roles() {
         stale_seconds: 900,
     };
     assert!(settings.validate(&config).is_err());
+}
+
+async fn create_sample_schema() -> laravel::Result<()> {
+    db::query!(
+        "DO $$ BEGIN
+             CREATE SCHEMA statistics_sample;
+             CREATE TABLE statistics_sample.items (id bigint PRIMARY KEY);
+             CREATE TABLE statistics_sample.days (day integer NOT NULL) PARTITION BY RANGE (day);
+             CREATE TABLE statistics_sample.days_1 PARTITION OF statistics_sample.days
+                 FOR VALUES FROM (0) TO (100);
+             CREATE TABLE statistics_sample.days_2 PARTITION OF statistics_sample.days
+                 FOR VALUES FROM (100) TO (200);
+             INSERT INTO statistics_sample.items SELECT generate_series(1, 50);
+             INSERT INTO statistics_sample.days SELECT generate_series(0, 149);
+             ANALYZE statistics_sample.items;
+             ANALYZE statistics_sample.days;
+         END $$"
+    )
+    .statement()
+    .await?;
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn statistics_need_only_the_schema_of_a_source_and_count_partitions_once(
+    app: Application,
+) -> laravel::Result<()> {
+    create_sample_schema().await?;
+    datio_core::jobs::refresh_source("sample").await?;
+    app.job(datio_core::jobs::CalculateStatistics {
+        platform_id: PLATFORM.into(),
+    })
+    .await
+    .assert_succeeded();
+    let bytes = db::query!(
+        "SELECT pg_total_relation_size('statistics_sample.items')
+              + pg_total_relation_size('statistics_sample.days_1')
+              + pg_total_relation_size('statistics_sample.days_2')"
+    )
+    .scalar::<i64>()
+    .await?
+    .unwrap();
+    assert!(bytes > 0);
+    app.get("/api/sources")
+        .await
+        .assert_ok()
+        .assert_json_count_at("sources.0.statistics", 3)
+        .assert_json_path("sources.0.statistics.0.key", "bytes_total")
+        .assert_json_path("sources.0.statistics.0.value", bytes)
+        .assert_json_path("sources.0.statistics.1.key", "packages_total")
+        .assert_json_path("sources.0.statistics.1.label", "Samples")
+        .assert_json_path("sources.0.statistics.1.value", 10)
+        .assert_json_path("sources.0.statistics.2.key", "rows_total")
+        .assert_json_path("sources.0.statistics.2.value", 200)
+        .assert_json_path("sources.0.statistics.2.accuracy", "estimated");
+
+    // The five-minute status collection must not remove the hourly values.
+    datio_core::jobs::refresh_source("sample").await?;
+    app.assert_database_count("datio.source_statistics", 3)
+        .await;
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn failed_statistics_keep_the_last_values_and_are_reported(
+    app: Application,
+) -> laravel::Result<()> {
+    create_sample_schema().await?;
+    datio_core::jobs::refresh_statistics().await?;
+    db::query!("ALTER SCHEMA statistics_sample RENAME TO statistics_gone")
+        .statement()
+        .await?;
+    assert!(datio_core::jobs::refresh_statistics().await.is_err());
+    app.get("/api/sources")
+        .await
+        .assert_ok()
+        .assert_json_path("sources.0.statistics.2.value", 200)
+        .assert_json_path(
+            "sources.0.status.statistics_error_message",
+            "Statistics could not be calculated; previous values retained",
+        );
+    db::query!("ALTER SCHEMA statistics_gone RENAME TO statistics_sample")
+        .statement()
+        .await?;
+    datio_core::jobs::refresh_statistics().await?;
+    app.get("/api/sources")
+        .await
+        .assert_ok()
+        .assert_json_path("sources.0.status.statistics_error_message", json!(null));
+    Ok(())
+}
+
+#[laravel::test(app=create_disabled)]
+async fn a_disabled_source_is_not_measured(app: Application) -> laravel::Result<()> {
+    // Its schema does not exist, so measuring it would fail.
+    datio_core::jobs::refresh_statistics().await?;
+    app.get("/api/sources")
+        .await
+        .assert_ok()
+        .assert_json_path("sources.0.statistics", json!([]))
+        .assert_json_path("sources.0.status.statistics_error_message", json!(null));
+    Ok(())
 }

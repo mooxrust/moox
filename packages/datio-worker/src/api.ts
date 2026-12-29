@@ -19,6 +19,15 @@ export type Fact = {
   stale: boolean;
 };
 
+export type Statistic = {
+  key: string;
+  label: string;
+  value: number | null;
+  unit: string;
+  estimated: boolean;
+  observed_at: string;
+};
+
 export type Problem = {
   source: string;
   message: string;
@@ -37,6 +46,7 @@ export type SourceStatus = {
   enabled: boolean;
   completeness: Completeness[];
   freshness: Fact[];
+  statistics: Statistic[];
   problems: Problem[];
 };
 
@@ -54,6 +64,8 @@ type Snapshot = {
     last_error_at: string | null;
     collection_error_message: string | null;
     collection_error_at: string | null;
+    statistics_error_message: string | null;
+    statistics_error_at: string | null;
   } | null;
   stale: boolean;
   metrics: {
@@ -71,6 +83,14 @@ type Snapshot = {
     percent: number | null;
     eta_seconds: number | null;
   }[];
+  statistics: {
+    key: string;
+    label: string;
+    value: number | null;
+    unit: string;
+    accuracy: string;
+    observed_at: string;
+  }[];
 };
 
 function label(key: string): string {
@@ -86,6 +106,9 @@ function present(row: Snapshot): SourceStatus {
   }
   if (status?.collection_error_message) {
     problems.push({ source: row.source.key, message: status.collection_error_message, since: status.collection_error_at });
+  }
+  if (status?.statistics_error_message) {
+    problems.push({ source: row.source.key, message: status.statistics_error_message, since: status.statistics_error_at });
   }
   if (row.stale) {
     problems.push({ source: row.source.key, message: status?.collected_at ? "Status observation is stale" : "Status has not been collected", since: status?.collected_at ?? null });
@@ -116,8 +139,35 @@ function present(row: Snapshot): SourceStatus {
       {name: "Last successful work", value: status?.last_success_at ?? "Unknown", stale: false},
       {name: "Source health", value: status?.health ?? "unknown", stale: status?.health === "failed" || status?.health === "degraded"},
     ],
+    statistics: row.statistics
+      .map(({ accuracy, ...statistic }) => ({ ...statistic, estimated: accuracy === "estimated" }))
+      .sort((a, b) => statisticOrder(a.key) - statisticOrder(b.key)),
     problems,
   };
+}
+
+function statisticOrder(key: string): number {
+  // The main records of the source come first, whatever their key is.
+  return ["rows_total", "bytes_total"].indexOf(key);
+}
+
+/** Adds one statistic over all sources, or null while no source has a value. */
+export function totalStatistic(sources: SourceStatus[], key: string): number | null {
+  const values = sources
+    .flatMap((source) => source.statistics)
+    .filter((statistic) => statistic.key === key && statistic.value !== null)
+    .map((statistic) => statistic.value ?? 0);
+  return values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0);
+}
+
+/** The oldest calculation time of the enabled sources, so the overview never looks newer than it is. */
+export function statisticsCalculatedAt(sources: SourceStatus[]): string | null {
+  const times = sources
+    .filter((source) => source.enabled)
+    .flatMap((source) => source.statistics)
+    .map((statistic) => statistic.observed_at)
+    .sort((a, b) => Date.parse(a) - Date.parse(b));
+  return times[0] ?? null;
 }
 
 function modeLabelForProgress(mode: string): string {

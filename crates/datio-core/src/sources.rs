@@ -356,9 +356,39 @@ impl Observation {
 
 pub type Collection = Pin<Box<dyn Future<Output = Result<Observation>> + Send>>;
 
+/// What Datio Core needs to calculate the hourly statistics of a source: where its tables are,
+/// and how `records_total` of the source is called on the dashboard.
+#[derive(Clone, Copy, Debug)]
+pub struct Statistics {
+    pub(crate) schema: &'static str,
+    pub(crate) key: &'static str,
+    pub(crate) label: &'static str,
+}
+
+impl Statistics {
+    /// A registry, whose main records are packages under any name, such as crates or modules.
+    pub const fn packages(schema: &'static str, label: &'static str) -> Self {
+        Self {
+            schema,
+            key: "packages_total",
+            label,
+        }
+    }
+
+    /// A source of code repositories. They are not added to the packages of the registries.
+    pub const fn repositories(schema: &'static str) -> Self {
+        Self {
+            schema,
+            key: "repositories_total",
+            label: "Repositories",
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct SourceDriver {
     pub definition: SourceDefinition,
+    pub statistics: Statistics,
     pub enabled: fn() -> bool,
     pub collect: fn() -> Collection,
 }

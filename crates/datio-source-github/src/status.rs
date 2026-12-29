@@ -34,6 +34,7 @@ pub fn register(config: &mut Config) {
         config,
         SourceDriver {
             definition,
+            statistics: Statistics::repositories("github"),
             enabled: crate::jobs::enabled,
             collect: || Box::pin(collect()),
         },

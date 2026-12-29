@@ -81,6 +81,7 @@ All Datio platforms migrate the same `datio` schema:
 | `source_statuses` | One observation per source/platform pair: enabled, observed definition revision, mode, phase, health, observation time, last work success/error and collection health |
 | `source_metrics` | Named nullable values with unit, exact/estimated accuracy and observation time |
 | `source_progress` | Named work goals with mode, state, unit, run identity, completed/total units, percentage, measured rate, ETA and observation time |
+| `source_statistics` | Hourly overview values with label, unit, exact/estimated accuracy and calculation time |
 
 Access endpoints and authentication requirements, license scopes and rate limits
 have typed, versioned JSON structures. Unknown licensing is not an implicit
@@ -147,9 +148,37 @@ goals have zero remaining time. Continuous work and unknown totals retain NULL
 percentages/ETAs. npm's unimplemented historical download backfill remains
 explicitly unknown.
 
+## Statistics
+
+One `CalculateStatistics` job per platform runs every hour on the `datio-status`
+queue and calculates an overview for all enabled sources:
+
+| Key | Meaning | Accuracy |
+|---|---|---|
+| `packages_total` or `repositories_total` | `records_total` of the last status observation, under the label of the source, such as Crates or Modules | exact |
+| `rows_total` | Rows in all tables of the source's schema | estimated |
+| `bytes_total` | Tables, indexes and TOAST data of the schema | exact |
+
+A source declares only its schema and label through `Statistics::packages` or
+`Statistics::repositories` in its `SourceDriver`. Core reads rows and size from
+the Postgres catalog, not from the tables, so the cost does not grow with the
+data. Each partition is counted, its parent is not. Rows are the estimate that
+`ANALYZE` and autovacuum maintain. Files outside the database, such as downloaded
+archives, are not included.
+
+A failure keeps the last values, sets `statistics_error_at` and
+`statistics_error_message` on the source status and does not stop other sources.
+It does not change the health of the source. After an installation the values
+appear with the first hourly run, or at once with:
+
+```sh
+laravel datio:statistics:refresh
+```
+
 ## Read API and temporary UI
 
-- `GET /api/sources`: platform observation and stored source observations.
+- `GET /api/sources`: platform observation, stored source observations and
+  hourly statistics.
 - `GET /api/sources/{key}`: the same stored representation for one definition.
 - `GET /api/status`, `GET /api/queues`: small queue summaries.
 
