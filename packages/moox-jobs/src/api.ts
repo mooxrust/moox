@@ -147,11 +147,23 @@ export type History = ReturnType<typeof history>;
 export type Minutes = 15 | 60 | 360 | 1440 | 10080;
 export type Level = 1 | 2 | 3;
 
+function csrfHeaders(): Record<string, string> {
+  const token = document.cookie
+    .split("; ")
+    .find((part) => part.startsWith("XSRF-TOKEN="))
+    ?.slice("XSRF-TOKEN=".length);
+  if (token === undefined) {
+    return {};
+  }
+  return { "X-XSRF-TOKEN": decodeURIComponent(token) };
+}
+
 async function request<T>(path: string, decode: Decoder<T>, options: RequestInit): Promise<T> {
   const response = await fetch(`/api/jobs/${path}`, {
     cache: "no-store",
+    credentials: "same-origin",
     ...options,
-    headers: { accept: "application/json", ...options.headers },
+    headers: { accept: "application/json", ...csrfHeaders(), ...options.headers },
   });
   if (!response.ok) {
     throw new Error(`${options.method ?? "GET"} /api/jobs/${path.split("?")[0]} failed (${response.status}).`);
