@@ -2,7 +2,7 @@
 id: sb2ul
 title: Close cross-origin access to the Jobs API
 type: bug
-status: open
+status: active
 priority: 1
 scope:
 - moox/moox-jobs
@@ -10,7 +10,7 @@ affects:
 - repo/xtask
 parent: nvp9s
 blocked_by: []
-assignee: null
+assignee: alf_grok_moox-jobs_close-cross-origin-jobs-api
 github: null
 ---
 
