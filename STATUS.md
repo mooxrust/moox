@@ -42,6 +42,7 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
+| [Show packages, total records and size per source on the Datio dashboard](work/issues/datio/core_show-packages-total-records-and-size-per-source-on-the-datio-das_cugbj.md) | feature | `datio/datio-core`, `datio/datio-worker` | no |
 | [Move Datio to the Worker machine and reclaim space](work/issues/datio/worker_move-datio-to-worker-machine-and-reclaim-space_dwnjv.md) | task | `datio/datio-worker` | no |
 | [Define Laraverse](work/issues/laraverse/app_define-laraverse_j64u1.md) | feature | `laraverse/laraverse` | no |
 | [Build the admin shell and layouts](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
