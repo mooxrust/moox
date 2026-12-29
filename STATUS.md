@@ -45,6 +45,7 @@ None.
 | [Move Datio to the Worker machine and reclaim space](work/issues/datio/worker_move-datio-to-worker-machine-and-reclaim-space_dwnjv.md) | task | `datio/datio-worker` | no |
 | [Define Laraverse](work/issues/laraverse/app_define-laraverse_j64u1.md) | feature | `laraverse/laraverse` | no |
 | [Build the admin shell and layouts](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
+| [Keep Cargo.lock versions when generating apps](work/issues/repo/xtask_keep-cargo-lock-versions-when-generating-apps_zceog.md) | bug | `repo/xtask` | no |
 
 ### P4 — Important
 
