@@ -3,7 +3,7 @@ id: cugbj
 title: Show packages, total records and size per source on the Datio dashboard
 type: feature
 status: open
-priority: 3
+priority: 4
 scope:
 - datio/datio-core
 - datio/datio-worker
