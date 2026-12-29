@@ -2,7 +2,7 @@
 id: w3bhy
 title: Serve the Scalar docs script from the app
 type: bug
-status: active
+status: done
 priority: 1
 scope:
 - moox/moox-api

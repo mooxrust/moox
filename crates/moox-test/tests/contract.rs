@@ -391,6 +391,17 @@ async fn scalar_and_ui_specification_require_an_admin(app: Application) -> larav
         .with_cookies_from(&session)
         .await
         .assert_ok()
+        .assert_see("Scalar")
+        .assert_see_html(r#"src="/api/admin/v1/docs/scalar.js""#)
+        .assert_dont_see("jsdelivr");
+    app.get("https://acme.moox-test.test/api/admin/v1/docs/scalar.js")
+        .await
+        .assert_unauthorized();
+    app.get("https://acme.moox-test.test/api/admin/v1/docs/scalar.js")
+        .with_cookies_from(&session)
+        .await
+        .assert_ok()
+        .assert_header("content-type", "application/javascript; charset=utf-8")
         .assert_see("Scalar");
     let ui = app
         .get("https://acme.moox-test.test/api/admin/v1/ui")
@@ -512,6 +523,7 @@ fn admin_get_paths() -> Vec<String> {
         "/api/admin/v1/ui".into(),
         "/api/admin/v1/ui-schema".into(),
         "/api/admin/v1/docs".into(),
+        "/api/admin/v1/docs/scalar.js".into(),
     ];
     let definition = moox_test_crate::definition();
     for resource in &definition.resources {
@@ -724,6 +736,10 @@ async fn a_central_super_admin_cannot_read_tenant_resources(
     .await
     .assert_forbidden();
     app.get("https://moox-test.test/api/admin/v1/docs")
+        .with_cookies_from(&session)
+        .await
+        .assert_ok();
+    app.get("https://moox-test.test/api/admin/v1/docs/scalar.js")
         .with_cookies_from(&session)
         .await
         .assert_ok();

@@ -8,9 +8,7 @@ Index of the open [issues](work/README.md#issues).
 
 ### P1 — Critical
 
-| Issue | Type | Scope | Ready |
-| --- | --- | --- | --- |
-| [Serve the Scalar docs script from the app](work/issues/moox/api_serve-the-scalar-docs-script-from-the-app_w3bhy.md) | bug | `moox/moox-api` | yes |
+None.
 
 ### P2 — Blocker
 

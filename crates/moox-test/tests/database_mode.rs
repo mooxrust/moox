@@ -347,6 +347,10 @@ async fn database_mode_keeps_admin_posts_in_the_tenant_database(
         .with_cookies_from(&central)
         .await
         .assert_ok();
+    app.get("https://moox-test.test/api/admin/v1/docs/scalar.js")
+        .with_cookies_from(&central)
+        .await
+        .assert_ok();
     app.get("https://moox-test.test/api/admin/v1/test/posts")
         .with_cookies_from(&central)
         .await
