@@ -200,9 +200,20 @@ fn apply_blueprint(blueprint: &Blueprint, app_dir: &Path, overlay_env: bool) -> 
     strip_inertia(app_dir)?;
     overlay_testing(blueprint, app_dir)?;
     overlay_tests(blueprint, app_dir)?;
+    write_cors(app_dir)?;
     use_jobs_worker(&app_dir.join("package.json"), &blueprint.name)?;
     ensure_database(blueprint)?;
     remove_if_exists(&app_dir.join("Cargo.lock"))?;
+    Ok(())
+}
+
+fn write_cors(app_dir: &Path) -> Result<()> {
+    let path = app_dir.join("src/config/cors.rs");
+    fs::create_dir_all(path.parent().context("cors config directory")?)?;
+    fs::write(
+        path,
+        "use laravel::config;\nuse laravel::config::cors::Cors;\n\n#[config::section]\nfn cors() -> Cors {\n    Cors {\n        paths: Vec::new(),\n        ..Cors::default()\n    }\n}\n",
+    )?;
     Ok(())
 }
 
@@ -930,7 +941,7 @@ fn remove_if_exists(path: &Path) -> Result<()> {
 mod tests {
     use super::{
         database_login, disable_inertia, herd_dev_script, initialize_platform_id, merge_cargo_toml,
-        overlay_env, parse_env,
+        overlay_env, parse_env, write_cors,
     };
     use std::fs;
     use toml::Value;
@@ -1046,5 +1057,15 @@ mod tests {
             .filter_map(Value::as_str)
             .collect();
         assert_eq!(features, ["database-postgres", "minijinja"]);
+    }
+
+    #[test]
+    fn generate_writes_a_closed_cors_policy() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        write_cors(dir.path())?;
+        let cors = fs::read_to_string(dir.path().join("src/config/cors.rs"))?;
+        assert!(cors.contains("paths: Vec::new()"));
+        assert!(!cors.contains("api/*"));
+        Ok(())
     }
 }

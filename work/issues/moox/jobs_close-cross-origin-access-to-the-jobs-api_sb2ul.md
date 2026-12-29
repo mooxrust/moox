@@ -2,7 +2,7 @@
 id: sb2ul
 title: Close cross-origin access to the Jobs API
 type: bug
-status: active
+status: done
 priority: 1
 scope:
 - moox/moox-jobs

@@ -123,9 +123,11 @@ Oldest pending is the age of the next available job. It is not a measured wait t
 
 History, classes and runs return 404 when the current verbosity does not collect them.
 
+Jobs routes run in the Laravel `web` group, so state-changing requests need the session CSRF token. The standalone UI sends `X-XSRF-TOKEN`. Generated apps write a CORS policy with no allowed paths, so browsers on another origin cannot read Jobs responses or complete a preflight. The crate also clears Laravel's default `api/*` CORS paths when the application has no later CORS config. Login for the Jobs API remains with [API protection](../../work/issues/moox/user_api-protection_nvp9s.md).
+
 ## UI
 
-[`packages/moox-jobs`](../../packages/moox-jobs/package.json) is the standalone Jobs UI. Laravel serves it at `/jobs`. The page reads `/api/jobs/snapshot` and stays live on `/api/jobs/stream`. If the event stream fails, the page polls the snapshot. If a refresh fails, the last data stays visible with a notice. Lists of runs and failures refresh every five seconds.
+[`packages/moox-jobs`](../../packages/moox-jobs/package.json) is the standalone Jobs UI. Laravel serves it at `/jobs`. The page reads `/api/jobs/snapshot` and stays live on `/api/jobs/stream`. Control requests include the session CSRF token. If the event stream fails, the page polls the snapshot. If a refresh fails, the last data stays visible with a notice. Lists of runs and failures refresh every five seconds.
 
 A failure group opens its individual failures at `/jobs#failures?group=<id>`. Each failure shows its error, and its payload at verbosity 3.
 

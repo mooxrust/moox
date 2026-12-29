@@ -329,3 +329,32 @@ async fn the_profile_api_overrides_env_defaults(app: Application) {
         .await
         .assert_status(422);
 }
+
+#[laravel::test(app = create)]
+async fn jobs_responses_do_not_allow_any_origin(app: Application) {
+    app.get("/api/jobs")
+        .header("origin", "https://evil.example")
+        .await
+        .assert_ok()
+        .assert_header_missing("access-control-allow-origin");
+    app.request(laravel::http::Method::OPTIONS, "/api/jobs/restart")
+        .header("origin", "https://evil.example")
+        .header("access-control-request-method", "POST")
+        .header("access-control-request-headers", "content-type")
+        .await
+        .assert_header_missing("access-control-allow-origin")
+        .assert_header_missing("access-control-allow-methods");
+}
+
+#[laravel::test(app = create)]
+async fn cross_site_jobs_control_posts_are_rejected(app: Application) {
+    app.post("/api/jobs/restart")
+        .header("sec-fetch-site", "cross-site")
+        .await
+        .assert_forbidden();
+    app.post("/api/jobs/queues/pause")
+        .header("sec-fetch-site", "cross-site")
+        .json(json!({ "queue": "default" }))
+        .await
+        .assert_forbidden();
+}
