@@ -123,7 +123,7 @@ Oldest pending is the age of the next available job. It is not a measured wait t
 
 History, classes and runs return 404 when the current verbosity does not collect them.
 
-Jobs routes run in the Laravel `web` group, so state-changing requests need the session CSRF token. The standalone UI sends `X-XSRF-TOKEN`. Generated apps write a CORS policy with no allowed paths, so browsers on another origin cannot read Jobs responses or complete a preflight. The crate also clears Laravel's default `api/*` CORS paths when the application has no later CORS config. Login for the Jobs API remains with [API protection](../../work/issues/moox/user_api-protection_nvp9s.md).
+Jobs routes run in the Laravel `web` group, so state-changing requests need a session and its CSRF token. The standalone UI sends `X-XSRF-TOKEN`. Scripts and other clients without a session get 403 on control routes. Generated apps write a CORS policy with no allowed paths, so browsers on another origin cannot read Jobs responses or complete a preflight. That policy covers every route of the app, not only Jobs. Login for the Jobs API remains with [API protection](../../work/issues/moox/user_api-protection_nvp9s.md).
 
 ## UI
 

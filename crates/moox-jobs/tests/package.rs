@@ -53,6 +53,8 @@ fn configure() -> ApplicationBuilder {
         .with_providers(|providers| {
             providers.add(JobsProvider);
         })
+        // Matches the closed CORS policy that generate writes to every app.
+        .with_config(|config, _| config.cors.paths.clear())
         .refresh_database()
 }
 

@@ -13,7 +13,6 @@ pub struct JobsProvider;
 impl ServiceProvider for JobsProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
-        config.cors.paths.clear();
     }
 
     fn register(&self, app: &mut Registrar) {
