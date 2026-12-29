@@ -3,6 +3,7 @@ mod config;
 pub mod jobs;
 mod provider;
 pub mod sources;
+mod statistics;
 mod status;
 mod store;
 

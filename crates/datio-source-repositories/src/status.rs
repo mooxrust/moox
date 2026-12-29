@@ -19,6 +19,7 @@ pub fn register(config: &mut Config) {
         config,
         SourceDriver {
             definition,
+            statistics: Statistics::repositories("repositories"),
             enabled: || laravel::config().section::<crate::Settings>().enabled,
             collect: || Box::pin(collect()),
         },

@@ -49,6 +49,7 @@ pub fn register(config: &mut Config) {
         config,
         SourceDriver {
             definition,
+            statistics: Statistics::packages("packagist", "Packages"),
             enabled: crate::jobs::enabled,
             collect: || Box::pin(collect()),
         },

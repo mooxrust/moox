@@ -5,7 +5,7 @@ use laravel::{
     time::ToSpan,
 };
 
-use crate::{Settings, sources, store};
+use crate::{Settings, sources, statistics, store};
 
 #[derive(Queueable)]
 pub struct CollectSource {
@@ -77,6 +77,54 @@ pub async fn refresh_source(key: &str) -> Result<()> {
             Err(error)
         }
     }
+}
+
+/// Calculates the statistics of all sources of this platform.
+#[derive(Queueable)]
+pub struct CalculateStatistics {
+    pub platform_id: String,
+}
+
+#[job(queue = "datio-status", unique_for = 30.minutes(), tries = 2, backoff = 5.minutes(), timeout = 5.minutes())]
+impl CalculateStatistics {
+    fn unique_id(&self) -> String {
+        self.platform_id.clone()
+    }
+
+    pub async fn handle(self) -> Result<()> {
+        if self.platform_id != laravel::config().section::<Settings>().platform_id {
+            return Err(Error::msg("Statistics belong to another platform"));
+        }
+        refresh_statistics().await
+    }
+}
+
+#[command("datio:statistics:refresh")]
+pub async fn refresh_statistics() -> Result<()> {
+    let config = laravel::config();
+    if !config.section::<Settings>().is_worker() {
+        return Err(Error::msg(
+            "Only a Datio worker can calculate source statistics",
+        ));
+    }
+    if config.app.env == laravel::config::app::Environment::Testing {
+        return statistics::refresh().await;
+    }
+    laravel::db::using_connection("datio-collector", statistics::refresh()).await
+}
+
+#[command("datio:statistics:dispatch")]
+pub async fn dispatch_statistics() -> Result<()> {
+    let platform_id = {
+        let config = laravel::config();
+        let settings = config.section::<Settings>();
+        if !settings.is_worker() {
+            return Ok(());
+        }
+        settings.platform_id.clone()
+    };
+    CalculateStatistics { platform_id }.dispatch().await?;
+    Ok(())
 }
 
 #[command("datio:sources:register")]

@@ -164,7 +164,9 @@ pub(crate) async fn read(key: Option<&str>, platform: Option<&str>) -> Result<Ve
              'metrics',coalesce((SELECT jsonb_agg(to_jsonb(m) ORDER BY m.key)
                                 FROM datio.source_metrics m WHERE m.source_status_id=st.id),'[]'::jsonb),
              'progress',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.key)
-                                 FROM datio.source_progress p WHERE p.source_status_id=st.id),'[]'::jsonb))
+                                 FROM datio.source_progress p WHERE p.source_status_id=st.id),'[]'::jsonb),
+             'statistics',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY v.key)
+                                   FROM datio.source_statistics v WHERE v.source_status_id=st.id),'[]'::jsonb))
          FROM datio.sources s
          LEFT JOIN datio.source_statuses st ON st.source_id=s.id AND ({platform}::text IS NULL OR st.platform_id={platform}::uuid)
          WHERE ({key}::text IS NULL OR s.key={key})

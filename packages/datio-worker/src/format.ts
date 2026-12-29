@@ -3,6 +3,28 @@ export function formatCount(value: number | null): string {
   return new Intl.NumberFormat("en-US").format(value);
 }
 
+/** Short form for overviews, such as 4.8M. */
+export function formatCompact(value: number | null): string {
+  if (value === null) return "—";
+  return new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+/** Binary units, like Postgres and the disk usage in the documentation. */
+export function formatBytes(value: number | null): string {
+  if (value === null) return "—";
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  let size = value;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit += 1;
+  }
+  return `${size >= 100 || unit === 0 ? Math.round(size) : size.toFixed(1)} ${units[unit]}`;
+}
+
 export function formatPercent(value: number | null): string {
   if (value === null) return "—";
   return `${value.toFixed(1)}%`;

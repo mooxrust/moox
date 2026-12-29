@@ -1,8 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { fetchDashboard, type SourceStatus } from "./api";
-import { formatCount, formatEta, formatPercent, modeLabel } from "./format";
+import {
+  fetchDashboard,
+  statisticsCalculatedAt,
+  totalStatistic,
+  type SourceStatus,
+  type Statistic,
+} from "./api";
+import { formatBytes, formatCompact, formatCount, formatEta, formatPercent, modeLabel } from "./format";
 
 const filters = [
   "all",
@@ -64,6 +70,8 @@ export function DashboardPage() {
         </div>
       ) : null}
 
+      {dashboard.data ? <Totals sources={dashboard.data.sources} /> : null}
+
       {dashboard.data && dashboard.data.problems.length > 0 ? (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950">
           <p className="font-medium">
@@ -118,6 +126,40 @@ export function DashboardPage() {
   );
 }
 
+function Totals({ sources }: { sources: SourceStatus[] }) {
+  const calculatedAt = statisticsCalculatedAt(sources);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat
+          label="Packages in all registries"
+          value={formatCount(totalStatistic(sources, "packages_total"))}
+        />
+        <Stat
+          label="Records (estimated)"
+          value={formatCount(totalStatistic(sources, "rows_total"))}
+        />
+        <Stat label="Size" value={formatBytes(totalStatistic(sources, "bytes_total"))} />
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {calculatedAt
+          ? `Calculated hourly, last on ${new Date(calculatedAt).toLocaleString()}. Size covers the database, not downloaded files.`
+          : "Statistics are calculated hourly and are not available yet."}
+      </p>
+    </div>
+  );
+}
+
+function short(statistic: Statistic): string {
+  if (statistic.unit === "bytes") return formatBytes(statistic.value);
+  const value = formatCompact(statistic.value);
+  return statistic.estimated && statistic.value !== null ? `~${value}` : value;
+}
+
+function exact(statistic: Statistic): string {
+  return `${formatCount(statistic.value)} ${statistic.unit}${statistic.estimated ? " (estimated)" : ""}`;
+}
+
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-card p-4 ring-1 ring-foreground/10">
@@ -147,6 +189,12 @@ function SourceRow({
           <p className="font-medium">{source.name}</p>
           <p className="text-xs text-muted-foreground">{source.host}</p>
         </div>
+        {source.statistics.map((statistic) => (
+          <span key={statistic.key} className="w-24 text-sm">
+            <span className="block text-xs text-muted-foreground">{statistic.label}</span>
+            <span title={exact(statistic)}>{short(statistic)}</span>
+          </span>
+        ))}
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
           {modeLabel(source.mode)}
         </span>

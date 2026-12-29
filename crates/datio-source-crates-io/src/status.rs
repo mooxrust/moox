@@ -52,6 +52,7 @@ pub fn register(config: &mut Config) {
         config,
         SourceDriver {
             definition,
+            statistics: Statistics::packages("crates_io", "Crates"),
             enabled: || laravel::config().section::<crate::Settings>().enabled,
             collect: || Box::pin(collect()),
         },
