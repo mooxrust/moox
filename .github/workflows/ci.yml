@@ -63,7 +63,7 @@ jobs:
 
       - name: Install tools
         id: tools
-        run: xtask/ci-tools.sh just rust
+        run: xtask/ci-tools.sh just rust pnpm
 
       - name: just deps
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}

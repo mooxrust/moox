@@ -85,6 +85,8 @@ enum Command {
     IssueClaim(work::write::Claim),
     /// Remove finished issues that nothing refers to.
     IssuePrune(work::prune::Prune),
+    /// Remove a worker's clean worktrees whose pull request is merged.
+    WorktreePrune(work::worktree::Prune),
     /// List open issues and changes on locally available branches.
     Issues { scope: Option<String> },
     /// List relevant issues with their parents and blockers.
@@ -133,6 +135,7 @@ fn main() -> Result<()> {
         Command::IssueCreate(args) => work::write::run(work::write::Action::Create(args)),
         Command::IssueClaim(args) => work::write::run(work::write::Action::Claim(args)),
         Command::IssuePrune(args) => work::prune::run(args),
+        Command::WorktreePrune(args) => work::worktree::prune(args),
         Command::DesignPull { board } => design::pull(board.as_deref().filter(|b| !b.is_empty())),
         Command::Status => work::write_index(),
         Command::WorkCheck => work::check(),

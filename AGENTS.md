@@ -18,6 +18,7 @@ The [working agreements](README.md#working-agreements) in the root README are bi
 The essentials:
 
 - Write everything in the repository and on GitHub in English. Chat may be in German.
+- [Start](work/README.md#start-work) by checking and removing your own old worktrees. Then fetch, create a new worktree and run `just deps`. Never work in the primary checkout.
 - Know your scope, for example `datio/datio-worker`. Use only names from the [fixed list](work/scopes.md). Report changes outside `scope` and `affects` before making them.
 - Read only the issues that [matter for your scope](work/README.md#what-to-read), not all of them.
 - Never set `ready` or `dropped` yourself.
@@ -26,6 +27,8 @@ The essentials:
 - Separate observations from proposals and assumptions. Report the checked branch and commit, and what you could not verify. Do not treat GitHub or the local checkout as inherently newer.
 - Do not change the repository without explicit authorization through a maintainer-approved work item or direct maintainer instruction. Do not silently synchronize or clean another worker's state.
 - Verify the harness can create [signed commits](README.md#commit-signing) before committing. Use the authorized signing identity and check GitHub verification for the complete PR commit range before declaring it ready. If signing is unavailable, report the blocker and request a signing handoff instead of claiming verification or bypassing protection.
+- Finish assigned work with a PR and open it without asking. [Link the issue at a commit SHA](work/README.md#issue-link). Never merge without human approval.
+- After the merge, [pull, rebuild and restart the affected workers](work/README.md#after-the-merge).
 - Before opening or reviewing a PR, use the [pull request review protocol](work/README.md#pull-request-review) and [PR template](.github/pull_request_template.md). Identify the exact reviewed commit, record only checks actually performed, and distinguish your own review from an independent review and a human decision. Never claim human approval on another person's behalf or mark unchecked work as passed.
 - Apply the [versioning and release contract](README.md#versioning-and-releases). Record per-component release impact, breaking changes and release-note fragment links or gaps in the PR; follow the shared fragment convention. Never initiate publication without the required human approval.
 

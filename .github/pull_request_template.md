@@ -2,6 +2,7 @@
 
 - Scope:
 - Work item / direct maintainer request:
+<!-- Link the issue at a full commit SHA: https://github.com/mooxrust/moox/blob/<sha>/work/issues/<product>/<issue>.md. Without an issue: "- Work item: no issue, <reason>". -->
 - Worker (confirmed user + worker label):
 - Summary:
 
