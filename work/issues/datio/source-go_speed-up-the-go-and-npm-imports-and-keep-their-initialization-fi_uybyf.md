@@ -2,7 +2,7 @@
 id: uybyf
 title: Speed up the Go and npm imports and keep their initialization finished
 type: task
-status: open
+status: active
 priority: 2
 scope:
 - datio/datio-source-go
@@ -11,7 +11,7 @@ affects:
 - datio/datio-worker
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_claude_datio_faster-go-npm
 github: null
 ---
 
