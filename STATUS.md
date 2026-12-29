@@ -50,7 +50,7 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
-| [Show packages, total records and size per source on the Datio dashboard](work/issues/datio/core_show-packages-total-records-and-size-per-source-on-the-datio-das_cugbj.md) | feature | `datio/datio-core`, `datio/datio-worker` | no |
+| [Show packages, total records and size per source on the Datio dashboard](work/issues/datio/core_show-packages-total-records-and-size-per-source-on-the-datio-das_cugbj.md) | feature | `datio/datio-core`, `datio/datio-worker` | yes |
 | [Verify the crates.io recovery after an index squash in live operation](work/issues/datio/source-crates-io_squash-recovery_tuay3.md) | task | `datio/datio-source-crates-io` | no |
 | [Fetch package.json from GitHub for Packagist, crates.io and Go packages](work/issues/datio/source-github_fetch-package-json-from-github-for-non-npm-packages_s3f7r.md) | feature | `datio/datio-source-github` | no |
 | [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |

@@ -2,7 +2,7 @@
 id: cugbj
 title: Show packages, total records and size per source on the Datio dashboard
 type: feature
-status: open
+status: active
 priority: 4
 scope:
 - datio/datio-core
@@ -11,7 +11,7 @@ affects:
 - datio/datio-source-*
 parent: null
 blocked_by: []
-assignee: null
+assignee: alf_claude_datio_source-statistics
 github: null
 ---
 
