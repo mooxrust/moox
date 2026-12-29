@@ -28,8 +28,8 @@ pub struct Settings {
     #[env("NPM_CONCURRENCY", default = 20)]
     pub concurrency: u32,
     /// Packuments per `FetchPackages` run, one minute apart. A packument
-    /// averages about 9.4 KB gzipped, so 800 a minute is roughly 125 KB/s.
-    #[env("NPM_PACKUMENTS_PER_JOB", default = 800)]
+    /// averages about 9.4 KB gzipped, so 1,200 a minute is roughly 190 KB/s.
+    #[env("NPM_PACKUMENTS_PER_JOB", default = 1200)]
     pub packuments_per_job: u32,
 }
 
@@ -97,18 +97,12 @@ pub async fn phase() -> Result<Option<Phase>> {
 
 async fn progress() -> Result<Progress> {
     let catalog = catalog().await?;
-    let pending = db::query!(
-        "SELECT EXISTS (SELECT 1 FROM npm_registry.packages WHERE NOT deleted AND details_pending)"
-    )
-    .scalar::<bool>()
-    .await?
-    .unwrap_or(false);
     let lag_minutes = catalog
         .last_poll_at
         .map(|time| (laravel::now().timestamp().as_second() - time.as_second()) / 60);
     Ok(Progress {
         index_complete: catalog.caught_up || catalog.sequence > 0,
-        details_complete: catalog.caught_up && !pending,
+        details_complete: catalog.finalized_at.is_some(),
         history_complete: catalog.packages == 0 || catalog.downloads_tracked >= catalog.packages,
         dump_running: false,
         lag_minutes,
@@ -125,6 +119,7 @@ pub struct Catalog {
     pub sequence: i64,
     pub caught_up: bool,
     pub last_poll_at: Option<Timestamp>,
+    pub finalized_at: Option<Timestamp>,
     pub last_details_at: Option<Timestamp>,
     pub last_downloads_at: Option<Timestamp>,
 }
@@ -132,7 +127,7 @@ pub struct Catalog {
 pub async fn catalog() -> Result<Catalog> {
     cache::remember("npm:catalog", 15.seconds(), || async {
         db::query!(
-            "SELECT counts.*, state.sequence, state.caught_up, state.last_poll_at
+            "SELECT counts.*, state.sequence, state.caught_up, state.last_poll_at, state.finalized_at
              FROM npm_registry.sync_state state
              CROSS JOIN (
                  SELECT count(*) AS packages, count(refreshed_at) AS enriched,

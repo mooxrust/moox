@@ -32,7 +32,7 @@ pub struct Settings {
     #[env("GO_MODULES_PER_JOB", default = 1200)]
     pub modules_per_job: u32,
     /// Versions per `FetchManifests` run, one minute apart.
-    #[env("GO_VERSIONS_PER_JOB", default = 480)]
+    #[env("GO_VERSIONS_PER_JOB", default = 2000)]
     pub versions_per_job: u32,
 }
 
@@ -100,12 +100,6 @@ pub async fn phase() -> Result<Option<Phase>> {
 
 async fn progress() -> Result<Progress> {
     let catalog = catalog().await?;
-    let details_open = db::query!(
-        "SELECT EXISTS (SELECT 1 FROM go_registry.modules WHERE details_checked_at IS NULL)"
-    )
-    .scalar::<bool>()
-    .await?
-    .unwrap_or(false);
     let history_open = db::query!(
         "SELECT EXISTS (SELECT 1 FROM go_registry.versions WHERE manifest_status = 'pending' OR info_checked_at IS NULL)"
     )
@@ -117,7 +111,7 @@ async fn progress() -> Result<Progress> {
         .map(|time| (laravel::now().timestamp().as_second() - time.as_second()) / 60);
     Ok(Progress {
         index_complete: catalog.caught_up || catalog.indexed_through.is_some(),
-        details_complete: catalog.caught_up && !details_open,
+        details_complete: catalog.finalized_at.is_some(),
         history_complete: !history_open,
         dump_running: false,
         lag_minutes,
@@ -136,12 +130,13 @@ pub struct Catalog {
     pub indexed_through: Option<Timestamp>,
     pub last_index_poll_at: Option<Timestamp>,
     pub last_manifest_at: Option<Timestamp>,
+    pub finalized_at: Option<Timestamp>,
 }
 
 pub async fn catalog() -> Result<Catalog> {
     db::query!(
         "SELECT modules, versions, parsed_manifests, unavailable_manifests, unparsed_manifests, caught_up,
-                cursor::timestamptz AS indexed_through, last_index_poll_at, last_manifest_at FROM go_registry.sync_state"
+                cursor::timestamptz AS indexed_through, last_index_poll_at, last_manifest_at, finalized_at FROM go_registry.sync_state"
     )
     .select_one_as().await?
     .ok_or_else(|| laravel::Error::msg("Missing Go catalog state"))

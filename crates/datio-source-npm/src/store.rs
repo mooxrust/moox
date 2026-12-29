@@ -216,6 +216,23 @@ pub(crate) async fn defer_details(package: &Package) -> Result<()> {
     Ok(())
 }
 
+/// Records once that every package known at this point has been fetched or tried.
+/// A package whose first fetch failed is retried hourly and does not hold this up.
+/// Later changes are regular work and do not reopen the initialization.
+pub(crate) async fn finalize() -> Result<()> {
+    let finalized_at = laravel::now().timestamp();
+    db::query!(
+        "UPDATE npm_registry.sync_state SET finalized_at={finalized_at}
+         WHERE finalized_at IS NULL AND caught_up AND NOT EXISTS (
+             SELECT 1 FROM npm_registry.packages
+             WHERE NOT deleted AND details_pending AND refreshed_at IS NULL AND details_after='-infinity'
+         )"
+    )
+    .statement()
+    .await?;
+    Ok(())
+}
+
 pub(crate) async fn save_downloads(id: i64, data: Option<Downloads>) -> Result<()> {
     let downloads = data.as_ref().map(|reply| reply.downloads);
     let start = data.as_ref().map(|reply| reply.start);

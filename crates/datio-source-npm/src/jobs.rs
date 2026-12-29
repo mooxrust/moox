@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use futures_util::{StreamExt, stream};
 use laravel::config::Section;
 use laravel::console::command;
@@ -121,7 +123,7 @@ impl DiscoverPackages {
         if !enabled() {
             return Ok(());
         }
-        let mut registry = Registry::new();
+        let registry = Registry::new();
         let mut sequence = store::sequence().await?;
         for _ in 0..PAGES_PER_JOB {
             let mut page = registry.changes(sequence).await?;
@@ -186,10 +188,13 @@ impl FetchPackages {
         // before the error is raised. Save failures include npm renames where
         // the payload carries a different name than the one requested.
         let mut failure = None;
-        let mut documents = stream::iter(packages.into_iter().map(|package| async move {
-            let mut registry = Registry::new();
-            let document = registry.package(&package.name).await;
-            (package, document)
+        let registry = Arc::new(Registry::new());
+        let mut documents = stream::iter(packages.into_iter().map(|package| {
+            let registry = Arc::clone(&registry);
+            async move {
+                let document = registry.package(&package.name).await;
+                (package, document)
+            }
         }))
         .buffer_unordered(settings.concurrency.max(1) as usize);
         while let Some((package, result)) = documents.next().await {
@@ -204,6 +209,7 @@ impl FetchPackages {
                 failure = failure.or(Some(error));
             }
         }
+        store::finalize().await?;
         match failure {
             Some(error) => Err(error),
             None => Ok(()),
@@ -261,10 +267,14 @@ impl RefreshDownloads {
             .chunks(BULK_NAMES)
             .map(<[(i64, String)]>::to_vec)
             .collect();
-        let mut bulks = stream::iter(groups.into_iter().map(|chunk| async move {
-            let names: Vec<&str> = chunk.iter().map(|(_, name)| name.as_str()).collect();
-            let bulk = Registry::new().downloads_bulk(&names).await;
-            (chunk, bulk)
+        let registry = Arc::new(Registry::new());
+        let mut bulks = stream::iter(groups.into_iter().map(|chunk| {
+            let registry = Arc::clone(&registry);
+            async move {
+                let names: Vec<&str> = chunk.iter().map(|(_, name)| name.as_str()).collect();
+                let bulk = registry.downloads_bulk(&names).await;
+                (chunk, bulk)
+            }
         }))
         .buffer_unordered(DOWNLOAD_CONCURRENCY);
         let mut limited = false;
@@ -298,9 +308,12 @@ impl RefreshDownloads {
             }
         }
         drop(bulks);
-        let mut singles = stream::iter(scoped.into_iter().map(|(id, name)| async move {
-            let downloads = Registry::new().downloads(&name).await;
-            (id, name, downloads)
+        let mut singles = stream::iter(scoped.into_iter().map(|(id, name)| {
+            let registry = Arc::clone(&registry);
+            async move {
+                let downloads = registry.downloads(&name).await;
+                (id, name, downloads)
+            }
         }))
         .buffer_unordered(DOWNLOAD_CONCURRENCY);
         while !limited
@@ -342,7 +355,7 @@ impl FetchAdvisories {
         if !enabled() {
             return Ok(());
         }
-        let mut registry = Registry::new();
+        let registry = Registry::new();
         let day = laravel::now().timestamp().strftime("%Y-%m-%d");
         let path = laravel::config()
             .app

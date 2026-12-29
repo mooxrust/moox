@@ -62,7 +62,7 @@ Live Datio keeps that scheduler alive as `com.moox.schedule.datio-worker`.
 |---|---|---|
 | `DiscoverModules` | Index feed from the cursor, up to 30 pages of 2,000 entries per job | every minute, every mode |
 | `FetchModuleDetails` | `go.mod` and `.info` of the latest indexed version, `GO_MODULES_PER_JOB` modules per job | every minute |
-| `FetchManifests` | Older versions newest first, `GO_VERSIONS_PER_JOB` per job | every minute |
+| `FetchManifests` | Pending tagged versions newest first, then pseudo-versions newest first, `GO_VERSIONS_PER_JOB` per job | every minute |
 | `FetchVulnerabilities` | Go vulnerability module index | daily |
 | `HarvestRepositories` | Reports stored module repository URLs to the shared order table | every minute |
 
@@ -78,7 +78,11 @@ Requests run concurrently at the pace in [Pace](#pace) and back off on 429 or
 
 ### Modes
 
-The mode is derived from index progress, module details, pending manifests and
+The first time every known module has its details, `FetchModuleDetails` records
+it in `sync_state.finalized_at`. Modules the index adds later are regular work
+and do not return the source to initializing.
+
+The mode is derived from index progress, `finalized_at`, pending manifests and
 lag. There is no `GO_MODE`. The index runs in every mode.
 
 ### Data
@@ -103,8 +107,8 @@ Environment variables override the defaults. None is required.
 | `GO_ENABLED` | `true` | Enables the source |
 | `GO_USER_AGENT` | `Datio Worker/1.0 (https://datio.one; mailto:worker@datio.one)` | User-Agent with contact |
 | `GO_CONCURRENCY` | `24` | Requests in flight |
-| `GO_MODULES_PER_JOB` | `400` | Modules per `FetchModuleDetails` run |
-| `GO_VERSIONS_PER_JOB` | `240` | Versions per `FetchManifests` run |
+| `GO_MODULES_PER_JOB` | `1200` | Modules per `FetchModuleDetails` run |
+| `GO_VERSIONS_PER_JOB` | `2000` | Versions per `FetchManifests` run |
 
 The last three set the pace, together with the worker's slot count. See
 [Pace](#pace).
@@ -123,6 +127,14 @@ are 136 million requests. `FetchModuleDetails` takes about 5 seconds for 1,200
 modules because most modules in a batch need no request at all, which makes it
 both the largest and the cheapest of the three jobs; `FetchManifests` takes
 about 22 seconds for 480 versions.
+
+Measured on 2026-12-29 with 68 million versions, about 23 of the 30 seconds of a
+`FetchManifests` run went into choosing 320 versions, because no index matched
+the order and every run read the whole table. The partial index `versions_queue`
+now holds the pending versions in fetch order. Its expression, its condition and
+the query in `FetchManifests` must stay identical, or Postgres falls back to
+reading the table. All requests of a run share one HTTP client and its
+connections.
 
 Requests are kept in flight individually, not in waves, so one slow version
 does not hold up the rest of its batch. Fetching and storing are kept apart:
@@ -206,20 +218,23 @@ of the catalog.
 
 ### Backfilling
 
-`go.mod` and `.info` for all older versions, newest first, so that the
-versions in use are covered before the history. Requests run concurrently and
+`go.mod` and `.info` for all other versions. Tagged versions come first, newest
+first, so that the versions in use are covered before the history.
+Pseudo-versions, which name single commits, follow. In a sample on 2026-12-29
+they were about 57 % of the pending versions. Requests run concurrently and
 back off on 429 or 5xx.
 
 ### Regular operation
 
 - **Index:** every minute.
-- **New versions:** `go.mod` and `.info` right after they appear in the index.
+- **New versions:** a new tagged version gets `go.mod` and `.info` right after it
+  appears in the index, a new pseudo-version once no tagged version is pending.
 - **Vulnerabilities:** the Go vulnerability database, daily.
 
 ### Backlog
 
 Follows the change log cursor rule at the full pace; new versions from the gap
-get their `go.mod` and `.info` before backfilling continues.
+get their `go.mod` and `.info` in the same order as the backfill.
 
 ### Data dump
 
@@ -249,7 +264,7 @@ source does not provide REST routes; its result is the `go_registry` schema.
 |---|---|
 | Index polled in every mode | It is the only change log and costs one request per 2,000 entries. |
 | Latest version first, history in backfilling | The latest `go.mod` describes a module; the full history is large and less urgent. |
-| Newest versions first in backfilling | Recent versions are the ones in use. |
+| Tagged versions before pseudo-versions, newest first | Tagged and recent versions are the ones in use. |
 | `/cached-only` for bulk access | Recommended by the Go team; avoids slow fetches from the origin. |
 | Default index, no `include=all`; uncached versions excluded | The catalog contains what the proxy actually serves; versions without content cannot be described. |
 | Concurrency with backoff instead of 1 request per second | No limit is published; the fixed pace makes the history take years. |

@@ -74,7 +74,11 @@ Requests run concurrently at the pace in [Pace](#pace) and back off on 429 or
 
 ### Modes
 
-The mode is derived from feed progress, pending packuments, download coverage
+The first time every known package has been fetched or tried, `FetchPackages`
+records it in `sync_state.finalized_at`. Changed and new packages are regular
+work after that and do not return the source to initializing.
+
+The mode is derived from feed progress, `finalized_at`, download coverage
 and lag. There is no `NPM_MODE`. The change feed runs in every mode.
 
 ### Data
@@ -102,7 +106,7 @@ Environment variables override the defaults. None is required.
 | `NPM_ENABLED` | `true` | Enables the source |
 | `NPM_USER_AGENT` | `Datio Worker/1.0 (https://datio.one; mailto:worker@datio.one)` | User-Agent with contact |
 | `NPM_CONCURRENCY` | `20` | Requests in flight |
-| `NPM_PACKUMENTS_PER_JOB` | `400` | Packuments per `FetchPackages` run |
+| `NPM_PACKUMENTS_PER_JOB` | `1200` | Packuments per `FetchPackages` run |
 
 The last two set the pace, together with the worker's slot count. See
 [Pace](#pace).
@@ -115,12 +119,12 @@ is, which variables set it, and what to change after the line is replaced:
 
 What this source contributes to that picture, measured on 2026-12-24 from a
 random sample of 25 live packages: a packument averages **9.4 KB** gzipped, so
-800 a minute is about 125 KB/s. The job does that in roughly 15 seconds, which
-means the batch size is never what holds it back — the worker slot is, and
-`npm` is last in the queue order.
+1,200 a minute is about 190 KB/s. Measured on 2026-12-29, a run of 600 took about
+16 seconds, so 1,200 fit well into the minute. All requests of a run share one
+HTTP client and its connections.
 
-Writing is the other half. A package carries 67 versions on average, so 800
-packuments a minute are about 900 version rows a second for Postgres. That, not
+Writing is the other half. On 2026-12-24 a package carried 67 versions on
+average; at that average 1,200 packuments a minute are about 1,340 version rows a second for Postgres. That, not
 bandwidth, is what to watch when `NPM_PACKUMENTS_PER_JOB` goes up.
 
 Requests are kept in flight individually, not in waves, so one slow packument
