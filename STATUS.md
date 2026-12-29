@@ -14,6 +14,7 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
+| [Persist Laravel membership across sources](work/issues/datio/source-packagist_persist-laravel-membership_qhbs1.md) | feature | `datio/datio-source-packagist`, `datio/datio-source-crates-io`, `datio/datio-source-go` | no |
 | [Collect repository metadata for Datio and Laraverse](work/issues/datio/source-repositories_collect-repository-metadata-for-datio-and-laraverse_tw2gi.md) | feature | `datio/datio-source-repositories`, `datio/datio-source-github` | yes |
 | [Provide an admin panel with login and logout](work/issues/moox/admin_login_hrug9.md) | feature | `moox/moox-admin` | no |
 | [Add actions, reactive components and TOML overrides](work/issues/moox/api_actions_hl88f.md) | feature | `moox/moox-api` | no |
@@ -41,6 +42,8 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
+| [Move Datio to the Worker machine and reclaim space](work/issues/datio/worker_move-datio-to-worker-machine-and-reclaim-space_dwnjv.md) | task | `datio/datio-worker` | no |
+| [Define Laraverse](work/issues/laraverse/app_define-laraverse_j64u1.md) | feature | `laraverse/laraverse` | no |
 | [Build the admin shell and layouts](work/issues/moox/admin_shared-ui_karc4.md) | feature | `moox/moox-admin` | no |
 
 ### P4 — Important
@@ -48,6 +51,7 @@ None.
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
 | [Verify the crates.io recovery after an index squash in live operation](work/issues/datio/source-crates-io_squash-recovery_tuay3.md) | task | `datio/datio-source-crates-io` | no |
+| [Fetch package.json from GitHub for Packagist, crates.io and Go packages](work/issues/datio/source-github_fetch-package-json-from-github-for-non-npm-packages_s3f7r.md) | feature | `datio/datio-source-github` | no |
 | [Move the Datio dashboard into the shared admin shell](work/issues/datio/webshell_shared-shell_xxau2.md) | feature | `datio/datio-webshell` | no |
 | [Convert the Datio dashboard to the shared admin components and layouts](work/issues/datio/worker_convert-the-datio-dashboard-to-the-shared-admin-components-and-l_bbdyk.md) | feature | `datio/datio-worker` | no |
 | [Generate packs with Moox Packer](work/issues/inbox/generate-packs-with-moox-packer_e5kg4.md) | feature |  | no |
