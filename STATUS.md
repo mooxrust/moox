@@ -8,7 +8,9 @@ Index of the open [issues](work/README.md#issues).
 
 ### P1 — Critical
 
-None.
+| Issue | Type | Scope | Ready |
+| --- | --- | --- | --- |
+| [Close cross-origin access to the Jobs API](work/issues/moox/jobs_close-cross-origin-access-to-the-jobs-api_sb2ul.md) | bug | `moox/moox-jobs` | no |
 
 ### P2 — Blocker
 
