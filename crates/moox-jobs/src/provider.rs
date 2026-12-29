@@ -43,24 +43,22 @@ impl ServiceProvider for JobsProvider {
             .assets("moox-jobs", laravel::embed!("admin/dist"));
         app.routing().web(|route| {
             route.get("/jobs", page::show);
-        });
-        app.routing().api(|route| {
-            route.get("/jobs", api::overview);
-            route.get("/jobs/snapshot", api::snapshot);
-            route.get("/jobs/stream", api::stream);
-            route.get("/jobs/history", api::history);
-            route.get("/jobs/classes", api::classes);
-            route.get("/jobs/runs", api::runs);
-            route.get("/jobs/failed", failures::list);
-            route.get("/jobs/failed/{id}", failures::detail);
-            route.post("/jobs/failed/retry-all", failures::retry_all);
-            route.post("/jobs/failed/{id}/retry", failures::retry);
-            route.post("/jobs/groups/{id}/retry", failures::retry_group);
-            route.post("/jobs/failed/{id}/forget", api::forget);
-            route.post("/jobs/queues/pause", api::pause);
-            route.post("/jobs/queues/continue", api::resume);
-            route.post("/jobs/restart", api::restart);
-            route.post("/jobs/profile", api::profile);
+            route.get("/api/jobs", api::overview);
+            route.get("/api/jobs/snapshot", api::snapshot);
+            route.get("/api/jobs/stream", api::stream);
+            route.get("/api/jobs/history", api::history);
+            route.get("/api/jobs/classes", api::classes);
+            route.get("/api/jobs/runs", api::runs);
+            route.get("/api/jobs/failed", failures::list);
+            route.get("/api/jobs/failed/{id}", failures::detail);
+            route.post("/api/jobs/failed/retry-all", failures::retry_all);
+            route.post("/api/jobs/failed/{id}/retry", failures::retry);
+            route.post("/api/jobs/groups/{id}/retry", failures::retry_group);
+            route.post("/api/jobs/failed/{id}/forget", api::forget);
+            route.post("/api/jobs/queues/pause", api::pause);
+            route.post("/api/jobs/queues/continue", api::resume);
+            route.post("/api/jobs/restart", api::restart);
+            route.post("/api/jobs/profile", api::profile);
         });
         if app.config().section::<Settings>().tick_enabled {
             app.routing().web(|route| {
