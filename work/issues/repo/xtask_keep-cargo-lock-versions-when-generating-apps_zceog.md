@@ -2,7 +2,7 @@
 id: zceog
 title: Keep Cargo.lock versions when generating apps
 type: bug
-status: active
+status: done
 priority: 3
 scope:
 - repo/xtask
