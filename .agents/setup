@@ -64,14 +64,6 @@ laravel_cli() {
   done
 }
 
-cargo_lockfile() {
-  if [ -f Cargo.lock ]; then
-    cargo update --workspace
-  else
-    cargo generate-lockfile
-  fi
-}
-
 warm_tests() {
   # Same invocations as `just test`, so its first run in an orb compiles nothing.
   cargo test --workspace --exclude datio-worker --no-run
@@ -84,7 +76,6 @@ step "Start PostgreSQL and Redis" .agents/resume
 step "Rust toolchain" rust_toolchain
 step "Laravel CLI" laravel_cli
 step "pnpm install" pnpm install --frozen-lockfile
-step "Cargo lockfile" cargo_lockfile
-step "Generate apps" cargo run -q -p xtask -- generate all
+step "Generate apps" just generate all
 step "Warm Cargo check" cargo check --workspace --all-targets
 step "Warm Cargo tests" warm_tests

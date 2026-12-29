@@ -4,34 +4,29 @@ set windows-shell := ["cmd.exe", "/c"]
 default:
     @just --list
 
+# Without the generated apps, any cargo command drops their packages from Cargo.lock, and generate
+# would add them again at newer versions. Build xtask first, then restore the committed lockfile.
 [private]
 [positional-arguments]
 _xtask +args:
     #!/usr/bin/env sh
     set -eu
-    restore=0
-    snapshot=
-    if [ -f Cargo.lock ]; then
-      for manifest in blueprints/*/Cargo.toml; do
-        app=${manifest#blueprints/}
-        app=${app%/Cargo.toml}
-        if [ ! -f "apps/$app/Cargo.toml" ]; then
-          restore=1
-          break
-        fi
-      done
+    missing=0
+    for manifest in blueprints/*/Cargo.toml; do
+      app=${manifest#blueprints/}
+      [ -f "apps/$app" ] || missing=1
+    done
+    if [ "$missing" -eq 0 ] || [ ! -f Cargo.lock ]; then
+      exec cargo run --quiet -p xtask -- "$@"
     fi
-    if [ "$restore" -eq 1 ]; then
-      snapshot=$(mktemp)
-      cp Cargo.lock "$snapshot"
-      cargo build --quiet -p xtask
-      cp "$snapshot" Cargo.lock
-      rm -f "$snapshot"
-      status=0
-      "${CARGO_TARGET_DIR:-target}/debug/xtask" "$@" || status=$?
-      exit "$status"
-    fi
-    cargo run --quiet -p xtask -- "$@"
+    snapshot=$(mktemp)
+    cp Cargo.lock "$snapshot"
+    built=0
+    cargo build --quiet -p xtask || built=$?
+    cp "$snapshot" Cargo.lock
+    rm -f "$snapshot"
+    [ "$built" -eq 0 ] || exit "$built"
+    exec "${CARGO_TARGET_DIR:-target}/debug/xtask" "$@"
 
 # Check pinned main dependencies and report newer releases.
 deps:
@@ -52,28 +47,28 @@ tools:
 
 # Generate apps from blueprints and install workspace dependencies.
 setup: tools
-    cargo run -p xtask -- generate all
+    @just _xtask generate all
     pnpm install
 
 # Generate missing apps from blueprints.
 generate target="all":
-    cargo run -p xtask -- generate "{{target}}"
+    @just _xtask generate "{{target}}"
 
 # Recreate generated apps from the current Laravel Rust skeleton.
 rebuild target="all":
-    cargo run -p xtask -- rebuild "{{target}}"
+    @just _xtask rebuild "{{target}}"
 
 # Build all apps, a suite or an individual app.
 build target="all":
-    cargo run -p xtask -- build "{{target}}"
+    @just _xtask build "{{target}}"
 
 # Develop all apps, a suite or an individual app.
 dev target="all":
-    cargo run -p xtask -- dev "{{target}}"
+    @just _xtask dev "{{target}}"
 
 # Build and run all apps, a suite or an individual app.
 run target="all":
-    cargo run -p xtask -- run "{{target}}"
+    @just _xtask run "{{target}}"
 
 # Check Rust and TypeScript.
 check: check-rust check-frontend
@@ -147,7 +142,7 @@ scheduler app="datio-worker":
 
 # Write STATUS.md, the index of issues in work/.
 status:
-    cargo run --quiet -p xtask -- status
+    @just _xtask status
 
 # Validate work/ and check that STATUS.md is up to date.
 work-check:
@@ -155,35 +150,35 @@ work-check:
 
 # Report packages that build their own central UI component.
 components-check:
-    cargo run --quiet -p xtask -- components-check
+    @just _xtask components-check
 
 # Compare admin and web component previews. Pass --update to write baselines.
 [positional-arguments]
 components-diff *args:
-    cargo run --quiet -p xtask -- components-diff "$@"
+    @just _xtask components-diff "$@"
 
 # Create and publish an open issue. See just issue-create --help.
 [positional-arguments]
 issue-create +args:
-    cargo run --quiet -p xtask -- issue-create "$@"
+    @just _xtask issue-create "$@"
 
 # Claim and publish an approved issue. See just issue-claim --help.
 [positional-arguments]
 issue-claim +args:
-    cargo run --quiet -p xtask -- issue-claim "$@"
+    @just _xtask issue-claim "$@"
 
 # Remove finished issues that nothing refers to. Use --dry-run to list them.
 [positional-arguments]
 issue-prune *args:
-    cargo run --quiet -p xtask -- issue-prune "$@"
+    @just _xtask issue-prune "$@"
 
 # List issues in this worktree and on local and cached remote branches.
 issues scope="":
-    cargo run --quiet -p xtask -- issues {{quote(scope)}}
+    @just _xtask issues {{quote(scope)}}
 
 # Show the reading list for a scope, including parents and blockers.
 context scope:
-    cargo run --quiet -p xtask -- context {{quote(scope)}}
+    @just _xtask context {{quote(scope)}}
 
 # Validate branch changes against declared issue scopes.
 scope:
@@ -191,7 +186,7 @@ scope:
 
 # Compare committed OpenAPI specifications with origin/main.
 openapi-check:
-    cargo run --quiet -p xtask -- openapi-check
+    @just _xtask openapi-check
 
 # Fail when the generated admin client does not match the committed OpenAPI file.
 client-check:
@@ -201,7 +196,7 @@ client-check:
 
 # Mirror Paraframe boards into design/ and show them in the browser.
 design-pull board="":
-    cargo run --quiet -p xtask -- design-pull {{quote(board)}}
+    @just _xtask design-pull {{quote(board)}}
 
 # Update workspace dependencies.
 update:
@@ -210,16 +205,16 @@ update:
 
 # Remove generated build artifacts. Stop dev/run processes first.
 clean:
-    cargo run -p xtask -- clean
+    @just _xtask clean
     cargo clean
 
 # Remove generated website HTML caches.
 clean-cache:
-    cargo run -p xtask -- clean-cache
+    @just _xtask clean-cache
 
 # Remove build artifacts, HTML caches and local npm dependencies.
 clean-all:
-    cargo run -p xtask -- clean-all
+    @just _xtask clean-all
     cargo clean
 
 # Display the Rust dependency tree.
@@ -244,7 +239,7 @@ herd-setup target="all":
     case "$target" in
         ''|*[!a-z0-9-]*) echo "Invalid app or suite name: $target" >&2; exit 1 ;;
     esac
-    cargo run -p xtask -- generate "$target"
+    just _xtask generate "$target"
     exact=false
     if [ "$target" != all ] && [ -f "apps/$target/Cargo.toml" ]; then
         exact=true
