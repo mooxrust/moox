@@ -14,7 +14,6 @@ None.
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
-| [Speed up the Go and npm imports and keep their initialization finished](work/issues/datio/source-go_speed-up-the-go-and-npm-imports-and-keep-their-initialization-fi_uybyf.md) | task | `datio/datio-source-go`, `datio/datio-source-npm` | yes |
 | [Persist Laravel membership across sources](work/issues/datio/source-packagist_persist-laravel-membership_qhbs1.md) | feature | `datio/datio-source-packagist`, `datio/datio-source-crates-io`, `datio/datio-source-go` | no |
 | [Collect repository metadata for Datio and Laraverse](work/issues/datio/source-repositories_collect-repository-metadata-for-datio-and-laraverse_tw2gi.md) | feature | `datio/datio-source-repositories`, `datio/datio-source-github` | yes |
 | [Provide an admin panel with login and logout](work/issues/moox/admin_login_hrug9.md) | feature | `moox/moox-admin` | no |

@@ -1,7 +1,9 @@
 use datio_source_npm::{
     NpmProvider, catalog,
     jobs::{DiscoverPackages, FetchPackages, RefreshDownloads},
+    mode,
 };
+use datio_sync::Mode;
 use laravel::{db, http::client, testing::prelude::*};
 use serde_json::json;
 
@@ -319,5 +321,51 @@ async fn downloads_are_read_daily_for_busy_packages_and_rarely_for_the_tail(
     );
     app.assert_database_count("npm_registry.package_downloads", 1)
         .await;
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn a_changed_package_does_not_reopen_the_initialization(
+    app: Application,
+) -> laravel::Result<()> {
+    db::query!("UPDATE npm_registry.sync_state SET sequence=1, caught_up=true, last_poll_at=now()")
+        .statement()
+        .await?;
+    db::query!(
+        "INSERT INTO npm_registry.packages (name, sequence) VALUES ('first', 1), ('broken', 1)"
+    )
+    .statement()
+    .await?;
+    assert_eq!(mode().await?, Mode::Initializing);
+    let _http = client::fake()
+        .prevent_stray_requests()
+        .with(
+            "registry.npmjs.org/first",
+            json!({"name":"first","versions":{"1.0.0":{"version":"1.0.0"}}}),
+        )
+        .with("registry.npmjs.org/broken", json!({"name":"other"}));
+    // The broken package is tried once and deferred. It must not keep the source initializing.
+    app.job(FetchPackages).await.assert_failed();
+
+    db::query!("UPDATE npm_registry.packages SET details_pending=true, details_after='-infinity'")
+        .statement()
+        .await?;
+    laravel::cache::forget("npm:catalog").await?;
+    assert!(catalog().await?.finalized_at.is_some());
+    assert_ne!(mode().await?, Mode::Initializing);
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn an_unfetched_package_keeps_the_source_initializing(
+    app: Application,
+) -> laravel::Result<()> {
+    db::query!(
+        "UPDATE npm_registry.sync_state SET sequence=1, caught_up=false, last_poll_at=now()"
+    )
+    .statement()
+    .await?;
+    app.job(FetchPackages).await.assert_succeeded();
+    assert!(catalog().await?.finalized_at.is_none());
     Ok(())
 }

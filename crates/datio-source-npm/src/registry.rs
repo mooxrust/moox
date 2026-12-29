@@ -94,7 +94,7 @@ impl Registry {
         }
     }
 
-    pub(crate) async fn changes(&mut self, sequence: i64) -> Result<ChangePage> {
+    pub(crate) async fn changes(&self, sequence: i64) -> Result<ChangePage> {
         let _permit = self.slot().await?;
         Ok(self
             .client
@@ -105,7 +105,7 @@ impl Registry {
             .json()?)
     }
 
-    pub(crate) async fn package(&mut self, name: &str) -> Result<Option<Packument>> {
+    pub(crate) async fn package(&self, name: &str) -> Result<Option<Packument>> {
         let _permit = self.slot().await?;
         let response = self
             .client
@@ -164,7 +164,7 @@ impl Registry {
         Ok(Reply::Data(response))
     }
 
-    pub(crate) async fn downloads(&mut self, name: &str) -> Result<Reply<Downloads>> {
+    pub(crate) async fn downloads(&self, name: &str) -> Result<Reply<Downloads>> {
         let _permit = self.slot().await?;
         let response = match self.point(&encoded_name(name)).await? {
             Reply::Data(response) => response,
@@ -175,7 +175,7 @@ impl Registry {
     }
 
     pub(crate) async fn downloads_bulk(
-        &mut self,
+        &self,
         names: &[&str],
     ) -> Result<Reply<HashMap<String, Downloads>>> {
         let _permit = self.slot().await?;
@@ -209,7 +209,7 @@ impl Registry {
         Ok(Reply::Data(downloads))
     }
 
-    pub(crate) async fn advisories(&mut self, path: PathBuf) -> Result<()> {
+    pub(crate) async fn advisories(&self, path: PathBuf) -> Result<()> {
         let _permit = self.slot().await?;
         let response = self
             .client

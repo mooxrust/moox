@@ -39,7 +39,7 @@ impl Registry {
         }
     }
 
-    pub(crate) async fn index(&mut self, since: Option<&str>) -> Result<Vec<IndexEntry>> {
+    pub(crate) async fn index(&self, since: Option<&str>) -> Result<Vec<IndexEntry>> {
         let _permit = self.slot().await?;
         let request = self
             .client
@@ -60,7 +60,7 @@ impl Registry {
             .collect()
     }
 
-    pub(crate) async fn manifest(&mut self, path: &str, version: &str) -> Result<Option<String>> {
+    pub(crate) async fn manifest(&self, path: &str, version: &str) -> Result<Option<String>> {
         let Some(path) = escape_module_path(path) else {
             return Ok(None);
         };
@@ -84,7 +84,7 @@ impl Registry {
     }
 
     /// The proxy's `.info` document: version, time and the VCS origin (URL, ref, hash, subdir).
-    pub(crate) async fn info(&mut self, path: &str, version: &str) -> Result<Option<Value>> {
+    pub(crate) async fn info(&self, path: &str, version: &str) -> Result<Option<Value>> {
         let (Some(path), Some(version)) = (escape_module_path(path), escape_proxy_segment(version))
         else {
             return Ok(None);
@@ -101,7 +101,7 @@ impl Registry {
         Ok(Some(response.ensure_successful()?.json()?))
     }
 
-    pub(crate) async fn vulnerabilities(&mut self) -> Result<Value> {
+    pub(crate) async fn vulnerabilities(&self) -> Result<Value> {
         let _permit = self.slot().await?;
         Ok(self
             .client

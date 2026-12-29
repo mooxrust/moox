@@ -2,7 +2,7 @@
 id: uybyf
 title: Speed up the Go and npm imports and keep their initialization finished
 type: task
-status: active
+status: done
 priority: 2
 scope:
 - datio/datio-source-go

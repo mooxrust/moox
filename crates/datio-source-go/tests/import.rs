@@ -1,7 +1,9 @@
 use datio_source_go::{
     GoProvider, catalog,
     jobs::{DiscoverModules, FetchManifests, FetchModuleDetails, FetchVulnerabilities},
+    mode,
 };
+use datio_sync::Mode;
 use laravel::{db, http::client, testing::prelude::*};
 use serde_json::json;
 
@@ -14,6 +16,7 @@ fn create() -> Application {
         })
         .with_envs([
             ("GO_ENABLED", "true"),
+            ("GO_CONCURRENCY", "1"),
             ("QUEUE_CONNECTION", "sync"),
             ("CACHE_STORE", "memory"),
             ("DB_CONNECTION", "postgres"),
@@ -185,5 +188,62 @@ async fn the_vulnerability_index_is_stored_and_keeps_removed_modules(
     .scalar::<serde_json::Value>()
     .await?;
     assert_eq!(stored, Some(json!([[first, true], [updated, false]])));
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn tagged_versions_are_fetched_before_newer_pseudo_versions(
+    app: Application,
+) -> laravel::Result<()> {
+    db::query!(
+        "WITH module AS (
+             INSERT INTO go_registry.modules (path) VALUES ('example.com/a') RETURNING id
+         )
+         INSERT INTO go_registry.versions (module_id, version, indexed_at)
+         SELECT id, version, indexed_at::timestamptz FROM module, (VALUES
+             ('v1.0.0', '2026-01-01'),
+             ('v1.1.0', '2026-01-02'),
+             ('v1.1.1-0.20260103000000-abcdef012345', '2026-01-03'),
+             ('v0.0.0-20260104000000-abcdef012345', '2026-01-04')
+         ) AS added (version, indexed_at)"
+    )
+    .statement()
+    .await?;
+    let http = client::fake().prevent_stray_requests().with("*", 410);
+    app.job(FetchManifests).await.assert_succeeded();
+    drop(http);
+
+    // One request at a time, so versions are checked in the order they were chosen.
+    let checked = db::query!(
+        "SELECT jsonb_agg(version ORDER BY checked_at) FROM go_registry.versions
+         WHERE manifest_status = 'unavailable'"
+    )
+    .scalar::<serde_json::Value>()
+    .await?;
+    assert_eq!(
+        checked,
+        Some(json!([
+            "v1.1.0",
+            "v1.0.0",
+            "v0.0.0-20260104000000-abcdef012345",
+            "v1.1.1-0.20260103000000-abcdef012345"
+        ]))
+    );
+    Ok(())
+}
+
+#[laravel::test(app=create)]
+async fn a_new_module_does_not_reopen_the_initialization(app: Application) -> laravel::Result<()> {
+    db::query!("UPDATE go_registry.sync_state SET cursor='2026-01-01T00:00:00Z', caught_up=true, last_index_poll_at=now()")
+        .statement()
+        .await?;
+    assert_eq!(mode().await?, Mode::Initializing);
+    app.job(FetchModuleDetails).await.assert_succeeded();
+    assert!(catalog().await?.finalized_at.is_some());
+
+    db::query!("INSERT INTO go_registry.modules (path) VALUES ('example.com/new')")
+        .statement()
+        .await?;
+    assert_eq!(mode().await?, Mode::Normal);
     Ok(())
 }
