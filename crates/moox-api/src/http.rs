@@ -1,6 +1,5 @@
 use laravel::http::{Method, Request, Response, StatusCode};
 use laravel::prelude::*;
-use utoipa_scalar::Scalar;
 
 use crate::access::Access;
 use crate::project::{project_list, project_show};
@@ -33,8 +32,13 @@ pub async fn dispatch(
     }
     if path == "/api/admin/v1/docs" {
         require_method(&request, Method::GET)?;
-        let html = Scalar::new(crate::openapi::document_from(&definitions)).to_html();
+        let html = crate::docs::html(crate::openapi::document_from(&definitions));
         return Ok(laravel::view::Html::raw(html).into_response());
+    }
+    if path == crate::docs::SCRIPT_PATH {
+        require_method(&request, Method::GET)?;
+        return Ok(Response::new(crate::docs::script())
+            .with_header("content-type", "application/javascript; charset=utf-8"));
     }
     for definition in &definitions {
         for endpoint in &definition.endpoints {

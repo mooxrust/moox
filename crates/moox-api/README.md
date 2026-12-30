@@ -19,6 +19,7 @@ Built-in endpoints, all closed to guests:
 - `GET /api/admin/v1/ui`
 - `GET /api/admin/v1/ui-schema`
 - `GET /api/admin/v1/docs` — Scalar, only for Admin and Super-Admin
+- `GET /api/admin/v1/docs/scalar.js` — pinned Scalar standalone script for that page
 
 ## Definition
 
@@ -76,3 +77,5 @@ Two crates that claim the same area or the same path stop application start with
 ## Specifications
 
 OpenAPI and the UI specification are generated from the same definition. The UI specification schema lives in `schema/admin-ui-v1.json`. `GET /api/admin/v1/ui` returns the UI specification. `GET /api/admin/v1/ui-schema` returns that JSON Schema document. Each crate commits `openapi.json` next to its definition. Tests fail when that file is stale. `just openapi-check` compares the committed file with `origin/main` and reports removed paths, removed fields, changed field types, fields that are no longer required, removed parameters and new required parameters. Nested include fields are compared as well. `just client-check` regenerates the admin client and fails when the committed files are stale. utoipa is not wired; OpenAPI is built from the definition.
+
+`GET /api/admin/v1/docs` serves Scalar for Admin and Super-Admin. The page loads the pinned `@scalar/api-reference` standalone build `1.89.0` from `GET /api/admin/v1/docs/scalar.js` on the same origin. The script, its MIT license and third-party notices live in `assets/scalar/`.

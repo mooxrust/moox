@@ -1,5 +1,6 @@
 mod access;
 mod definition;
+pub mod docs;
 mod http;
 mod middleware;
 pub mod openapi;
