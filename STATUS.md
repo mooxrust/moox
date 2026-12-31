@@ -59,6 +59,7 @@ None.
 | [Keep development crates out of production](work/issues/inbox/keep-development-crates-out-of-production_a6asq.md) | feature |  | no |
 | [Provide a shared SSE layer for admin packages](work/issues/moox/admin_shared-sse_vjjq1.md) | feature | `moox/moox-admin` | no |
 | [Support platform and tenant admin themes](work/issues/moox/admin_themes_ftxjg.md) | feature | `moox/moox-admin` | no |
+| [Fit the Scalar API docs to Moox and serve them through login](work/issues/moox/api_fit-the-scalar-api-docs-to-moox-and-serve-them-through-login_cutyp.md) | feature | `moox/moox-api` | no |
 | [Add the website definition and headless mode to Moox API](work/issues/moox/api_website_eswoq.md) | feature | `moox/moox-api` | no |
 | [Activate demo packs as complete starter sites](work/issues/moox/demo_activate-demo-packs-as-complete-starter-sites_axvbh.md) | feature | `moox/moox-demo` | no |
 | [Register Moox Jobs as an area of the shared admin](work/issues/moox/jobs_admin-area_brac1.md) | feature | `moox/moox-jobs` | no |
