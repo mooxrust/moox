@@ -29,6 +29,8 @@ Datio currently runs on the primary developer machine and is close to a disk-spa
 
 The primary fix is to move Datio to the Worker machine, an M1 Mac with ~24 TB of disk. Everything else listed here is a secondary efficiency gain that is still worth doing while we are at it; none of it is a substitute for the move.
 
+**Timing (maintainer decision, 2026-12-31):** the move waits until development has reached a suitable state. Until then Datio stays on Workplace, see `dinbs`.
+
 ## Primary: move Datio to the Worker machine
 
 - Move the Postgres database and any persistent files (dumps, index cache, raw responses) to the Worker machine.
