@@ -23,20 +23,30 @@ Maintainer decision: the move to the Worker machine (`dwnjv`) waits until develo
 
 ## State since 2027-01-01
 
-The disk arrived early and Datio runs on it. The database was copied while Datio kept running, and nothing has been deleted.
+The new disk arrived early and failed within hours. Datio runs on the internal disk again until the SSD has been replaced.
 
-- **Setup:** Datio has its own Postgres 18 instance on the new disk, port 5433, started by the launchd agent `com.moox.postgres.datio`. The complete data directory is on the disk, so the disk can later be connected to the Worker machine.
-- **Durability:** the instance uses `wal_sync_method = fsync_writethrough`, because the macOS default does not force the drive to empty its write cache.
-- **Checks before the switch:** every copied file matched its checksum. With Datio stopped, both databases had the same size for every table and index, the same jobs and source status, and the same row counts. The crates.io download partitions before 2026-12 were compared by size only.
-- **Old database:** unchanged on the internal disk and read-only. It is the way back, but it stays at the state of the switch. Data imported later would have to be fetched again.
+- **Move:** the database was copied to the external disk and verified against checksums and row counts. Datio ran there from 03:42, in its own Postgres 18 instance on port 5433.
+- **Failure:** from 08:54 the SSD reported thousands of read and write errors (`Hardware Error 04/44/00`, `Medium Error 03/11/00`), and Postgres stopped with an input/output error. At 10:00 the disk disconnected. The machine had not been asleep.
+- **Diagnosis:** after a power cycle and in another bay of the enclosure, the same block (LBA `0x113980`) stays unreadable, and macOS cannot mount the volume. This points to the SSD. The enclosure is not fully ruled out, and SMART values could not be read.
+- **Missed warning:** the disk had reported "not ready" 15 times between 01:02 and 02:46, while the copy was made and checked. The system log was not watched at that time.
+- **Way back:** at 14:10 Datio was switched to the internal database, which had been kept unchanged and read-only since 03:42. The imports from 03:42 to 08:54 are lost there and are fetched again.
+- **Autostart:** the launchd agent `com.moox.postgres.datio` is disabled, so that nothing starts on a faulty disk.
 
-- **Speed:** the new disk reads about 200 to 250 MB/s in the small blocks Datio needs, much slower than the internal disk. More parallel reads are configured (`io_workers = 16`, `effective_io_concurrency = 128`). In the first 15 minutes the Go import took about 36 instead of 10 seconds per job, which still fits its one-minute schedule. The status collectors are the real load, see `p65c7`.
+## Next attempt with the replacement
 
-## Before the old database is deleted
+1. Erase the faulty SSD before it is returned. It holds unencrypted copies of all local databases. This needs the maintainer's approval.
+2. Test the replacement in the same enclosure before any data goes onto it: write the whole disk, read it back and compare. Errors with a second SSD would point to the enclosure.
+3. Copy and verify the database again, and watch the system log for disk errors during the copy and the first days.
+4. Keep `wal_sync_method = fsync_writethrough`, because the macOS default does not force the drive to empty its write cache.
+5. Expect a slower disk. The first one read about 200 to 250 MB/s in the small blocks Datio needs, with `io_workers = 16` and `effective_io_concurrency = 128`. The status collectors are the real load, see `p65c7`.
+
+The internal disk had 192 GB free on 2027-01-01. At about 8 GB per day that lasts for about three weeks.
+
+## Before the internal database is deleted
 
 Deleting it frees about 410 GB on the internal disk. It needs the maintainer's explicit approval, after all of these:
 
-- [ ] Datio has run on the new disk for several days without database errors.
+- [ ] Datio has run on the replacement disk for several days without database or disk errors.
 - [ ] The instance and the worker came back by themselves after a restart of the machine.
 - [ ] `pg_amcheck` reports no damage in the tables and indexes.
 - [ ] A backup on another disk exists, or the maintainer accepts that there is only one copy.
@@ -66,7 +76,7 @@ Measured on 2026-12-31 at about 03:10:
 
 ## Options
 
-None of these has been carried out. They are only needed if the internal disk runs short before the old database is deleted. Every deletion needs the maintainer's approval first.
+None of these has been carried out. They are only needed if the internal disk runs short before the replacement is in use. Every deletion needs the maintainer's approval first.
 
 ### Free space at once
 
@@ -101,6 +111,6 @@ None of these has been carried out. They are only needed if the internal disk ru
 
 ## Done when
 
-- [x] The Datio data is on the new disk, and the imports run from there.
-- [ ] The checks above are complete, and the maintainer has decided on deleting the old database.
+- [ ] The Datio data is on a tested replacement disk, and the imports run from there.
+- [ ] The checks above are complete, and the maintainer has decided on deleting the internal database.
 - [ ] Carried out deletions are recorded here with the space they freed.
