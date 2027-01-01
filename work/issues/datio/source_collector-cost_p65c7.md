@@ -18,6 +18,10 @@ github:
 
 Collectors reconcile several catalog counts in the background. As the sources grow, more counters can be maintained within transactions, as Go already does. Reconciliation never moves back into HTTP requests.
 
+### Measured on 2027-01-01
+
+Since the database runs on the external disk (`dinbs`), the collectors are close to their limit. Every five minutes they count large tables in full, for example the pending Go versions (68 million rows) and the Packagist versions joined with their packages. Within ten minutes, 13 collector runs succeeded in 66 seconds on average and up to 125, five were retried and one failed for good. Each statement is cancelled after 120 seconds, and the status of that source then stays outdated. Before the move, a run took about 28 seconds. The same reads also slow down the imports.
+
 ## Done when
 
 - Collectors stay well within their time budget as the catalogs grow.

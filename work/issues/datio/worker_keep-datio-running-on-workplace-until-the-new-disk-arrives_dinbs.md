@@ -30,6 +30,8 @@ The disk arrived early and Datio runs on it. The database was copied while Datio
 - **Checks before the switch:** every copied file matched its checksum. With Datio stopped, both databases had the same size for every table and index, the same jobs and source status, and the same row counts. The crates.io download partitions before 2026-12 were compared by size only.
 - **Old database:** unchanged on the internal disk and read-only. It is the way back, but it stays at the state of the switch. Data imported later would have to be fetched again.
 
+- **Speed:** the new disk reads about 200 to 250 MB/s in the small blocks Datio needs, much slower than the internal disk. More parallel reads are configured (`io_workers = 16`, `effective_io_concurrency = 128`). In the first 15 minutes the Go import took about 36 instead of 10 seconds per job, which still fits its one-minute schedule. The status collectors are the real load, see `p65c7`.
+
 ## Before the old database is deleted
 
 Deleting it frees about 410 GB on the internal disk. It needs the maintainer's explicit approval, after all of these:
