@@ -8,7 +8,9 @@ Index of the open [issues](work/README.md#issues).
 
 ### P1 — Critical
 
-None.
+| Issue | Type | Scope | Ready |
+| --- | --- | --- | --- |
+| [Separate Laravel Go from Goravel in membership rules](work/issues/datio/source-go_separate-laravel-go-from-goravel-in-membership-rules_ant19.md) | bug | `datio/datio-source-go` | no |
 
 ### P2 — Blocker
 
