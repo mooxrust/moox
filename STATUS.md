@@ -8,7 +8,9 @@ Index of the open [issues](work/README.md#issues).
 
 ### P1 — Critical
 
-None.
+| Issue | Type | Scope | Ready |
+| --- | --- | --- | --- |
+| [Keep Datio running on Workplace until the new disk arrives](work/issues/datio/worker_keep-datio-running-on-workplace-until-the-new-disk-arrives_dinbs.md) | task | `datio/datio-worker` | no |
 
 ### P2 — Blocker
 
