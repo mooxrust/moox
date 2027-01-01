@@ -21,7 +21,44 @@ Datio runs on Workplace, the primary developer machine (M5), and its database gr
 
 Maintainer decision: the move to the Worker machine (`dwnjv`) waits until development has reached a suitable state. This issue only bridges the time until the new disk is in use.
 
-## Current state
+## State since 2027-01-01
+
+The new disk arrived early and failed within hours. Datio runs on the internal disk again until the SSD has been replaced.
+
+- **Move:** the database was copied to the external disk and verified against checksums and row counts. Datio ran there from 03:42, in its own Postgres 18 instance on port 5433.
+- **Failure:** from 08:54 the SSD reported thousands of read and write errors (`Hardware Error 04/44/00`, `Medium Error 03/11/00`), and Postgres stopped with an input/output error. At 10:00 the disk disconnected. The machine had not been asleep.
+- **Diagnosis:** after a power cycle and in another bay of the enclosure, the same block (LBA `0x113980`) stays unreadable, and macOS cannot mount the volume. This points to the SSD. The enclosure is not fully ruled out, and SMART values could not be read.
+- **Missed warning:** the disk had reported "not ready" 15 times between 01:02 and 02:46, while the copy was made and checked. The system log was not watched at that time.
+- **Way back:** at 14:10 Datio was switched to the internal database, which had been kept unchanged and read-only since 03:42. The imports from 03:42 to 08:54 are lost there and are fetched again.
+- **Autostart:** the launchd agent `com.moox.postgres.datio` is disabled, so that nothing starts on a faulty disk.
+
+## Next attempt with the replacement
+
+1. Erase the faulty SSD before it is returned. It holds unencrypted copies of all local databases. This needs the maintainer's approval.
+2. Test the replacement in the same enclosure before any data goes onto it: write the whole disk, read it back and compare. Errors with a second SSD would point to the enclosure.
+3. Copy and verify the database again, and watch the system log for disk errors during the copy and the first days.
+4. Keep `wal_sync_method = fsync_writethrough`, because the macOS default does not force the drive to empty its write cache.
+5. Expect a slower disk. The first one read about 200 to 250 MB/s in the small blocks Datio needs, with `io_workers = 16` and `effective_io_concurrency = 128`. The status collectors are the real load, see `p65c7`.
+
+The internal disk had 192 GB free on 2027-01-01. At about 8 GB per day that lasts for about three weeks.
+
+## Before the internal database is deleted
+
+Deleting it frees about 410 GB on the internal disk. It needs the maintainer's explicit approval, after all of these:
+
+- [ ] Datio has run on the replacement disk for several days without database or disk errors.
+- [ ] The instance and the worker came back by themselves after a restart of the machine.
+- [ ] `pg_amcheck` reports no damage in the tables and indexes.
+- [ ] A backup on another disk exists, or the maintainer accepts that there is only one copy.
+
+## Later: connect the disk to the Worker machine
+
+1. Stop the Datio worker and scheduler, then the Postgres agent. Check that `pg_controldata` reports `shut down`, and eject the disk.
+2. Start the same data directory with Postgres 18 for Apple silicon on the Worker machine. Never run it on two machines at once.
+3. Compare the macOS versions. A different text sorting requires rebuilding the text indexes, so check them with `pg_amcheck` first.
+4. Set up `datio-worker` there as described in `dwnjv`.
+
+## Space on the internal disk before the move
 
 Measured on 2026-12-31 at about 03:10:
 
@@ -39,7 +76,7 @@ Measured on 2026-12-31 at about 03:10:
 
 ## Options
 
-None of these has been carried out. Every deletion needs the maintainer's approval first.
+None of these has been carried out. They are only needed if the internal disk runs short before the replacement is in use. Every deletion needs the maintainer's approval first.
 
 ### Free space at once
 
@@ -67,27 +104,13 @@ None of these has been carried out. Every deletion needs the maintainer's approv
 - **Dropping indexes:** `versions_by_module` (Go) and `npm_versions_by_package` use 3 GB each, but both are in use. Removing them needs a check of the queries.
 - **Removing old crates.io download partitions:** all months use 73 GB, those before 2024 use 15 GB. They are collected data and must be kept, so they can only move to another disk.
 
-## Recommended order
-
-1. Change nothing while more than 100 GB are free.
-2. Below 100 GB, or if the disk is late: delete `target/debug` after approval.
-3. Below 60 GB: also drop the verification database, once its owner has confirmed, and clear the Homebrew cache.
-4. Below 40 GB: lower `GO_VERSIONS_PER_JOB` to 320.
-5. Below 20 GB: stop the queue worker and scheduler of `datio-worker`. Postgres must not run out of disk space.
-
-## When the disk arrives
-
-- Decide what moves to it: the whole Postgres data directory, or a tablespace for the large npm and crates.io tables. A tablespace makes the database depend on both disks.
-- Test the speed and the behaviour after a restart and after the DAS was disconnected, before the database depends on it.
-- Take a backup before the move and plan a short stop of the worker.
-
 ## Out of scope
 
 - The move to the Worker machine, retention and long-term compression: `dwnjv`
-- An automatic warning about low disk space. Nothing warns today, so check the free space daily until the disk is in use
+- An automatic warning about low disk space
 
 ## Done when
 
-- Datio runs on Workplace without a disk-space stop until the new disk is in use.
-- The maintainer has decided on each deletion, and carried out measures are recorded here with the space they freed.
-- The large Datio data is on the new disk, and the imports run from there.
+- [ ] The Datio data is on a tested replacement disk, and the imports run from there.
+- [ ] The checks above are complete, and the maintainer has decided on deleting the internal database.
+- [ ] Carried out deletions are recorded here with the space they freed.
