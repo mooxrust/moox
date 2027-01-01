@@ -10,6 +10,7 @@ Index of the open [issues](work/README.md#issues).
 
 | Issue | Type | Scope | Ready |
 | --- | --- | --- | --- |
+| [Separate Laravel Go from Goravel in membership rules](work/issues/datio/source-go_separate-laravel-go-from-goravel-in-membership-rules_ant19.md) | bug | `datio/datio-source-go` | no |
 | [Keep Datio running on Workplace until the new disk arrives](work/issues/datio/worker_keep-datio-running-on-workplace-until-the-new-disk-arrives_dinbs.md) | task | `datio/datio-worker` | no |
 
 ### P2 — Blocker
