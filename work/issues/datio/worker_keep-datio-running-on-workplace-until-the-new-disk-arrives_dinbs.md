@@ -21,7 +21,32 @@ Datio runs on Workplace, the primary developer machine (M5), and its database gr
 
 Maintainer decision: the move to the Worker machine (`dwnjv`) waits until development has reached a suitable state. This issue only bridges the time until the new disk is in use.
 
-## Current state
+## State since 2027-01-01
+
+The disk arrived early and Datio runs on it. The database was copied while Datio kept running, and nothing has been deleted.
+
+- **Setup:** Datio has its own Postgres 18 instance on the new disk, port 5433, started by the launchd agent `com.moox.postgres.datio`. The complete data directory is on the disk, so the disk can later be connected to the Worker machine.
+- **Durability:** the instance uses `wal_sync_method = fsync_writethrough`, because the macOS default does not force the drive to empty its write cache.
+- **Checks before the switch:** every copied file matched its checksum. With Datio stopped, both databases had the same size for every table and index, the same jobs and source status, and the same row counts. The crates.io download partitions before 2026-12 were compared by size only.
+- **Old database:** unchanged on the internal disk and read-only. It is the way back, but it stays at the state of the switch. Data imported later would have to be fetched again.
+
+## Before the old database is deleted
+
+Deleting it frees about 410 GB on the internal disk. It needs the maintainer's explicit approval, after all of these:
+
+- [ ] Datio has run on the new disk for several days without database errors.
+- [ ] The instance and the worker came back by themselves after a restart of the machine.
+- [ ] `pg_amcheck` reports no damage in the tables and indexes.
+- [ ] A backup on another disk exists, or the maintainer accepts that there is only one copy.
+
+## Later: connect the disk to the Worker machine
+
+1. Stop the Datio worker and scheduler, then the Postgres agent. Check that `pg_controldata` reports `shut down`, and eject the disk.
+2. Start the same data directory with Postgres 18 for Apple silicon on the Worker machine. Never run it on two machines at once.
+3. Compare the macOS versions. A different text sorting requires rebuilding the text indexes, so check them with `pg_amcheck` first.
+4. Set up `datio-worker` there as described in `dwnjv`.
+
+## Space on the internal disk before the move
 
 Measured on 2026-12-31 at about 03:10:
 
@@ -39,7 +64,7 @@ Measured on 2026-12-31 at about 03:10:
 
 ## Options
 
-None of these has been carried out. Every deletion needs the maintainer's approval first.
+None of these has been carried out. They are only needed if the internal disk runs short before the old database is deleted. Every deletion needs the maintainer's approval first.
 
 ### Free space at once
 
@@ -67,27 +92,13 @@ None of these has been carried out. Every deletion needs the maintainer's approv
 - **Dropping indexes:** `versions_by_module` (Go) and `npm_versions_by_package` use 3 GB each, but both are in use. Removing them needs a check of the queries.
 - **Removing old crates.io download partitions:** all months use 73 GB, those before 2024 use 15 GB. They are collected data and must be kept, so they can only move to another disk.
 
-## Recommended order
-
-1. Change nothing while more than 100 GB are free.
-2. Below 100 GB, or if the disk is late: delete `target/debug` after approval.
-3. Below 60 GB: also drop the verification database, once its owner has confirmed, and clear the Homebrew cache.
-4. Below 40 GB: lower `GO_VERSIONS_PER_JOB` to 320.
-5. Below 20 GB: stop the queue worker and scheduler of `datio-worker`. Postgres must not run out of disk space.
-
-## When the disk arrives
-
-- Decide what moves to it: the whole Postgres data directory, or a tablespace for the large npm and crates.io tables. A tablespace makes the database depend on both disks.
-- Test the speed and the behaviour after a restart and after the DAS was disconnected, before the database depends on it.
-- Take a backup before the move and plan a short stop of the worker.
-
 ## Out of scope
 
 - The move to the Worker machine, retention and long-term compression: `dwnjv`
-- An automatic warning about low disk space. Nothing warns today, so check the free space daily until the disk is in use
+- An automatic warning about low disk space
 
 ## Done when
 
-- Datio runs on Workplace without a disk-space stop until the new disk is in use.
-- The maintainer has decided on each deletion, and carried out measures are recorded here with the space they freed.
-- The large Datio data is on the new disk, and the imports run from there.
+- [x] The Datio data is on the new disk, and the imports run from there.
+- [ ] The checks above are complete, and the maintainer has decided on deleting the old database.
+- [ ] Carried out deletions are recorded here with the space they freed.
